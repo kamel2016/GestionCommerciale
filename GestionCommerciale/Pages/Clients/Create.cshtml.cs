@@ -1,19 +1,18 @@
-using GestionCommerciale.Data;
-using GestionCommerciale.Models;
+ï»¿using GestionCommerciale.Models;
+using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Clients
 {
     public class CreateModel : PageModel
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IClientService _clientService;
         private readonly ILogger<CreateModel> _logger;
 
-        public CreateModel(ApplicationDbContext context, ILogger<CreateModel> logger)
+        public CreateModel(IClientService clientService, ILogger<CreateModel> logger)
         {
-            _context = context;
+            _clientService = clientService;
             _logger = logger;
         }
 
@@ -22,9 +21,9 @@ namespace GestionCommerciale.Pages.Clients
 
         public static readonly string[] Gouvernorats =
         {
-            "Ariana", "Béja", "Ben Arous", "Bizerte", "Gabès", "Gafsa", "Jendouba",
-            "Kairouan", "Kasserine", "Kébili", "Le Kef", "Mahdia", "La Manouba",
-            "Médenine", "Monastir", "Nabeul", "Sfax", "Sidi Bouzid", "Siliana",
+            "Ariana", "BÃ©ja", "Ben Arous", "Bizerte", "GabÃ¨s", "Gafsa", "Jendouba",
+            "Kairouan", "Kasserine", "KÃ©bili", "Le Kef", "Mahdia", "La Manouba",
+            "MÃ©denine", "Monastir", "Nabeul", "Sfax", "Sidi Bouzid", "Siliana",
             "Sousse", "Tataouine", "Tozeur", "Tunis", "Zaghouan"
         };
 
@@ -32,22 +31,16 @@ namespace GestionCommerciale.Pages.Clients
 
         public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
         {
-            // Le prénom n'a de sens que pour un particulier
+            // Le code est gÃ©nÃ©rÃ© par le service : il ne vient pas du formulaire.
+            ModelState.Remove("Client.Code");
+            // Collection de navigation : ne doit pas Ãªtre validÃ©e.
+            ModelState.Remove("Client.CommandesClient");
+
+            // Le prÃ©nom n'a de sens que pour un particulier.
             if (Client.TypeClient == TypeClient.Societe)
             {
                 Client.Prenom = null;
                 ModelState.Remove("Client.Prenom");
-            }
-
-            // Collection de navigation : ne doit pas être validée
-            ModelState.Remove("Client.CommandesClient");
-
-            if (!string.IsNullOrWhiteSpace(Client.Email))
-            {
-                var emailExiste = await _context.Clients
-                    .AnyAsync(c => c.Email == Client.Email, cancellationToken);
-                if (emailExiste)
-                    ModelState.AddModelError("Client.Email", "Un client avec cet email existe déjà.");
             }
 
             if (!ModelState.IsValid)
@@ -55,19 +48,24 @@ namespace GestionCommerciale.Pages.Clients
 
             try
             {
-                Client.DateCreation = DateTime.Now;
-                Client.DateModification = null;
-                Client.EstActif = true;
+                var resultat = await _clientService.CreerAsync(Client, cancellationToken);
 
-                _context.Clients.Add(Client);
-                await _context.SaveChangesAsync(cancellationToken);
+                if (!resultat.Succes)
+                {
+                    foreach (var (champ, message) in resultat.Erreurs)
+                    {
+                        ModelState.AddModelError(
+                            string.IsNullOrEmpty(champ) ? string.Empty : $"Client.{champ}", message);
+                    }
+                    return Page();
+                }
 
-                TempData["SuccessMessage"] = $"Client « {Client.NomComplet} » créé avec succès.";
+                TempData["SuccessMessage"] = $"Client Â« {Client.NomComplet} Â» crÃ©Ã© avec succÃ¨s (code {Client.Code}).";
                 return RedirectToPage("./Index");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erreur lors de la création du client");
+                _logger.LogError(ex, "Erreur lors de la crÃ©ation du client");
                 ModelState.AddModelError(string.Empty, "Une erreur est survenue lors de l'enregistrement.");
                 return Page();
             }

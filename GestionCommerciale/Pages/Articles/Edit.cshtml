@@ -65,7 +65,7 @@
                     <div class="form-group">
                         <label asp-for="Article.CodeBarre"></label>
                         <input asp-for="Article.CodeBarre" class="form-control" autocomplete="off" />
-                        @* <span asp-validation-for="Article.CodeBarre" class="field-error"></span> *@
+                        <span asp-validation-for="Article.CodeBarre" class="field-error"></span>
                     </div>
                     <div class="form-group">
                         <label asp-for="Article.Libelle" class="required"></label>
@@ -132,18 +132,22 @@
                     <div class="form-group">
                         <label asp-for="Article.Marque"></label>
                         <input asp-for="Article.Marque" class="form-control" />
+                        <span asp-validation-for="Article.Marque" class="field-error"></span>
                     </div>
                     <div class="form-group">
                         <label asp-for="Article.Modele"></label>
                         <input asp-for="Article.Modele" class="form-control" />
+                        <span asp-validation-for="Article.Modele" class="field-error"></span>
                     </div>
                     <div class="form-group">
                         <label asp-for="Article.Couleur"></label>
                         <input asp-for="Article.Couleur" class="form-control" />
+                        <span asp-validation-for="Article.Couleur" class="field-error"></span>
                     </div>
                     <div class="form-group">
                         <label asp-for="Article.Taille"></label>
                         <input asp-for="Article.Taille" class="form-control" />
+                        <span asp-validation-for="Article.Taille" class="field-error"></span>
                     </div>
                     <div class="form-group">
                         <label asp-for="Article.Poids"></label>
@@ -196,7 +200,7 @@
                                 <tr>
                                     <td data-label="Date">@m.Date.ToString("dd/MM/yyyy HH:mm")</td>
                                     <td data-label="Type">@m.Type</td>
-                                    <td data-label="Quantité">@m.Quantite.ToString("+0;-0")</td>
+                                    <td data-label="Quantité">@m.QuantiteSignee.ToString("+0;-0")</td>
                                     <td data-label="Stock après">@m.QuantiteApres</td>
                                     <td data-label="Commentaire">@m.Commentaire</td>
                                 </tr>
@@ -363,18 +367,24 @@
             <div class="modal-body">
                 <div class="form-group">
                     <label>Type</label>
+                    @* Valeurs = noms de l'énumération TypeMouvementStock. La sortie livraison est réservée aux BL. *@
                     <select asp-for="NewStock.Type" class="form-control">
-                        <option value="Entrée">Entrée</option>
-                        <option value="Sortie">Sortie</option>
+                        <option value="EntreeReception">Entrée réception</option>
+                        <option value="RetourClient">Retour client</option>
+                        <option value="AjustementPositif">Ajustement d'inventaire : ajouter (+)</option>
+                        <option value="AjustementNegatif">Ajustement d'inventaire : retirer (-)</option>
+                        <option value="RetourFournisseur">Retour fournisseur</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>Quantité</label>
-                    <input asp-for="NewStock.Quantite" type="number" step="1" min="1" class="form-control" required />
+                    <input asp-for="NewStock.Quantite" type="number" step="1" class="form-control" required />
+                    <small class="form-text">Nombre strictement positif : le type choisi indique s'il s'agit d'une entrée ou d'une sortie.</small>
                 </div>
                 <div class="form-group">
-                    <label>Commentaire</label>
+                    <label>Motif / commentaire</label>
                     <input asp-for="NewStock.Commentaire" class="form-control" maxlength="250" />
+                    <small class="form-text">Obligatoire pour un ajustement d'inventaire (ajouter ou retirer).</small>
                 </div>
             </div>
             <div class="modal-footer">

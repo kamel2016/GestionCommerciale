@@ -93,16 +93,16 @@
                                     <div class="card-body">
                                         <div class="row mb-2">
                                             <div class="col-6"><strong>Montant HT :</strong></div>
-                                            <div class="col-6 text-end" id="montant-ht">0,00 €</div>
+                                            <div class="col-6 text-end" id="montant-ht">0,000 DT</div>
                                         </div>
                                         <div class="row mb-2">
                                             <div class="col-6"><strong>TVA :</strong></div>
-                                            <div class="col-6 text-end" id="montant-tva">0,00 €</div>
+                                            <div class="col-6 text-end" id="montant-tva">0,000 DT</div>
                                         </div>
                                         <hr>
                                         <div class="row">
                                             <div class="col-6"><strong>Montant TTC :</strong></div>
-                                            <div class="col-6 text-end fw-bold text-primary" id="montant-ttc">0,00 €</div>
+                                            <div class="col-6 text-end fw-bold text-primary" id="montant-ttc">0,000 DT</div>
                                         </div>
                                     </div>
                                 </div>
@@ -159,7 +159,7 @@
                                             data-tva="@a.TauxTVA.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                             data-stock="@a.Stock"
                                             data-nom="@a.Nom">
-                                        @a.Nom - @a.Prix.ToString("N2") €
+                                        @a.Nom - @a.Prix.ToString("N3") DT
                                     </option>
                                 }
                             </select>
@@ -183,14 +183,14 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group mb-3">
-                            <label for="stock-disponible" class="form-label">Stock disponible</label>
+                            <label for="stock-disponible" class="form-label">Stock physique actuel</label>
                             <input type="text" id="stock-disponible" class="form-control" readonly />
                         </div>
                     </div>
                 </div>
                 <div class="alert alert-info mb-0">
                     <i class="fas fa-info-circle me-2"></i>
-                    <strong>Montant ligne HT :</strong> <span id="montant-ligne-preview">0,00 €</span>
+                    <strong>Montant ligne HT :</strong> <span id="montant-ligne-preview">0,000 DT</span>
                 </div>
             </div>
             <div class="modal-footer">

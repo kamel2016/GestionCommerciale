@@ -1,6 +1,7 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
+using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,11 +13,15 @@ namespace GestionCommerciale.Pages.Articles;
 public class EditModel : PageModel
 {
     private readonly ApplicationDbContext _context;
+    private readonly IStockService _stock;
+    private readonly IArticleService _articleService;
     private readonly ILogger<EditModel> _logger;
 
-    public EditModel(ApplicationDbContext context, ILogger<EditModel> logger)
+    public EditModel(ApplicationDbContext context, IStockService stock, IArticleService articleService, ILogger<EditModel> logger)
     {
         _context = context;
+        _stock = stock;
+        _articleService = articleService;
         _logger = logger;
     }
 
@@ -37,7 +42,7 @@ public class EditModel : PageModel
 
     public class SupplierInput
     {
-        [Required(ErrorMessage = "S�lectionnez un fournisseur")]
+        [Required(ErrorMessage = "Sélectionnez un fournisseur")]
         public int FournisseurId { get; set; }
 
         [Range(0, 9999999)] public decimal PrixGrosHT { get; set; }
@@ -51,9 +56,13 @@ public class EditModel : PageModel
         [Required]
         public TypeMouvementStock Type { get; set; } = TypeMouvementStock.EntreeReception;
 
-        [Range(1, 9999999, ErrorMessage = "Quantit� invalide")]
+        /// <summary>
+        /// Toujours strictement positive : le sens (entrée ou sortie) est porté par le type, calculé par StockService.
+        /// Pour un ajustement d'inventaire : choisir AjustementPositif (ajoute) ou AjustementNegatif (retire).
+        /// </summary>
         public int Quantite { get; set; }
 
+        /// <summary>Motif (obligatoire pour un ajustement). Enregistré dans le commentaire du mouvement.</summary>
         [StringLength(250)]
         public string? Commentaire { get; set; }
     }
@@ -77,66 +86,52 @@ public class EditModel : PageModel
         ModelState.Remove("Article.Category");
         ModelState.Remove("Article.Fournisseur");
 
-        if (await _context.Articles.AnyAsync(a => a.Reference == Article.Reference && a.ID != Article.ID))
-            ModelState.AddModelError("Article.Reference", "Cette r�f�rence existe d�j�.");
-
-        if (Article.StockMax.HasValue && Article.StockMax < Article.StockMin)
-            ModelState.AddModelError("Article.StockMax", "Le stock maximum doit �tre sup�rieur au stock minimum.");
-
-        if (!ModelState.IsValid)
+        // Les règles métier (nettoyage, unicité, stocks, TVA, catégorie, champs protégés dont la quantité) sont dans
+        // ArticleService. Une erreur de liaison déjà présente dans le ModelState empêche l'appel (rien n'est enregistré).
+        if (ModelState.IsValid)
         {
-            await LoadListsAsync();
-            await LoadRelatedAsync(Article.ID);
-            return Page();
+            var resultat = await _articleService.ModifierAsync(Article.ID, Article);
+
+            if (resultat.Introuvable) return NotFound();
+
+            foreach (var (champ, message) in resultat.Erreurs)
+                ModelState.AddModelError(string.IsNullOrEmpty(champ) ? string.Empty : "Article." + champ, message);
+
+            if (resultat.Succes)
+            {
+                TempData["SuccessMessage"] = "Article enregistré avec succès.";
+                return RedirectToPage("./Edit", new { id = Article.ID });
+            }
         }
 
-        var db = await _context.Articles.FirstOrDefaultAsync(a => a.ID == Article.ID);
-        if (db == null) return NotFound();
-
-        db.Reference = Article.Reference;
-        db.CodeBarre = Article.CodeBarre;
-        db.Libelle = Article.Libelle;
-        db.CategoryId = Article.CategoryId;
-        db.Unite = Article.Unite;
-        db.PrixAchatHT = Article.PrixAchatHT;
-        db.PrixVenteHT = Article.PrixVenteHT;
-        db.PrixVenteTTC = Article.PrixVenteTTC;
-        db.TauxTVA = Article.TauxTVA;
-        db.Fodec = Article.Fodec;
-        db.StockMin = Article.StockMin;
-        db.StockMax = Article.StockMax;
-        db.EstActif = Article.EstActif;
-        db.Description = Article.Description;
-        db.Marque = Article.Marque;
-        db.Modele = Article.Modele;
-        db.Couleur = Article.Couleur;
-        db.Taille = Article.Taille;
-        db.Poids = Article.Poids;
-        db.DateModification = DateTime.Now;
-        // Quantite n'est PAS modifi�e ici : uniquement via les mouvements de stock
-
-        await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = "Article enregistr� avec succ�s.";
-        return RedirectToPage("./Edit", new { id = db.ID });
+        await LoadListsAsync();
+        await LoadRelatedAsync(Article.ID);
+        return Page();
     }
 
     // ---------------- Suppression ----------------
     public async Task<IActionResult> OnPostDeleteAsync()
     {
-        var db = await _context.Articles.FindAsync(Article.ID);
-        if (db == null) return NotFound();
-
         try
         {
-            _context.Articles.Remove(db);
-            await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Article supprim�.";
+            // Le contrôle (article utilisé ou non) est fait par le service, au moment de la suppression.
+            var resultat = await _articleService.SupprimerAsync(Article.ID);
+
+            if (resultat.Introuvable) return NotFound();
+
+            if (!resultat.Succes)
+            {
+                TempData["ErrorMessage"] = resultat.Erreurs[0].Message;
+                return RedirectToPage("./Edit", new { id = Article.ID });
+            }
+
+            TempData["SuccessMessage"] = $"Article {resultat.Reference} supprimé.";
             return RedirectToPage("./Index");
         }
         catch (DbUpdateException ex)
         {
             _logger.LogError(ex, "Suppression impossible article {Id}", Article.ID);
-            TempData["ErrorMessage"] = "Suppression impossible : l'article est utilis� ailleurs.";
+            TempData["ErrorMessage"] = "Suppression impossible : une erreur est survenue lors de l'enregistrement.";
             return RedirectToPage("./Edit", new { id = Article.ID });
         }
     }
@@ -146,16 +141,23 @@ public class EditModel : PageModel
     {
         var articleId = Article.ID;
 
-        if (!TryValidateModel(NewSupplier, nameof(NewSupplier)))
+        // La fenêtre n'envoie que Article.ID et NewSupplier.* ; MVC valide pourtant l'objet Article lié
+        // (Libelle et Reference vides => erreurs), et TryValidateModel renvoie faux dès que le ModelState
+        // contient UNE erreur. On écarte donc les erreurs des autres objets liés avant de valider le fournisseur.
+        RetirerErreursDesAutresObjets();
+
+        // FournisseurId <= 0 : champ absent de la requête ([Required] ne protège pas un int non nul). Sans ce garde,
+        // l'enregistrement échouait sur la clé étrangère (erreur 500) au lieu d'un refus propre.
+        if (NewSupplier.FournisseurId <= 0 || !TryValidateModel(NewSupplier, nameof(NewSupplier)))
         {
-            TempData["ErrorMessage"] = "Donn�es fournisseur invalides.";
+            TempData["ErrorMessage"] = "Données fournisseur invalides.";
             return RedirectToPage("./Edit", new { id = articleId });
         }
 
         if (await _context.ArticleFournisseurs.AnyAsync(af =>
                 af.ArticleId == articleId && af.FournisseurId == NewSupplier.FournisseurId))
         {
-            TempData["ErrorMessage"] = "Ce fournisseur est d�j� associ� � l'article.";
+            TempData["ErrorMessage"] = "Ce fournisseur est déjà associé à l'article.";
             return RedirectToPage("./Edit", new { id = articleId });
         }
 
@@ -170,7 +172,7 @@ public class EditModel : PageModel
         });
         await _context.SaveChangesAsync();
 
-        TempData["SuccessMessage"] = "Fournisseur ajout�.";
+        TempData["SuccessMessage"] = "Fournisseur ajouté.";
         return RedirectToPage("./Edit", new { id = articleId });
     }
 
@@ -184,7 +186,12 @@ public class EditModel : PageModel
         {
             _context.ArticleFournisseurs.Remove(link);
             await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Fournisseur retir�.";
+            TempData["SuccessMessage"] = "Fournisseur retiré.";
+        }
+        else
+        {
+            // Lien introuvable (déjà retiré, autre article, identifiant absent) : on le dit au lieu de ne rien afficher.
+            TempData["ErrorMessage"] = "Ce fournisseur n'est plus lié à l'article.";
         }
         return RedirectToPage("./Edit", new { id = articleId });
     }
@@ -194,59 +201,49 @@ public class EditModel : PageModel
     {
         var articleId = Article.ID;
 
-        //if (!TryValidateModel(NewStock, nameof(NewStock)))
-        //{
-        //    foreach (var entry in ModelState)
-        //    {
-        //        foreach (var error in entry.Value.Errors)
-        //        {
-        //            // entry.Key = nom du champ (ex: "NewStock.Quantite")
-        //            // error.ErrorMessage = message d�fini dans [Required], [Range], etc.
-        //            Console.WriteLine($"{entry.Key} : {error.ErrorMessage}");
-        //        }
-        //    }
+        // La page ne fait que transmettre type, quantité et motif : le signe, le contrôle du stock
+        // et l'historique (QuantiteAvant / QuantiteApres) sont gérés par StockService.
+        var resultat = await _stock.EnregistrerMouvementManuelAsync(
+            articleId, NewStock.Type, NewStock.Quantite, NewStock.Commentaire);
 
-        //    TempData["ErrorMessage"] = "Mouvement de stock invalide.";
-        //    return RedirectToPage("./Edit", new { id = articleId });
-        //}
+        if (resultat.Introuvable) return NotFound();
 
-        if (!Enum.IsDefined(NewStock.Type) || NewStock.Quantite <= 0)
+        if (!resultat.Succes)
         {
-            TempData["ErrorMessage"] = "Mouvement de stock invalide.";
+            TempData["ErrorMessage"] = resultat.Message;
             return RedirectToPage("./Edit", new { id = articleId });
         }
 
-        var db = await _context.Articles.FirstOrDefaultAsync(a => a.ID == articleId);
-
-        if (db == null) return NotFound();
-
-        var delta = NewStock.Type == TypeMouvementStock.EntreeReception ? -NewStock.Quantite : NewStock.Quantite;
-
-        if (db.Quantite + delta < 0)
+        try
         {
-            TempData["ErrorMessage"] = "Stock insuffisant pour cette sortie.";
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Quelqu'un d'autre a modifié le stock entre la lecture et l'enregistrement (RowVersion).
+            TempData["ErrorMessage"] = "Le stock a été modifié par une autre opération. Rien n'a été enregistré : vérifiez le stock puis recommencez.";
             return RedirectToPage("./Edit", new { id = articleId });
         }
 
-        db.Quantite += delta;
-        db.DateModification = DateTime.Now;
-
-        _context.MouvementsStock.Add(new MouvementStock
-        {
-            ArticleId = articleId,
-            Type = NewStock.Type,
-            Quantite = delta,
-            QuantiteApres = db.Quantite,
-            Commentaire = NewStock.Commentaire,
-            Date = DateTime.Now
-        });
-
-        await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = "Mouvement de stock enregistr�.";
+        TempData["SuccessMessage"] = "Mouvement de stock enregistré.";
         return RedirectToPage("./Edit", new { id = articleId });
     }
 
     // ---------------- Utilitaires ----------------
+
+    /// <summary>
+    /// Retire du ModelState les entrées dont la clé commence par « Article. » ou « NewStock. » (autres objets liés).
+    /// Les clés « NewSupplier.* », la clé vide et les erreurs d'infrastructure sont conservées.
+    /// </summary>
+    private void RetirerErreursDesAutresObjets()
+    {
+        foreach (var cle in ModelState.Keys
+                     .Where(k => k.StartsWith("Article.", StringComparison.Ordinal)
+                              || k.StartsWith("NewStock.", StringComparison.Ordinal))
+                     .ToList())
+            ModelState.Remove(cle);
+    }
+
     private void ClearModalState()
     {
         foreach (var k in ModelState.Keys
@@ -261,9 +258,9 @@ public class EditModel : PageModel
             .OrderBy(c => c.Name)
             .Select(c => new SelectListItem(c.Name, c.Id.ToString()))
             .ToListAsync();
-        Categories.Insert(0, new SelectListItem("-- S�lectionner une cat�gorie --", ""));
+        Categories.Insert(0, new SelectListItem("-- Sélectionner une catégorie --", ""));
 
-        Units = new[] { "Pi�ce", "Kg", "L", "M", "Bo�te", "Paquet" }
+        Units = new[] { "Pièce", "Kg", "L", "M", "Boîte", "Paquet" }
             .Select(u => new SelectListItem(u, u)).ToList();
     }
 
