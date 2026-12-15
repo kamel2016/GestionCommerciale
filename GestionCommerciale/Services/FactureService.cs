@@ -55,7 +55,7 @@ namespace GestionCommerciale.Services
                 Client = bl.Client,
                 BonLivraisonId = bl.ID,
                 Statut = StatutFacture.Brouillon,
-                DateEcheance = DateTime.Today.AddDays(30),
+                DateEcheance = DateTime.Today.AddDays(bl.Client?.DelaiPaiement ?? 0),   // délai de paiement du client (0 = comptant)
                 RegleCalcul = 2,
                 RemiseGlobalePourcent = bl.CommandeClient?.TauxRemiseGlobale ?? 0m
             };

@@ -149,6 +149,22 @@ public class FactureMensuelleTests : ArticleTestBase
         Assert.Equal(11.900m + 1.000m, f.TotalTtc);
     }
 
+    [Theory]
+    [InlineData(45)]
+    [InlineData(0)]
+    [InlineData(90)]
+    public async Task La_facture_d_un_seul_bl_prend_le_delai_de_paiement_du_client_comme_la_mensuelle(int delai)
+    {
+        await ParametresAsync();
+        var client = await ClientAsync(delai: delai);
+        var a = await ArticleAsync("10.000", 19m);
+        var bl = await BlAsync(client, a, 1, "10.000", 19m);
+
+        var f = await LireAsync((await Service().CreerDepuisBonLivraisonAsync(bl)).Id);
+
+        Assert.Equal(DateTime.Today.AddDays(delai), f.DateEcheance);           // et non plus 30 jours fixes
+    }
+
     // ------------------------------------------------------------------ refus
 
     [Fact]
