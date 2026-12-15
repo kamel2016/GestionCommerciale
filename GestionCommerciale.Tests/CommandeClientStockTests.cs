@@ -75,7 +75,7 @@ public class CommandeClientStockTests : ArticleTestBase
     private CreerCommande PageCreation(int clientId, string lignesJson)
     {
         var (contexte, temp) = Contexte();
-        return new CreerCommande(Db, NullLogger<CreerCommande>.Instance)
+        return new CreerCommande(Db, NullLogger<CreerCommande>.Instance, new NumerotationSqlite(Db))
         {
             PageContext = contexte, TempData = temp, LignesJson = lignesJson,
             CommandeClient = new CommandeClient { ClientId = clientId, DateCommande = DateTime.Today }

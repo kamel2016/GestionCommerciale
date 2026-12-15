@@ -208,6 +208,15 @@ namespace GestionCommerciale.Data
                 .HasIndex(c => c.NumeroCommande)
                 .IsUnique();
 
+            // ===== Numéros uniques (plan a, lot 2) : sans index, un doublon n'est jamais refusé par la base =====
+            modelBuilder.Entity<CommandeFournisseur>()
+                .HasIndex(c => c.NumeroCommande)
+                .IsUnique();
+
+            modelBuilder.Entity<BonReception>()
+                .HasIndex(b => b.NumeroInterne)
+                .IsUnique();
+
             modelBuilder.Entity<CommandeClient>()
                 .HasOne(c => c.Client)
                 .WithMany(c => c.CommandesClient)

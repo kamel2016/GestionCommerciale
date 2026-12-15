@@ -302,6 +302,9 @@ namespace GestionCommerciale.Migrations
 
                     b.HasIndex("FournisseurId");
 
+                    b.HasIndex("NumeroInterne")
+                        .IsUnique();
+
                     b.ToTable("BonsReception");
                 });
 
@@ -570,7 +573,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("NumeroCommande")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<int>("Statut")
                         .HasColumnType("int");
@@ -578,6 +582,9 @@ namespace GestionCommerciale.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FournisseurId");
+
+                    b.HasIndex("NumeroCommande")
+                        .IsUnique();
 
                     b.ToTable("CommandesFournisseur");
                 });

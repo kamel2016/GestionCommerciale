@@ -4,6 +4,7 @@ using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services;
+using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -16,13 +17,19 @@ namespace GestionCommerciale.Pages.GoodsReceipt
         private readonly ApplicationDbContext _context;
         private readonly ILogger<CreateModel> _logger;
         private readonly IRetenueSourceService _retenueSource;
+        private readonly INumerotationService _numerotation;
+
+        // IRetenueSourceService (l'interface) : seule l'interface est enregistrée dans Program.cs ; demander la classe concrète faisait
+        // échouer l'ouverture de la page (HTTP 500, constaté le 2026-12-15).
         public CreateModel(ApplicationDbContext context,
                            ILogger<CreateModel> logger,
-                           RetenueSourceService retenueSource)
+                           IRetenueSourceService retenueSource,
+                           INumerotationService numerotation)
         {
             _context = context;
             _logger = logger;
             _retenueSource = retenueSource;
+            _numerotation = numerotation;
         }
 
         [BindProperty] public InputModel Input { get; set; } = new();
@@ -139,7 +146,6 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             // 6. Construire le bon avec les montants recalculés côté serveur
             var bon = new BonReception
             {
-                NumeroInterne = await GenererNumeroAsync(),
                 FournisseurId = Input.FournisseurId,
                 Fournisseur = fournisseur,
                 CommandeFournisseurId = Input.CommandeFournisseurId,
@@ -184,8 +190,12 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             // 8. Enregistrement
             try
             {
+                // Numéro attribué ICI, dans la même transaction que le bon : annulé avec lui si l'enregistrement échoue (pas de trou).
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                bon.NumeroInterne = await _numerotation.ProchainNumeroAsync("BR", DateTime.Today);
                 _context.BonsReception.Add(bon);
                 await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
 
                 TempData["SuccessMessage"] = $"Bon de réception {bon.NumeroInterne} créé avec succès.";
                 _logger.LogInformation("Bon de réception {Numero} créé par {User}", bon.NumeroInterne, bon.CreatedBy);
@@ -193,6 +203,14 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                 return action == "saveAndNew"
                     ? RedirectToPage("Create")
                     : RedirectToPage("Index");
+            }
+            catch (Exception ex) when (Helpers.ErreursSql.EstInterblocage(ex))
+            {
+                // Victime d'un interblocage SQL Server (1205) : la transaction est annulée (rien n'est enregistré, le numéro est rendu).
+                _logger.LogWarning(ex, "Interblocage à l'enregistrement du bon de réception");
+                _context.ChangeTracker.Clear();
+                ModelState.AddModelError(string.Empty, Helpers.ErreursSql.MessageInterblocage);
+                return Page();
             }
             catch (DbUpdateException ex)
             {
@@ -290,25 +308,6 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                         Text = $"CMD-{c.Id} du {c.DateCommande:dd/MM/yyyy}"
                     })
                     .ToListAsync();
-        }
-
-        /// <summary>Format : BR-AAAA-0001, incrémenté par année.</summary>
-        private async Task<string> GenererNumeroAsync()
-        {
-            var annee = DateTime.Now.Year;
-            var prefixe = $"BR-{annee}-";
-
-            var dernier = await _context.BonsReception
-                .Where(b => b.NumeroInterne.StartsWith(prefixe))
-                .OrderByDescending(b => b.NumeroInterne)
-                .Select(b => b.NumeroInterne)
-                .FirstOrDefaultAsync();
-
-            var suivant = 1;
-            if (dernier != null && int.TryParse(dernier[prefixe.Length..], out var n))
-                suivant = n + 1;
-
-            return $"{prefixe}{suivant:D4}";
         }
     }
 }

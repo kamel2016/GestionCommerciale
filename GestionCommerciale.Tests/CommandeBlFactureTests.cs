@@ -74,7 +74,7 @@ public class CommandeBlFactureTests : ArticleTestBase
     {
         var http = new DefaultHttpContext();
         var action = new ActionContext(http, new RouteData(), new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
-        var page = new CreerCommande(Db, NullLogger<CreerCommande>.Instance)
+        var page = new CreerCommande(Db, NullLogger<CreerCommande>.Instance, new NumerotationSqlite(Db))
         {
             PageContext = new PageContext(action), TempData = new TempDataDictionary(http, new FauxTempData()),
             LignesJson = JsonSerializer.Serialize(lignes.Select(l => new { articleId = l.ArticleId, quantite = l.Quantite, prixUnitaire = 0m })),

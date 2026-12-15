@@ -72,7 +72,7 @@ public class CommandeMontantsTests : ArticleTestBase
     private async Task<int> CreerCommandeParLaPageAsync(int clientId, params (int ArticleId, int Quantite)[] lignes)
     {
         var (contexte, temp) = Contexte();
-        var page = new CreerCommande(Db, NullLogger<CreerCommande>.Instance)
+        var page = new CreerCommande(Db, NullLogger<CreerCommande>.Instance, new NumerotationSqlite(Db))
         {
             PageContext = contexte, TempData = temp, LignesJson = Json(lignes),
             CommandeClient = new CommandeClient { ClientId = clientId, DateCommande = DateTime.Today }
