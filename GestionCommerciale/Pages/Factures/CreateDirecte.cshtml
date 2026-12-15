@@ -1,0 +1,82 @@
+@page
+@model GestionCommerciale.Pages.Factures.CreateDirecteModel
+@{
+    ViewData["Title"] = "Facture directe";
+}
+
+<h2>Facture directe (client passager)</h2>
+<p class="text-muted">
+    La facture est créée en brouillon, au prix de vente actuel de chaque article. Le stock ne sort qu'à la validation de la facture.
+    Un client en compte passe par un bon de livraison.
+</p>
+
+@if (!string.IsNullOrEmpty(Model.Erreur))
+{
+    <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+<form method="post">
+    <div class="mb-3">
+        <label asp-for="ClientId" class="form-label">Client passager</label>
+        <select asp-for="ClientId" asp-items="Model.Clients" class="form-select">
+            <option value="">-- Choisir un client --</option>
+        </select>
+    </div>
+
+    @if (!Model.Clients.Any())
+    {
+        <div class="alert alert-info">Aucun client passager actif. Créez-en un (mode de facturation « client passager »).</div>
+    }
+
+    <table class="table" id="lignes">
+        <thead>
+            <tr><th>Article</th><th style="width:140px">Quantité</th><th style="width:60px"></th></tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < Model.Lignes.Count; i++)
+            {
+                <tr class="ligne">
+                    <td>
+                        <select name="Lignes[@i].ArticleId" asp-items="Model.Articles" class="form-select">
+                            <option value="">-- Choisir un article --</option>
+                        </select>
+                    </td>
+                    <td><input type="number" name="Lignes[@i].Quantite" value="@Model.Lignes[i].Quantite" min="1" step="1" class="form-control" /></td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger retirer" title="Retirer la ligne">&times;</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <button type="button" id="ajouter" class="btn btn-outline-secondary mb-3">Ajouter une ligne</button>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Créer la facture</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const corps = document.querySelector('#lignes tbody');
+            function renumeroter() {
+                corps.querySelectorAll('tr.ligne').forEach(function (tr, i) {
+                    tr.querySelectorAll('[name^="Lignes["]').forEach(function (c) {
+                        c.name = c.name.replace(/^Lignes\[\d+\]/, 'Lignes[' + i + ']');
+                    });
+                });
+            }
+            document.getElementById('ajouter').addEventListener('click', function () {
+                const copie = corps.querySelector('tr.ligne').cloneNode(true);
+                copie.querySelector('select').value = '';
+                copie.querySelector('input').value = 1;
+                corps.appendChild(copie);
+                renumeroter();
+            });
+            corps.addEventListener('click', function (e) {
+                if (!e.target.classList.contains('retirer')) return;
+                if (corps.querySelectorAll('tr.ligne').length > 1) { e.target.closest('tr').remove(); renumeroter(); }
+            });
+        })();
+    </script>
+}

@@ -43,7 +43,11 @@ public enum TypeMouvementStock
 
     /// <summary>Entrée de stock due à l'annulation d'un bon de livraison validé (inverse de la sortie de livraison).</summary>
     [Display(Name = "Entrée (annulation de livraison)")]
-    EntreeAnnulationLivraison = 8
+    EntreeAnnulationLivraison = 8,
+
+    /// <summary>Sortie de stock due à la validation d'une facture directe (client passager, sans bon de livraison).</summary>
+    [Display(Name = "Sortie (facture directe)")]
+    SortieFacture = 9
 }
 
 /// <summary>Le sens d'un mouvement, défini UNE seule fois ici : tout le reste du code (calcul du stock, affichages) s'y réfère.</summary>
@@ -57,6 +61,7 @@ public static class TypeMouvementStockExtensions
         TypeMouvementStock.AjustementPositif => 1,
         TypeMouvementStock.EntreeAnnulationLivraison => 1,
         TypeMouvementStock.SortieLivraison => -1,
+        TypeMouvementStock.SortieFacture => -1,
         TypeMouvementStock.RetourFournisseur => -1,
         TypeMouvementStock.AjustementNegatif => -1,
         _ => 0

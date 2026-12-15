@@ -12,11 +12,16 @@ namespace GestionCommerciale.Services
         private readonly ApplicationDbContext _db;
         private readonly INumerotationService _numerotation;
         private readonly TimeProvider _temps;
+        private readonly IStockService _stock;
+
+        /// <summary>Valeur de <c>MouvementStock.SourceType</c> pour les mouvements créés par la validation d'une facture directe.</summary>
+        public const string SourceFacture = "Facture";
 
         /// <param name="numerotation">Service unique de numérotation (compteur verrouillé, annulé avec la transaction de l'appelant).</param>
         /// <param name="temps">Horloge ; <see cref="TimeProvider.System"/> par défaut (injectable pour les tests).</param>
-        public FactureService(ApplicationDbContext db, INumerotationService numerotation, TimeProvider? temps = null)
-            => (_db, _numerotation, _temps) = (db, numerotation, temps ?? TimeProvider.System);
+        /// <param name="stock">Seul point de création des mouvements de stock ; par défaut, un <see cref="StockService"/> sur le même contexte.</param>
+        public FactureService(ApplicationDbContext db, INumerotationService numerotation, TimeProvider? temps = null, IStockService? stock = null)
+            => (_db, _numerotation, _temps, _stock) = (db, numerotation, temps ?? TimeProvider.System, stock ?? new StockService(db));
 
         /// <summary>
         /// Crée une facture BROUILLON depuis un bon de livraison VALIDÉ, non encore facturé. Chaque ligne reprend l'article et la quantité
@@ -100,6 +105,70 @@ namespace GestionCommerciale.Services
             return facture;
         }
 
+        /// <summary>
+        /// Crée une facture DIRECTE en brouillon pour un client passager actif (un client en compte passe par les BL). Chaque ligne reprend
+        /// le prix de vente HT, la TVA et le marquage FODEC de l'article au jour de la création, puis les fige. Un même article saisi
+        /// plusieurs fois donne une seule ligne (quantités additionnées). Quantités entières supérieures à zéro (le stock est en entiers).
+        /// Ne touche PAS au stock : la sortie se fait à la validation. Échéance = jour même (paiement comptant). Aucune remise.
+        /// Lève InvalidOperationException avec un message clair si une règle n'est pas respectée ; dans ce cas rien n'est enregistré.
+        /// </summary>
+        public async Task<Facture> CreerDirecteAsync(int clientId, IEnumerable<(int ArticleId, int Quantite)> lignes)
+        {
+            var client = await _db.Clients.FirstOrDefaultAsync(c => c.Id == clientId)
+                ?? throw new InvalidOperationException("Client introuvable.");
+            if (!client.EstActif)
+                throw new InvalidOperationException($"Le client « {client.Nom} » est inactif : facturation impossible.");
+            if (client.ModeFacturation != ModeFacturation.Passager)
+                throw new InvalidOperationException(
+                    $"Le client « {client.Nom} » est un client en compte : la facture directe est réservée aux clients passagers. " +
+                    "Un client en compte passe par un bon de livraison, puis par la facture.");
+
+            var demandees = lignes.ToList();
+            if (demandees.Count == 0)
+                throw new InvalidOperationException("La facture ne contient aucune ligne.");
+            if (demandees.Any(l => l.Quantite <= 0))
+                throw new InvalidOperationException("Les quantités doivent être des nombres entiers supérieurs à zéro.");
+
+            var regroupees = demandees.GroupBy(l => l.ArticleId).Select(g => (ArticleId: g.Key, Quantite: g.Sum(l => l.Quantite))).ToList();
+            var ids = regroupees.Select(l => l.ArticleId).ToList();
+            var articles = await _db.Articles.Where(a => ids.Contains(a.ID)).ToDictionaryAsync(a => a.ID);
+
+            var facture = new Facture
+            {
+                ClientId = client.Id,
+                Client = client,
+                Statut = StatutFacture.Brouillon,
+                DateEcheance = DateTime.Today,   // client passager : paiement comptant
+                RegleCalcul = 2,
+                RemiseGlobalePourcent = 0m
+            };
+
+            foreach (var (articleId, quantite) in regroupees)
+            {
+                if (!articles.TryGetValue(articleId, out var article))
+                    throw new InvalidOperationException($"Article introuvable (n° {articleId}).");
+                if (!article.EstActif)
+                    throw new InvalidOperationException($"L'article « {article.Libelle} » est inactif : il ne peut pas être facturé.");
+
+                facture.Lignes.Add(new LigneFacture
+                {
+                    ArticleId = article.ID,
+                    Designation = article.Libelle,
+                    Quantite = quantite,
+                    PrixUnitaireHt = article.PrixVenteHT,   // prix de l'article au jour de la création, figé
+                    TauxTva = article.TauxTVA,              // taux historique figé
+                    RemisePourcent = 0m,
+                    SoumiseFodec = article.Fodec
+                });
+            }
+
+            var p = await _db.ParametresSociete.FirstAsync();
+            Recalculer(facture, p);
+            _db.Factures.Add(facture);
+            await _db.SaveChangesAsync();
+            return facture;
+        }
+
         /// <summary>Vrai si l'exception vient de l'index unique filtré IX_Factures_BonLivraisonId (SQL Server 2601 ou 2627, ou SQLite).</summary>
         private static bool EstViolationUniciteBonLivraison(DbUpdateException ex)
         {
@@ -167,6 +236,26 @@ namespace GestionCommerciale.Services
             var p = await _db.ParametresSociete.FirstAsync();
             Recalculer(f, p);   // sans effet pour un brouillon de règle 1 : ses montants restent ceux enregistrés
 
+            // Facture DIRECTE (règle 2, sans bon de livraison) : c'est ELLE qui fait sortir le stock, à la validation. Une facture issue d'un
+            // BL n'y touche pas (le BL l'a déjà fait). Contrôle de TOUT le stock avant la moindre écriture : tout ou rien.
+            var sortieDeStock = f.BonLivraisonId == null && f.RegleCalcul >= 2;
+            List<(Article Article, int Quantite)> sorties = new();
+            if (sortieDeStock)
+            {
+                if (f.Lignes.Any(l => l.Quantite != decimal.Truncate(l.Quantite) || l.Quantite <= 0))
+                    return (false, "Les quantités doivent être des nombres entiers supérieurs à zéro pour sortir le stock.");
+                var ids = f.Lignes.Select(l => l.ArticleId).Distinct().ToList();
+                var articles = await _db.Articles.Where(a => ids.Contains(a.ID)).ToDictionaryAsync(a => a.ID);
+                foreach (var g in f.Lignes.GroupBy(l => l.ArticleId).OrderBy(g => g.Key))
+                {
+                    var article = articles[g.Key];
+                    var demande = (int)g.Sum(l => l.Quantite);
+                    if (article.Quantite < demande)
+                        return (false, $"Stock insuffisant pour {article.Libelle} (disponible : {article.Quantite}, demandé : {demande}). Rien n'a été enregistré.");
+                    sorties.Add((article, demande));
+                }
+            }
+
             // Décision du 2026-12-06 : la date de la facture est celle de la VALIDATION (les numéros suivent ainsi l'ordre des dates) et
             // l'exercice en découle. Le délai de paiement choisi à la création est conservé (échéance = nouvelle date + même délai).
             var dateValidation = _temps.GetLocalNow().Date;
@@ -177,6 +266,19 @@ namespace GestionCommerciale.Services
             // Numéro attribué ICI seulement (jamais à un brouillon), dans la transaction : annulé avec elle si la validation échoue.
             f.Numero = await _numerotation.ProchainNumeroAsync("FAC", dateValidation);
             f.Statut = StatutFacture.Validee;
+
+            foreach (var (article, quantite) in sorties)   // ordre des articles croissant : toujours le même, donc pas d'interblocage entre deux validations
+            {
+                try
+                {
+                    await _stock.EnregistrerMouvementAsync(article.ID, TypeMouvementStock.SortieFacture, quantite,
+                        $"Facture {f.Numero}", f.Numero, SourceFacture, f.Id);
+                }
+                catch (InvalidOperationException ex)   // stock devenu insuffisant entre le contrôle et la sortie : tout est annulé
+                {
+                    return (false, ex.Message);
+                }
+            }
             try
             {
                 await _db.SaveChangesAsync();
@@ -185,7 +287,7 @@ namespace GestionCommerciale.Services
             {
                 // Une autre opération a modifié ou validé cette facture entre la lecture et l'enregistrement : rien n'est enregistré
                 // (la transaction est annulée à la sortie, le numéro pris est rendu).
-                return (false, "Cette facture a déjà été validée ou modifiée par une autre opération. Rien n'a été enregistré : rechargez la page.");
+                return (false, "Cette facture a déjà été validée ou modifiée par une autre opération (ou le stock d'un de ses articles a changé). Rien n'a été enregistré : rechargez la page et recommencez.");
             }
             await tx.CommitAsync();
             return (true, null);
