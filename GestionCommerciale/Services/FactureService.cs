@@ -39,25 +39,7 @@ namespace GestionCommerciale.Services
                 .FirstOrDefaultAsync(b => b.ID == blId)
                 ?? throw new InvalidOperationException("Bon de livraison introuvable.");
 
-            if (bl.Statut == StatutBonLivraison.Facture)
-                throw new InvalidOperationException("Ce bon de livraison est déjà facturé.");
-            if (bl.Statut != StatutBonLivraison.Valide)
-                throw new InvalidOperationException($"Seul un bon de livraison validé peut être facturé (statut actuel : {bl.Statut}).");
-            if (!bl.Lignes.Any())
-                throw new InvalidOperationException("Le bon de livraison ne contient aucune ligne.");
-            if (bl.Lignes.Any(l => l.LigneCommandeClient == null))
-                throw new InvalidOperationException("Le bon de livraison contient une ligne non liée à une ligne de commande : facturation impossible.");
-
-            // Le client du BL doit être celui de sa commande : sinon la facture, la retenue à la source et les règlements iraient au mauvais client.
-            if (bl.CommandeClient == null || bl.Lignes.Any(l => l.LigneCommandeClient!.CommandeClientId != bl.CommandeClient.Id))
-                throw new InvalidOperationException(
-                    $"Facturation refusée : le bon de livraison {bl.Numero} n'est pas rattaché à la commande de ses lignes. " +
-                    "Recréez-le depuis la commande, puis refacturez.");
-            if (bl.ClientId == null || bl.ClientId != bl.CommandeClient.ClientId)
-                throw new InvalidOperationException(
-                    $"Facturation refusée : le bon de livraison {bl.Numero} est rattaché au client « {bl.Client?.Nom ?? "(aucun)"} » " +
-                    $"alors que sa commande {bl.CommandeClient.NumeroCommande} appartient au client « {bl.CommandeClient.Client?.Nom} » (client attendu). " +
-                    "Annulez ce bon de livraison puis recréez-en un depuis la commande avant de facturer.");
+            ControlerBonFacturable(bl);
 
             var existante = await _db.Factures
                 .Where(f => f.BonLivraisonId == bl.ID && f.Statut != StatutFacture.Annulee)
@@ -78,17 +60,8 @@ namespace GestionCommerciale.Services
                 RemiseGlobalePourcent = bl.CommandeClient?.TauxRemiseGlobale ?? 0m
             };
 
-            foreach (var l in bl.Lignes)
-                facture.Lignes.Add(new LigneFacture
-                {
-                    ArticleId = l.ArticleId,
-                    Designation = l.Article.Libelle,
-                    Quantite = l.Quantite,
-                    PrixUnitaireHt = l.LigneCommandeClient!.PrixUnitaire,   // prix figé de la commande
-                    TauxTva = l.LigneCommandeClient.TauxTVA,                // TVA figée de la commande
-                    RemisePourcent = 0m,                                    // pas de remise par ligne sur la commande
-                    SoumiseFodec = l.Article.Fodec                          // marquage de l'article, copié puis figé sur la ligne
-                });
+            AjouterLignes(facture, bl, remiseParLigne: false);
+            facture.BonsLivraison.Add(new FactureBonLivraison { BonLivraisonId = bl.ID });   // lien actif : garde « un BL = une facture » commune à toutes les factures
 
             var p = await _db.ParametresSociete.FirstAsync();
             Recalculer(facture, p);
@@ -169,12 +142,156 @@ namespace GestionCommerciale.Services
             return facture;
         }
 
-        /// <summary>Vrai si l'exception vient de l'index unique filtré IX_Factures_BonLivraisonId (SQL Server 2601 ou 2627, ou SQLite).</summary>
+        /// <summary>BL validés du client dont la date est dans le mois donné et qu'aucune facture non annulée ne couvre (lien actif ou ancienne facture à un seul BL).</summary>
+        public async Task<List<BonLivraison>> BonsAFacturerAsync(int clientId, int annee, int mois)
+        {
+            var debut = new DateTime(annee, mois, 1);
+            var fin = debut.AddMonths(1);
+            var pris = _db.FacturesBonsLivraison.Where(l => l.Actif).Select(l => l.BonLivraisonId);
+            var prisAnciens = _db.Factures.Where(f => f.BonLivraisonId != null && f.Statut != StatutFacture.Annulee).Select(f => f.BonLivraisonId!.Value);
+            return await _db.BonsLivraison.AsNoTracking()
+                .Include(b => b.Lignes).ThenInclude(l => l.Article)
+                .Include(b => b.CommandeClient)
+                .Where(b => b.ClientId == clientId && b.Statut == StatutBonLivraison.Valide && b.Date >= debut && b.Date < fin
+                            && !pris.Contains(b.ID) && !prisAnciens.Contains(b.ID))
+                .OrderBy(b => b.Date).ThenBy(b => b.ID)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Crée une facture MENSUELLE en brouillon pour un client en compte actif, regroupant des BL validés, non facturés, de CE client
+        /// (chacun contrôlé comme pour une facture d'un seul BL). Chaque ligne reprend le prix et la TVA figés de sa commande. Remise : si toutes
+        /// les commandes ont la même remise globale, c'est celle de la facture (comme pour un seul BL) ; sinon chaque ligne porte la remise de
+        /// sa commande. Un seul timbre. Échéance = jour de création + délai de paiement du client (re-basée sur la date de validation).
+        /// Lève InvalidOperationException avec un message clair ; dans ce cas rien n'est enregistré.
+        /// </summary>
+        public async Task<Facture> CreerMensuelleAsync(int clientId, IEnumerable<int> blIds)
+        {
+            var client = await _db.Clients.FirstOrDefaultAsync(c => c.Id == clientId)
+                ?? throw new InvalidOperationException("Client introuvable.");
+            if (!client.EstActif)
+                throw new InvalidOperationException($"Le client « {client.Nom} » est inactif : facturation impossible.");
+            if (client.ModeFacturation != ModeFacturation.EnCompte)
+                throw new InvalidOperationException(
+                    $"Le client « {client.Nom} » est un client passager : la facture mensuelle ne concerne que les clients en compte " +
+                    "(un client passager reçoit une facture directe).");
+
+            var ids = blIds.Distinct().ToList();
+            if (ids.Count == 0)
+                throw new InvalidOperationException("Aucun bon de livraison sélectionné.");
+
+            var bons = await _db.BonsLivraison
+                .Include(b => b.Client)
+                .Include(b => b.CommandeClient).ThenInclude(c => c!.Client)
+                .Include(b => b.Lignes).ThenInclude(l => l.Article)
+                .Include(b => b.Lignes).ThenInclude(l => l.LigneCommandeClient)
+                .Where(b => ids.Contains(b.ID))
+                .OrderBy(b => b.Date).ThenBy(b => b.ID)
+                .ToListAsync();
+
+            var manquant = ids.FirstOrDefault(id => bons.All(b => b.ID != id));
+            if (manquant != 0)
+                throw new InvalidOperationException($"Bon de livraison introuvable (n° {manquant}).");
+
+            foreach (var bl in bons)
+            {
+                if (bl.ClientId != clientId)
+                    throw new InvalidOperationException(
+                        $"Le bon de livraison {bl.Numero} n'appartient pas au client « {client.Nom} » : il ne peut pas figurer sur sa facture.");
+                ControlerBonFacturable(bl);
+            }
+
+            var pris = await _db.FacturesBonsLivraison.Where(l => l.Actif && ids.Contains(l.BonLivraisonId)).Select(l => l.BonLivraisonId).ToListAsync();
+            var prisAnciens = await _db.Factures.Where(f => f.BonLivraisonId != null && ids.Contains(f.BonLivraisonId.Value) && f.Statut != StatutFacture.Annulee)
+                .Select(f => f.BonLivraisonId!.Value).ToListAsync();
+            var dejaFacture = bons.FirstOrDefault(b => pris.Contains(b.ID) || prisAnciens.Contains(b.ID));
+            if (dejaFacture != null)
+                throw new InvalidOperationException($"Le bon de livraison {dejaFacture.Numero} est déjà facturé : retirez-le de la sélection.");
+
+            var remises = bons.Select(b => b.CommandeClient!.TauxRemiseGlobale).Distinct().ToList();
+            var remiseUnique = remises.Count == 1;
+            var facture = new Facture
+            {
+                ClientId = client.Id,
+                Client = client,
+                Statut = StatutFacture.Brouillon,
+                DateEcheance = DateTime.Today.AddDays(client.DelaiPaiement),   // délai du client (0 = comptant)
+                RegleCalcul = 2,
+                RemiseGlobalePourcent = remiseUnique ? remises[0] : 0m
+            };
+            foreach (var bl in bons)
+            {
+                AjouterLignes(facture, bl, remiseParLigne: !remiseUnique);
+                facture.BonsLivraison.Add(new FactureBonLivraison { BonLivraisonId = bl.ID });
+            }
+
+            var p = await _db.ParametresSociete.FirstAsync();
+            Recalculer(facture, p);
+            _db.Factures.Add(facture);
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (EstViolationUniciteBonLivraison(ex))
+            {
+                // Course : un de ces BL vient d'être facturé par une autre facture (index unique filtré sur les liens actifs).
+                throw new InvalidOperationException("Un de ces bons de livraison vient d'être facturé par une autre facture. Rien n'a été enregistré : recommencez.", ex);
+            }
+            return facture;
+        }
+
+        /// <summary>Contrôles communs à toute facturation d'un BL : validé, avec lignes, lignes liées à SA commande, client cohérent avec celui de la commande.</summary>
+        private static void ControlerBonFacturable(BonLivraison bl)
+        {
+            if (bl.Statut == StatutBonLivraison.Facture)
+                throw new InvalidOperationException("Ce bon de livraison est déjà facturé.");
+            if (bl.Statut != StatutBonLivraison.Valide)
+                throw new InvalidOperationException($"Seul un bon de livraison validé peut être facturé (le bon {bl.Numero} est au statut : {bl.Statut}).");
+            if (!bl.Lignes.Any())
+                throw new InvalidOperationException($"Le bon de livraison {bl.Numero} ne contient aucune ligne.");
+            if (bl.Lignes.Any(l => l.LigneCommandeClient == null))
+                throw new InvalidOperationException($"Le bon de livraison {bl.Numero} contient une ligne non liée à une ligne de commande : facturation impossible.");
+
+            // Le client du BL doit être celui de sa commande : sinon la facture, la retenue à la source et les règlements iraient au mauvais client.
+            if (bl.CommandeClient == null || bl.Lignes.Any(l => l.LigneCommandeClient!.CommandeClientId != bl.CommandeClient.Id))
+                throw new InvalidOperationException(
+                    $"Facturation refusée : le bon de livraison {bl.Numero} n'est pas rattaché à la commande de ses lignes. " +
+                    "Recréez-le depuis la commande, puis refacturez.");
+            if (bl.ClientId == null || bl.ClientId != bl.CommandeClient.ClientId)
+                throw new InvalidOperationException(
+                    $"Facturation refusée : le bon de livraison {bl.Numero} est rattaché au client « {bl.Client?.Nom ?? "(aucun)"} » " +
+                    $"alors que sa commande {bl.CommandeClient.NumeroCommande} appartient au client « {bl.CommandeClient.Client?.Nom} » (client attendu). " +
+                    "Annulez ce bon de livraison puis recréez-en un depuis la commande avant de facturer.");
+        }
+
+        /// <summary>
+        /// Ajoute les lignes d'un BL à la facture : article et quantité du BL, prix, TVA figés de la LIGNE DE COMMANDE, FODEC de l'article.
+        /// <paramref name="remiseParLigne"/> : la remise globale de la commande du BL est portée par chaque ligne (facture mensuelle dont les
+        /// commandes n'ont pas toutes la même remise) ; sinon aucune remise de ligne (la remise globale est celle de la facture).
+        /// </summary>
+        private static void AjouterLignes(Facture facture, BonLivraison bl, bool remiseParLigne)
+        {
+            foreach (var l in bl.Lignes)
+                facture.Lignes.Add(new LigneFacture
+                {
+                    ArticleId = l.ArticleId,
+                    Designation = l.Article.Libelle,
+                    Quantite = l.Quantite,
+                    PrixUnitaireHt = l.LigneCommandeClient!.PrixUnitaire,   // prix figé de la commande
+                    TauxTva = l.LigneCommandeClient.TauxTVA,                // TVA figée de la commande
+                    RemisePourcent = remiseParLigne ? bl.CommandeClient!.TauxRemiseGlobale : 0m,
+                    SoumiseFodec = l.Article.Fodec                          // marquage de l'article, copié puis figé sur la ligne
+                });
+        }
+
+        /// <summary>Vrai si l'exception vient d'un index unique « un BL = une seule facture non annulée » (SQL Server 2601 ou 2627, ou SQLite).</summary>
         private static bool EstViolationUniciteBonLivraison(DbUpdateException ex)
         {
             if (ex.InnerException is Microsoft.Data.SqlClient.SqlException sql)
-                return (sql.Number == 2601 || sql.Number == 2627) && sql.Message.Contains("IX_Factures_BonLivraisonId");
-            return (ex.InnerException?.Message ?? ex.Message).Contains("UNIQUE constraint failed: Factures.BonLivraisonId");
+                return (sql.Number == 2601 || sql.Number == 2627)
+                    && (sql.Message.Contains("IX_Factures_BonLivraisonId") || sql.Message.Contains("IX_FacturesBonsLivraison_BonLivraisonId"));
+            var message = ex.InnerException?.Message ?? ex.Message;
+            return message.Contains("UNIQUE constraint failed: Factures.BonLivraisonId") || message.Contains("UNIQUE constraint failed: FacturesBonsLivraison.BonLivraisonId");
         }
 
         /// <summary>
@@ -228,6 +345,7 @@ namespace GestionCommerciale.Services
             var f = await _db.Factures
                             .Include(x => x.Client)
                             .Include(x => x.Lignes)
+                            .Include(x => x.BonsLivraison)
                             .FirstAsync(x => x.Id == id);
 
             if (f.Statut != StatutFacture.Brouillon) return (false, "Facture déjà validée.");
@@ -238,7 +356,7 @@ namespace GestionCommerciale.Services
 
             // Facture DIRECTE (règle 2, sans bon de livraison) : c'est ELLE qui fait sortir le stock, à la validation. Une facture issue d'un
             // BL n'y touche pas (le BL l'a déjà fait). Contrôle de TOUT le stock avant la moindre écriture : tout ou rien.
-            var sortieDeStock = f.BonLivraisonId == null && f.RegleCalcul >= 2;
+            var sortieDeStock = f.BonLivraisonId == null && !f.BonsLivraison.Any() && f.RegleCalcul >= 2;
             List<(Article Article, int Quantite)> sorties = new();
             if (sortieDeStock)
             {
@@ -295,11 +413,12 @@ namespace GestionCommerciale.Services
 
         public async Task<(bool, string?)> AnnulerAsync(int id)
         {
-            var f = await _db.Factures.FindAsync(id);
+            var f = await _db.Factures.Include(x => x.BonsLivraison).FirstOrDefaultAsync(x => x.Id == id);
             if (f == null) return (false, "Introuvable.");
             if (f.Statut == StatutFacture.Validee)
                 return (false, "Une facture validée ne s'annule pas : créez un avoir.");
             f.Statut = StatutFacture.Annulee;
+            foreach (var lien in f.BonsLivraison) lien.Actif = false;   // les BL redeviennent facturables ; les liens restent pour l'historique
             await _db.SaveChangesAsync();
             return (true, null);
         }

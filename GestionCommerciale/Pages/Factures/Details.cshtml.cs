@@ -53,6 +53,7 @@ namespace GestionCommerciale.Pages.Factures
             return _db.Factures
                 .Include(f => f.Client)
                 .Include(f => f.Lignes).ThenInclude(l => l.Article)
+                .Include(f => f.BonsLivraison).ThenInclude(l => l.BonLivraison)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(f => f.Id == id);
         }

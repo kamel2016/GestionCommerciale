@@ -31,6 +31,7 @@ namespace GestionCommerciale.Data
          public DbSet<LigneDevis> LigneDevis { get; set; }
        public DbSet<Facture> Factures { get; set; }
         public DbSet<LigneFacture> LignesFacture { get; set; }
+        public DbSet<FactureBonLivraison> FacturesBonsLivraison { get; set; }
         public DbSet<SequenceDocument> SequencesDocument { get; set; }
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
@@ -142,6 +143,14 @@ namespace GestionCommerciale.Data
                 entity.Property(f => f.NetAPayer).HasPrecision(18, 3);
                 entity.Property(f => f.MontantRetenueSource).HasPrecision(18, 3);
                 entity.HasIndex(f => f.BonLivraisonId).IsUnique().HasFilter("[BonLivraisonId] IS NOT NULL AND [Statut] <> 2");
+            });
+            // S10d : un BL a au plus UN lien actif (donc une seule facture non annulée), quelle que soit la façon de le facturer.
+            modelBuilder.Entity<FactureBonLivraison>(entity =>
+            {
+                entity.HasOne(l => l.Facture).WithMany(f => f.BonsLivraison).HasForeignKey(l => l.FactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.BonLivraison).WithMany().HasForeignKey(l => l.BonLivraisonId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(l => l.BonLivraisonId).IsUnique().HasFilter("[Actif] = 1");
+                entity.HasIndex(l => l.FactureId);
             });
             modelBuilder.Entity<LigneFacture>(entity =>
             {

@@ -82,6 +82,14 @@
                 {
                     <div>Bon de livraison : n° @f.BonLivraisonId</div>
                 }
+                else if (f.BonsLivraison.Any())
+                {
+                    <div>Bons de livraison facturés : @string.Join(", ", f.BonsLivraison.Select(l => l.BonLivraison.Numero).OrderBy(n => n))</div>
+                }
+                else
+                {
+                    <div class="text-muted">Facture directe (sans bon de livraison)</div>
+                }
             </div>
         </div>
     </div>

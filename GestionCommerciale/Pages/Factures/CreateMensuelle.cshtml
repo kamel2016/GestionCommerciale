@@ -1,0 +1,73 @@
+@page
+@model GestionCommerciale.Pages.Factures.CreateMensuelleModel
+@{
+    ViewData["Title"] = "Facture mensuelle";
+}
+
+<h2>Facture mensuelle (client en compte)</h2>
+<p class="text-muted">
+    Choisissez le client et le mois : les bons de livraison validés et non encore facturés de ce mois sont proposés.
+    La facture est créée en brouillon ; le stock a déjà été sorti par les bons de livraison.
+</p>
+
+@if (!string.IsNullOrEmpty(Model.Erreur))
+{
+    <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-5">
+        <label asp-for="ClientId" class="form-label">Client en compte</label>
+        <select asp-for="ClientId" asp-items="Model.Clients" class="form-select">
+            <option value="">-- Choisir un client --</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Mois" class="form-label">Mois</label>
+        <input asp-for="Mois" type="month" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-primary">Rechercher</button>
+    </div>
+</form>
+
+@if (!Model.Clients.Any())
+{
+    <div class="alert alert-info">Aucun client en compte actif.</div>
+}
+
+@if (Model.Recherche)
+{
+    @if (!Model.Bons.Any())
+    {
+        <div class="alert alert-info">Aucun bon de livraison à facturer pour ce client sur ce mois.</div>
+    }
+    else
+    {
+        <form method="post">
+            <input type="hidden" name="ClientId" value="@Model.ClientId" />
+            <input type="hidden" name="Mois" value="@Model.Mois" />
+            <table class="table table-sm table-bordered">
+                <thead>
+                    <tr><th style="width:40px"></th><th>Bon</th><th>Date</th><th>Commande</th><th class="text-end">Total HT</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Bons)
+                    {
+                        <tr>
+                            <td><input type="checkbox" name="BlIds" value="@b.ID" checked="checked" /></td>
+                            <td>@b.Numero</td>
+                            <td>@b.Date.ToString("dd/MM/yyyy")</td>
+                            <td>@b.CommandeClient?.NumeroCommande</td>
+                            <td class="text-end">@b.TotalHT.ToString("N3")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Créer la facture</button>
+                <a asp-page="Index" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+        </form>
+    }
+}

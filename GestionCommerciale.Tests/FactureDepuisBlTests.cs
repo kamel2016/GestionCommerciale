@@ -277,8 +277,8 @@ public class FactureDepuisBlTests : ArticleTestBase
         Assert.Equal(1, await Db.Factures.CountAsync());
 
         Db.ChangeTracker.Clear();
-        (await Db.Factures.SingleAsync(f => f.Id == premiere.Id)).Statut = StatutFacture.Annulee;
-        await Db.SaveChangesAsync();
+        var (annulee, erreurAnnulation) = await CreerService().AnnulerAsync(premiere.Id);   // le chemin réel : libère aussi le lien du BL
+        Assert.True(annulee, erreurAnnulation);
         Db.ChangeTracker.Clear();
         var seconde = await FacturerAsync(bl);                         // autorisé : la première facture est annulée
         Assert.NotEqual(premiere.Id, seconde.Id);

@@ -34,6 +34,9 @@ namespace GestionCommerciale.Models
         public decimal NetAPayer { get; set; }
 
         public List<LigneFacture> Lignes { get; set; } = new();
+
+        /// <summary>Bons de livraison facturés (un seul pour une facture classique, plusieurs pour une facture mensuelle, aucun pour une facture directe).</summary>
+        public ICollection<FactureBonLivraison> BonsLivraison { get; set; } = new List<FactureBonLivraison>();
         [Timestamp] public byte[]? RowVersion { get; set; }
 
         [Column(TypeName = "decimal(5,2)")]

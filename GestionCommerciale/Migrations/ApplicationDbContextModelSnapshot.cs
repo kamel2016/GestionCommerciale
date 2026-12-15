@@ -861,6 +861,34 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("Factures");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.FactureBonLivraison", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("BonLivraisonId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FactureId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BonLivraisonId")
+                        .IsUnique()
+                        .HasFilter("[Actif] = 1");
+
+                    b.HasIndex("FactureId");
+
+                    b.ToTable("FacturesBonsLivraison");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.Fournisseur", b =>
                 {
                     b.Property<int>("Id")
@@ -1613,6 +1641,25 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Client");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.FactureBonLivraison", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.BonLivraison", "BonLivraison")
+                        .WithMany()
+                        .HasForeignKey("BonLivraisonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GestionCommerciale.Models.Facture", "Facture")
+                        .WithMany("BonsLivraison")
+                        .HasForeignKey("FactureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BonLivraison");
+
+                    b.Navigation("Facture");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.LigneBonLivraison", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Article", "Article")
@@ -1820,6 +1867,8 @@ namespace GestionCommerciale.Migrations
 
             modelBuilder.Entity("GestionCommerciale.Models.Facture", b =>
                 {
+                    b.Navigation("BonsLivraison");
+
                     b.Navigation("Lignes");
 
                     b.Navigation("Reglements");

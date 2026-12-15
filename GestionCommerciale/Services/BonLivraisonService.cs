@@ -377,7 +377,9 @@ namespace GestionCommerciale.Services
 
             // Règle réelle : le statut Facture du BL n'est jamais posé par FactureService (la facture ne fait que référencer
             // Facture.BonLivraisonId), donc on refuse dès qu'une facture NON annulée est liée à ce BL.
-            if (await _context.Factures.AnyAsync(f => f.BonLivraisonId == bl.ID && f.Statut != StatutFacture.Annulee))
+            // (S10d : une facture mensuelle référence ses BL par des liens actifs, pas par Facture.BonLivraisonId.)
+            if (await _context.Factures.AnyAsync(f => f.BonLivraisonId == bl.ID && f.Statut != StatutFacture.Annulee)
+                || await _context.FacturesBonsLivraison.AnyAsync(l => l.BonLivraisonId == bl.ID && l.Actif))
                 return (false, "Impossible d'annuler ce BL : il est lié à une facture non annulée. Annulez d'abord la facture.");
 
             // Si validé, on remet le stock
