@@ -240,6 +240,119 @@ namespace GestionCommerciale.Services
             return facture;
         }
 
+        private const string MessageConflitModification =
+            "Cette facture a été validée ou modifiée par une autre opération. Rien n'a été enregistré : rechargez la page.";
+
+        /// <summary>
+        /// Modifie les lignes d'un brouillon de facture DIRECTE. Une ligne déjà présente ne change que de quantité (prix, TVA et FODEC restent
+        /// ceux figés à la création) ; un article ajouté prend le prix, la TVA et le FODEC du jour ; un article absent de la liste est retiré.
+        /// Les lignes d'une facture issue de bons de livraison ne se modifient pas (elles viennent de bons déjà livrés) : annuler le brouillon
+        /// libère les bons. Ne touche pas au stock (il sort à la validation). Lève InvalidOperationException ; dans ce cas rien n'est enregistré.
+        /// </summary>
+        public async Task<Facture> ModifierDirecteAsync(int factureId, IEnumerable<(int ArticleId, int Quantite)> lignes)
+        {
+            var f = await _db.Factures
+                .Include(x => x.Client)
+                .Include(x => x.Lignes)
+                .Include(x => x.BonsLivraison)
+                .FirstOrDefaultAsync(x => x.Id == factureId)
+                ?? throw new InvalidOperationException("Facture introuvable.");
+
+            if (f.Statut != StatutFacture.Brouillon)
+                throw new InvalidOperationException("Seul un brouillon peut être modifié : cette facture est " + (f.Statut == StatutFacture.Validee ? "validée." : "annulée."));
+            if (f.BonLivraisonId != null || f.BonsLivraison.Any())
+                throw new InvalidOperationException(
+                    "Les lignes d'une facture issue de bons de livraison ne se modifient pas (elles viennent de bons déjà livrés). " +
+                    "Annulez ce brouillon pour libérer les bons, puis refacturez.");
+            if (f.RegleCalcul < 2)
+                throw new InvalidOperationException("Les lignes d'une facture créée avant S10 ne se modifient pas.");
+
+            var demandees = lignes.ToList();
+            if (demandees.Count == 0)
+                throw new InvalidOperationException("La facture ne contient aucune ligne.");
+            if (demandees.Any(l => l.Quantite <= 0))
+                throw new InvalidOperationException("Les quantités doivent être des nombres entiers supérieurs à zéro.");
+
+            var regroupees = demandees.GroupBy(l => l.ArticleId).Select(g => (ArticleId: g.Key, Quantite: g.Sum(l => l.Quantite))).ToList();
+            var voulus = regroupees.Select(l => l.ArticleId).ToHashSet();
+
+            // Lignes retirées, et éventuels doublons d'un même article (ne devraient pas exister) : on n'en garde qu'une par article.
+            var gardees = new Dictionary<int, LigneFacture>();
+            foreach (var ligne in f.Lignes.ToList())
+            {
+                if (voulus.Contains(ligne.ArticleId) && !gardees.ContainsKey(ligne.ArticleId)) gardees[ligne.ArticleId] = ligne;
+                else { f.Lignes.Remove(ligne); _db.LignesFacture.Remove(ligne); }
+            }
+
+            var nouveaux = regroupees.Where(l => !gardees.ContainsKey(l.ArticleId)).Select(l => l.ArticleId).ToList();
+            var articles = await _db.Articles.Where(a => nouveaux.Contains(a.ID)).ToDictionaryAsync(a => a.ID);
+
+            foreach (var (articleId, quantite) in regroupees)
+            {
+                if (gardees.TryGetValue(articleId, out var existante))
+                {
+                    existante.Quantite = quantite;   // prix, TVA et FODEC figés : inchangés
+                    continue;
+                }
+                if (!articles.TryGetValue(articleId, out var article))
+                    throw new InvalidOperationException($"Article introuvable (n° {articleId}).");
+                if (!article.EstActif)
+                    throw new InvalidOperationException($"L'article « {article.Libelle} » est inactif : il ne peut pas être facturé.");
+                f.Lignes.Add(new LigneFacture
+                {
+                    ArticleId = article.ID,
+                    Designation = article.Libelle,
+                    Quantite = quantite,
+                    PrixUnitaireHt = article.PrixVenteHT,
+                    TauxTva = article.TauxTVA,
+                    RemisePourcent = 0m,
+                    SoumiseFodec = article.Fodec
+                });
+            }
+
+            var p = await _db.ParametresSociete.FirstAsync();
+            Recalculer(f, p);
+            // Force l'écriture de la facture (donc le contrôle de version) même si ses totaux n'ont pas changé : une validation simultanée
+            // doit toujours être détectée, sinon des lignes seraient modifiées sous une facture déjà validée.
+            _db.Entry(f).Property(x => x.TotalHt).IsModified = true;
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException(MessageConflitModification);
+            }
+            return f;
+        }
+
+        /// <summary>
+        /// Change l'échéance d'un brouillon (tous types), jamais avant aujourd'hui. La date du brouillon passe à aujourd'hui pour que le délai
+        /// (échéance moins date) soit compté depuis aujourd'hui : à la validation, ce même délai repart de la date de validation.
+        /// </summary>
+        public async Task ModifierEcheanceAsync(int factureId, DateTime echeance)
+        {
+            var f = await _db.Factures.FirstOrDefaultAsync(x => x.Id == factureId)
+                ?? throw new InvalidOperationException("Facture introuvable.");
+            if (f.Statut != StatutFacture.Brouillon)
+                throw new InvalidOperationException("Seul un brouillon peut être modifié : cette facture est " + (f.Statut == StatutFacture.Validee ? "validée." : "annulée."));
+
+            var aujourdhui = _temps.GetLocalNow().Date;
+            if (echeance.Date < aujourdhui)
+                throw new InvalidOperationException("L'échéance ne peut pas être antérieure à aujourd'hui.");
+
+            f.Date = aujourdhui;
+            f.DateEcheance = echeance.Date;
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException(MessageConflitModification);
+            }
+        }
+
         /// <summary>Contrôles communs à toute facturation d'un BL : validé, avec lignes, lignes liées à SA commande, client cohérent avec celui de la commande.</summary>
         private static void ControlerBonFacturable(BonLivraison bl)
         {

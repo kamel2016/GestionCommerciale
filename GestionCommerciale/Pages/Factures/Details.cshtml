@@ -34,6 +34,7 @@
         @if (f.Statut == StatutFacture.Brouillon)
 
         {
+            <a asp-page="Edit" asp-route-id="@f.Id" class="btn btn-outline-primary">Modifier</a>
             <form method="post" asp-page-handler="Valider" asp-route-id="@f.Id"
                   onsubmit="return confirm('Valider cette facture ? Un numéro définitif sera attribué.');">
                 <button type="submit" class="btn btn-success">Valider</button>

@@ -81,6 +81,58 @@ public class SqlServerFactureDirecteTests : IClassFixture<BaseJetableFixture>
     }
 
     [SqlServerFact]
+    public async Task Une_modification_et_une_validation_simultanees_ne_laissent_jamais_une_facture_validee_avec_d_autres_lignes_que_le_stock_sorti()
+    {
+        _base.AssurerBase();
+        int modifieesAvant = 0, refuseesApres = 0;
+        for (int tour = 0; tour < 10; tour++)
+        {
+            int annee = 2180 + tour;
+            var (client, article) = await PreparerAsync(stock: 100);
+            var id = await BrouillonAsync(client, article, 2);
+
+            var depart = new TaskCompletionSource();
+            var validation = Task.Run(async () =>
+            {
+                await depart.Task;
+                using var db = _base.NouveauContexte();
+                return await Service(db, annee).ValiderAsync(id);
+            });
+            var modification = Task.Run(async () =>
+            {
+                await depart.Task;
+                using var db = _base.NouveauContexte();
+                try { await Service(db, annee).ModifierDirecteAsync(id, new[] { (article, 5) }); return (string?)null; }
+                catch (InvalidOperationException e) { return e.Message; }
+            });
+            depart.SetResult();
+            var (ok, _) = await validation;
+            var refus = await modification;
+
+            using var lecture = _base.NouveauContexte();
+            var f = await lecture.Factures.AsNoTracking().Include(x => x.Lignes).SingleAsync(x => x.Id == id);
+            var quantite = f.Lignes.Single().Quantite;
+            var mouvements = await lecture.MouvementsStock.AsNoTracking().Where(m => m.ArticleId == article).ToListAsync();
+            _sortie.WriteLine($"[fd-m] tour {tour} : validée={ok} ; modification={(refus == null ? "acceptée" : "refusée")} ; quantité finale={quantite}");
+            Assert.Equal(quantite * 10m, f.TotalHt);                                                     // les totaux suivent toujours les lignes
+            if (f.Statut == StatutFacture.Validee)
+            {
+                var m = Assert.Single(mouvements);
+                Assert.Equal((int)quantite, m.Quantite);                                                // le stock sorti = les lignes de la facture validée
+                Assert.Equal(100 - (int)quantite, await StockAsync(article));
+            }
+            else
+            {
+                Assert.Empty(mouvements);
+                Assert.Equal(100, await StockAsync(article));
+            }
+            if (refus == null && ok) modifieesAvant++;
+            if (refus != null) refuseesApres++;
+        }
+        _sortie.WriteLine($"[fd-m] modification acceptée puis validation : {modifieesAvant} ; modification refusée : {refuseesApres}");
+    }
+
+    [SqlServerFact]
     public async Task Deux_validations_simultanees_pour_le_meme_stock_ne_le_rendent_jamais_negatif()
     {
         _base.AssurerBase();
