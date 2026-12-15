@@ -1,4 +1,5 @@
 ﻿using GestionCommerciale.Data;
+using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Models.Enums;
 using GestionCommerciale.Services.Interface;
@@ -6,6 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Services
 {
+    /// <summary>
+    /// Règlements d'une facture. Le montant ENCAISSÉ et la retenue à la source REÇUE (montant du certificat du client, saisi) sont deux
+    /// montants distincts du règlement ; la facture est soldée quand encaissé + retenue = total TTC. La retenue n'est jamais déduite du
+    /// total de la facture. Chaque ajout ou suppression met à jour la facture dans le MÊME enregistrement, et la facture est toujours
+    /// réécrite (contrôle de version) : deux règlements simultanés ne peuvent pas dépasser ensemble le reste dû.
+    /// </summary>
     public class ReglementService : IReglementService
     {
         private readonly ApplicationDbContext _db;
@@ -14,6 +21,9 @@ namespace GestionCommerciale.Services
         {
             _db = db;
         }
+
+        private const string MessageConflit =
+            "Cette facture vient d'être modifiée par une autre opération (autre règlement, validation...). Rien n'a été enregistré : rechargez la page et recommencez.";
 
         public async Task<List<Reglement>> GetByFactureAsync(int factureId)
         {
@@ -31,20 +41,31 @@ namespace GestionCommerciale.Services
                 .FirstOrDefaultAsync(f => f.Id == reglement.FactureId)
                 ?? throw new InvalidOperationException("Facture introuvable.");
 
-            //var reste = facture.NetAPayer - facture.MontantRegle;
-            var reste = facture.NetAPayer - facture.MontantRetenueSource - facture.MontantRegle;
+            if (facture.Statut == StatutFacture.Brouillon)
+                throw new InvalidOperationException("Un règlement ne s'enregistre que sur une facture validée : validez d'abord la facture.");
+            if (facture.Statut == StatutFacture.Annulee)
+                throw new InvalidOperationException("Cette facture est annulée : aucun règlement n'est possible.");
 
+            if (reglement.Montant < 0 || reglement.MontantRetenueSource < 0)
+                throw new InvalidOperationException("Les montants ne peuvent pas être négatifs.");
+            if (decimal.Round(reglement.Montant, 3) != reglement.Montant || decimal.Round(reglement.MontantRetenueSource, 3) != reglement.MontantRetenueSource)
+                throw new InvalidOperationException("Les montants s'expriment au millime : trois décimales au plus.");
+            var total = reglement.Montant + reglement.MontantRetenueSource;
+            if (total <= 0)
+                throw new InvalidOperationException("Saisissez un montant encaissé ou une retenue à la source supérieure à zéro.");
+
+            var (dejaRegle, dejaRetenu) = await SommesAsync(facture.Id, exclu: null);
+            var reste = facture.TotalTtc - dejaRegle - dejaRetenu;
             if (reste <= 0)
                 throw new InvalidOperationException("Cette facture est déjà entièrement réglée.");
-
-
-            if (reglement.Montant > reste)
+            if (total > reste)
                 throw new InvalidOperationException(
-                    $"Le montant dépasse le reste à payer ({reste:N3} DT).");
-            _db.Reglements.Add(reglement);
-            await _db.SaveChangesAsync();
+                    $"Le règlement (encaissé + retenue à la source = {total:N3} DT) dépasse le reste à payer ({reste:N3} DT).");
 
-            await RecalculerFactureAsync(reglement.FactureId);
+            reglement.DateCreation = DateTime.Now;
+            _db.Reglements.Add(reglement);
+            Appliquer(facture, dejaRegle + reglement.Montant, dejaRetenu + reglement.MontantRetenueSource);
+            await EnregistrerAsync();
             return reglement;
         }
 
@@ -52,13 +73,12 @@ namespace GestionCommerciale.Services
         {
             var reglement = await _db.Reglements.FindAsync(reglementId)
                 ?? throw new InvalidOperationException("Règlement introuvable.");
+            var facture = await _db.Factures.FirstAsync(f => f.Id == reglement.FactureId);
 
-            var factureId = reglement.FactureId;
-
+            var (regle, retenu) = await SommesAsync(facture.Id, exclu: reglement.Id);
             _db.Reglements.Remove(reglement);
-            await _db.SaveChangesAsync();
-
-            await RecalculerFactureAsync(factureId);
+            Appliquer(facture, regle, retenu);
+            await EnregistrerAsync();
         }
 
         public async Task RecalculerFactureAsync(int factureId)
@@ -66,34 +86,44 @@ namespace GestionCommerciale.Services
             var facture = await _db.Factures.FirstOrDefaultAsync(f => f.Id == factureId);
             if (facture == null) return;
 
-            var totalRegle = await _db.Reglements
-                .Where(r => r.FactureId == factureId)
-                .SumAsync(r => (decimal?)r.Montant) ?? 0m;
+            var (regle, retenu) = await SommesAsync(factureId, exclu: null);
+            Appliquer(facture, regle, retenu);
+            await EnregistrerAsync();
+        }
 
-            facture.MontantRegle = totalRegle;
+        /// <summary>Encaissé et retenue reçue déjà enregistrés pour la facture (hors le règlement exclu).</summary>
+        private async Task<(decimal Regle, decimal Retenu)> SommesAsync(int factureId, int? exclu)
+        {
+            var lignes = await _db.Reglements.AsNoTracking()
+                .Where(r => r.FactureId == factureId && r.Id != exclu)
+                .Select(r => new { r.Montant, r.MontantRetenueSource })
+                .ToListAsync();
+            return (lignes.Sum(r => r.Montant), lignes.Sum(r => r.MontantRetenueSource));
+        }
 
-            //if (totalRegle <= 0)
-            //    facture.StatutPaiement = StatutPaiement.Impayee;
-            //else if (totalRegle >= facture.NetAPayer)
-            //    facture.StatutPaiement = StatutPaiement.Payee;
-            //else
-            //    facture.StatutPaiement = StatutPaiement.PartiellementPayee;
+        /// <summary>Pose les totaux et le statut de paiement : soldée quand encaissé + retenue reçue atteint le total TTC.</summary>
+        private void Appliquer(Facture facture, decimal regle, decimal retenu)
+        {
+            facture.MontantRegle = regle;
+            facture.RetenueRecue = retenu;
+            var acquitte = regle + retenu;
+            facture.StatutPaiement = acquitte <= 0 ? StatutPaiement.Impayee
+                                   : acquitte >= facture.TotalTtc ? StatutPaiement.Payee
+                                   : StatutPaiement.PartiellementPayee;
+            // Force l'écriture de la facture (donc le contrôle de version) même si ses totaux semblent inchangés.
+            _db.Entry(facture).Property(f => f.MontantRegle).IsModified = true;
+        }
 
-            facture.MontantRegle = await _db.Reglements
-                    .Where(r => r.FactureId == factureId)
-                    .SumAsync(r => (decimal?)r.Montant) ?? 0m;
-
-            // La RS compte comme une part déjà acquittée
-            var totalAcquitte = facture.MontantRegle + facture.MontantRetenueSource;
-
-            if (facture.MontantRegle <= 0)
-                facture.StatutPaiement = StatutPaiement.Impayee;
-            else if (facture.MontantRegle + facture.MontantRetenueSource >= facture.NetAPayer)
-                facture.StatutPaiement = StatutPaiement.Payee;
-            else
-                facture.StatutPaiement = StatutPaiement.PartiellementPayee;
-
-            await _db.SaveChangesAsync();
+        private async Task EnregistrerAsync()
+        {
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException(MessageConflit);
+            }
         }
     }
 }

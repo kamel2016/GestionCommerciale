@@ -339,6 +339,9 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **À faire** : supprimer la triple déduction de la retenue à la source ; refuser un règlement sur brouillon ou facture annulée ; transaction et concurrence ; remplacer la cascade Règlement vers Facture ; échéancier et suivi des retards. [déduit de l'audit du 2026-11-15, non revérifié dans le code]
 - **Effort** : G.
 - **Test à la main** : deux règlements partiels puis solde ; un règlement supérieur au reste est refusé.
+- **Fait (2026-12-16, branche `s11-reglements`, partie 1 : règlements)** : la retenue n'est plus déduite deux fois (`ResteAPayer = TotalTtc - encaissé - retenue REÇUE`). La retenue se SAISIT sur le règlement (montant du certificat + référence), la retenue calculée à la facture reste indicative et pré-remplit une suggestion modifiable. Règlement refusé sur brouillon/annulée, au-delà du reste (encaissé + retenue), négatif, ou à plus de 3 décimales. Facture et règlement enregistrés ensemble, avec contrôle de version : deux règlements simultanés ne dépassent jamais le TTC (prouvé sur SQL Server, 10 tours). Migration `S11Reglements` (3 colonnes avec valeur 0, aucune donnée touchée) : script montré, **non appliquée à la base de dev**. Taux (défaut 1,5 %), seuil et tolérance restent des questions ouvertes (docs/REGLES-FISCALES.md §9) : rien de codé qui en dépende.
+- **Reste S11** : suppression de règlement réservée aux factures non soldées par un autre moyen ? (à décider) ; échéancier et retards ; remplacement de la cascade Règlement vers Facture ; alerte espèces > 5 000 DT ; acompte / trop-perçu (compte client, à décider) ; chèque impayé (réouverture de la créance).
+- **Dette connue** : test SQL Server `Des_creations_simultanees_de_commandes...` : interblocage 1205 intermittent à la création du tout premier compteur (cause non trouvée).
 
 ### S12 – PDF et mentions légales
 - **Objectif** : facture imprimable et conforme.

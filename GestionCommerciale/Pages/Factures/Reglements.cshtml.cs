@@ -31,7 +31,13 @@ namespace GestionCommerciale.Pages.Factures
 
             Nouveau.FactureId = id;
             Nouveau.DateReglement = DateTime.Today;
-            Nouveau.Montant = Facture.ResteAPayer;   // pré-rempli avec le reste
+            // Suggestion MODIFIABLE : la retenue encore attendue d'après la facture, le reste étant à encaisser. Le montant du certificat prime.
+            var reste = Facture.ResteAPayer;
+            var retenue = Facture.RetenueSourceApplicable
+                ? Math.Min(Math.Max(0m, Facture.MontantRetenueSource - Facture.RetenueRecue), reste)
+                : 0m;
+            Nouveau.MontantRetenueSource = retenue;
+            Nouveau.Montant = reste - retenue;
             return Page();
         }
 

@@ -44,3 +44,25 @@ Légende : **[VALIDÉ]** = confirmé par le comptable ou par vous ; **[AVIS IA]*
 
 ## 8. Avoirs
 - **[AVIS IA]** Une facture validée se corrige par un avoir : il référence la facture d'origine (numéro et date), reverse la TVA, indique le motif, et suit la même série que les factures. À traiter en S13.
+
+## 9. Réponses reçues le 2026-12-16 (avis d'une IA, NON validées par le comptable) : retenue à la source, règlements, rappels
+Texte collé par l'utilisateur, rédigé comme une réponse d'IA (« votre société de négoce en gros d'électronique ») : aucune source n'est vérifiable ici, donc **tout est [AVIS IA]**, rien n'est [VALIDÉ]. Les points qui **contredisent** une réponse précédente sont signalés : ils doivent aller au comptable.
+
+### 9.1 Contradictions avec les réponses précédentes (à trancher par le comptable, avant tout codage qui en dépend)
+- **Taux de retenue (A1)** : cette réponse dit 1 % pour une société à l'IS de droit commun (15, 20 ou 25 %), 0,5 % à 10 %, 1,5 % à 35/40 % ou sans justificatif, et propose **1 % par défaut**. La réponse du 2026-12-06 (section 3) disait 1,5 % « cas général ». Les deux IA ne s'accordent pas. **Décision en vigueur inchangée : taux = paramètre, défaut 1,5 %** (décision de l'utilisateur du 2026-12-06), jusqu'à la réponse du comptable.
+- **Seuil de 1 000 DT (A3)** : cette réponse l'apprécie « par facture ET par règlement regroupé » et conclut que 1 200 DT payés en 700 + 500 donnent une retenue sur les 1 200 DT (au prorata de chaque paiement). La section 3 disait « seuil appliqué au paiement, pas au BL » (700 et 500 seraient alors sous le seuil). **Contradiction directe** : à trancher. Conséquence pour le logiciel : le montant proposé n'est qu'une suggestion, le montant réel du certificat reste toujours saisissable (décision du 2026-12-06).
+- **Plafond espèces (6)** : 5 000 DT, mais « TTC » côté client et « HT » côté fournisseur dans la même réponse ; sanctions citées (20 % et 8 %) non vérifiées. Le logiciel pourrait seulement **alerter** (paramètre), jamais bloquer ; à confirmer.
+
+### 9.2 Points cohérents avec ce qui est déjà décidé (restent [AVIS IA])
+- Retenue : base = TTC hors timbre ; constatée **au règlement** avec la référence du certificat ; facture soldée quand encaissement net + retenue = TTC dû ; montant réellement retenu sur le certificat à enregistrer en cas d'écart de taux ; client sans matricule fiscal (particulier, passager) : pas de retenue ; clients à cocher « soumis » dans la fiche. Confirme le choix de ne jamais déduire la retenue du total de la facture.
+- Timbre : 1,000 DT par facture ; aucun timbre sur l'avoir, jamais extourné.
+- Exercice : année civile, sauf statuts. Arrondi : commercial classique au millime (lecture (a), déjà appliquée). FODEC : aucun pour une revente en l'état.
+- Facture électronique : XML TEIF, signature électronique, plateforme TTN (El Fatoora) ; **non obligatoire en 2026 pour un grossiste de biens** hors cas particuliers (à valider) : confirme « anticiper sans implémenter ».
+
+### 9.3 Nouveautés à ne PAS implémenter sans accord (affirmations non vérifiées ou hors périmètre du logiciel)
+- **Certificat de retenue via la plateforme TEJ, obligatoire depuis le 2026-01-01** ; que faire sans certificat (« solde impayé » ou « perte non déductible »). Le logiciel ne fera que **stocker la référence du certificat** ; le traitement comptable relève du comptable.
+- **Écritures comptables** citées (compte 4191 avances, compte d'écart de règlement, perte) : le logiciel n'est pas une comptabilité, rien à implémenter.
+- **Chèques** : plafond de 30 000 DT par chèque, « loi 2024-41 », vérification de provision par un service « TuniChèque » : **non vérifié, à ne pas coder**.
+- **Date d'un règlement par chèque ou traite** : date de réception (en portefeuille), la banque n'étant touchée qu'à la remise ; **chèque impayé** = annulation de l'encaissement et réouverture de la créance. Proposition raisonnable, à valider.
+- **Acompte avant facture, trop-perçu** : avance ou crédit client, imputable sur la facture suivante ou remboursable, sans avoir si pas d'erreur de facturation. Cela demande un **compte client** (solde d'avance) qui n'existe pas encore : décision de périmètre avant S11.
+- **Pénalités de retard, escompte** : non obligatoires sur la facture ; mention libre.

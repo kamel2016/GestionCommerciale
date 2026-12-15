@@ -82,11 +82,13 @@ public class SqlServerFactureMensuelleTests : IClassFixture<BaseJetableFixture>
                 await db.SaveChangesAsync();
                 var bl1 = await InsererBlAsync(db, client.Id, article.ID, 1, new DateTime(2026, 11, 5));
                 var bl2 = await InsererBlAsync(db, client.Id, article.ID, 1, new DateTime(2026, 11, 6));
-                Facture Nouvelle(int? bl, StatutFacture statut) => new() { ClientId = client.Id, BonLivraisonId = bl, Statut = statut, RegleCalcul = 2 };
-                var factures = new[] { Nouvelle(bl1, StatutFacture.Validee), Nouvelle(bl2, StatutFacture.Annulee), Nouvelle(bl2, StatutFacture.Brouillon), Nouvelle(null, StatutFacture.Brouillon) };
-                db.Factures.AddRange(factures);
-                await db.SaveChangesAsync();
-                (f1, f2, f3, f4) = (factures[0].Id, factures[1].Id, factures[2].Id, factures[3].Id);
+                // SQL direct : à ce stade du schéma, le modèle actuel a des colonnes (ex. RetenueRecue) qui n'existent pas encore.
+                async Task<int> Nouvelle(int? bl, StatutFacture statut) => (await db.Database.SqlQuery<int>(
+                    $"INSERT INTO Factures (ClientId, BonLivraisonId, Date, Statut, RemiseGlobalePourcent, TotalHt, MontantFodec, TotalTva, TimbreFiscal, TotalTtc, RetenueSourceApplicable, MontantRetenueSource, NetAPayer, MontantRegle, StatutPaiement, TauxRetenueSource, RegleCalcul) OUTPUT INSERTED.Id AS Value VALUES ({client.Id}, {bl}, '2026-11-10', {(int)statut}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2)").ToListAsync()).Single();
+                f1 = await Nouvelle(bl1, StatutFacture.Validee);
+                f2 = await Nouvelle(bl2, StatutFacture.Annulee);
+                f3 = await Nouvelle(bl2, StatutFacture.Brouillon);
+                f4 = await Nouvelle(null, StatutFacture.Brouillon);
             }
 
             using (var db = fx.NouveauContexte()) await db.Database.MigrateAsync();

@@ -44,16 +44,28 @@ namespace GestionCommerciale.Models
         [Range(0, 100)]
         public decimal TauxRetenueSource { get; set; }
 
+        /// <summary>Encaissement attendu : le net à payer déjà diminué de la retenue prévue (ne la déduit PAS une seconde fois).</summary>
         [NotMapped]
-        public decimal NetAEncaisser => NetAPayer - MontantRetenueSource;
+        public decimal NetAEncaisser => NetAPayer;
 
         public ICollection<Reglement> Reglements { get; set; } = new List<Reglement>();
 
         [Column(TypeName = "decimal(18,3)")]
         public decimal MontantRegle { get; set; }
 
+        /// <summary>
+        /// Retenue à la source effectivement reçue (somme des retenues saisies sur les règlements, montants des certificats). Distincte de
+        /// <see cref="MontantRetenueSource"/>, qui est la retenue PRÉVUE calculée à la facture (indicative).
+        /// </summary>
+        [Column(TypeName = "decimal(18,3)")]
+        public decimal RetenueRecue { get; set; }
+
+        /// <summary>
+        /// Reste dû = total TTC moins l'encaissé moins la retenue REÇUE. La retenue n'est jamais déduite du total de la facture : elle ne
+        /// compte que lorsqu'elle est saisie sur un règlement (décision du 2026-12-06 ; avant, elle était déduite deux fois).
+        /// </summary>
         [NotMapped]
-        public decimal ResteAPayer => Math.Max(0, NetAPayer - MontantRetenueSource - MontantRegle);
+        public decimal ResteAPayer => Math.Max(0, TotalTtc - MontantRegle - RetenueRecue);
 
         public StatutPaiement StatutPaiement { get; set; } = StatutPaiement.Impayee;
     }

@@ -386,17 +386,18 @@ public class FactureDepuisBlTests : ArticleTestBase
         public Task<string> ProchainNumeroAsync(string typeDocument, DateTime date) => Task.FromResult($"{typeDocument}-{date.Year}-00001");
     }
 
-    // ------------------------------------------------------------------ dette connue S11
+    // ------------------------------------------------------------------ S11 : la retenue n'est plus déduite deux fois
 
     [Fact]
-    public void DETTE_CONNUE_S11_le_reste_a_payer_deduit_deux_fois_la_retenue_a_la_source()
+    public void S11_la_retenue_prevue_n_est_pas_deduite_du_reste_a_payer_seule_la_retenue_recue_compte()
     {
-        // TTC 110,000 ; retenue 10,000 ; NetAPayer = 110 - 10 = 100,000 (déjà net de la retenue).
-        // ResteAPayer = NetAPayer - retenue - règlements = 100 - 10 - 0 = 90,000 : la retenue est déduite UNE SECONDE fois.
-        // Le bon reste à payer serait 100,000. Hors périmètre de S10 : ce test DOCUMENTE le comportement actuel et devra être
-        // réécrit quand S11 corrigera le calcul.
-        var f = new Facture { TotalTtc = 110.000m, MontantRetenueSource = 10.000m, NetAPayer = 100.000m, MontantRegle = 0m };
+        // TTC 110,000 ; retenue PRÉVUE 10,000 (indicative) ; NetAPayer 100,000 = encaissement attendu.
+        var f = new Facture { TotalTtc = 110.000m, MontantRetenueSource = 10.000m, NetAPayer = 100.000m };
 
-        Assert.Equal(90.000m, f.ResteAPayer);
+        Assert.Equal(110.000m, f.ResteAPayer);                       // avant S11 : 90,000 (retenue déduite deux fois)
+        Assert.Equal(100.000m, f.NetAEncaisser);                     // avant S11 : 90,000
+
+        f.MontantRegle = 100.000m; f.RetenueRecue = 10.000m;         // le client a payé 100 et remis un certificat de 10
+        Assert.Equal(0m, f.ResteAPayer);
     }
 }

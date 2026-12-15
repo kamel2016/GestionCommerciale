@@ -1,0 +1,198 @@
+using GestionCommerciale.Enums;
+using GestionCommerciale.Models;
+using GestionCommerciale.Models.Enums;
+using GestionCommerciale.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestionCommerciale.Tests;
+
+/// <summary>
+/// S11 : règlements. La retenue à la source est SAISIE sur le règlement (montant du certificat) et n'est jamais déduite du total de la
+/// facture ; une facture est soldée quand encaissé + retenue reçue = TTC. Un règlement ne s'enregistre que sur une facture VALIDÉE, jamais
+/// au-delà du reste dû, et met à jour la facture dans le même enregistrement. Sous SQLite : ne prouve pas SQL Server.
+/// </summary>
+public class ReglementServiceTests : ArticleTestBase
+{
+    private ReglementService Service() => new(Db);
+
+    private async Task<int> FactureAsync(decimal ttc = 100.000m, StatutFacture statut = StatutFacture.Validee, decimal retenuePrevue = 0m)
+    {
+        var client = new Client { Code = "CLI-" + Guid.NewGuid().ToString("N")[..8], Nom = "Client règlement" };
+        Db.Clients.Add(client);
+        await Db.SaveChangesAsync();
+        var f = new Facture
+        {
+            ClientId = client.Id, Statut = statut, RegleCalcul = 2, TotalHt = ttc, TotalTtc = ttc, NetAPayer = ttc - retenuePrevue,
+            MontantRetenueSource = retenuePrevue, RetenueSourceApplicable = retenuePrevue > 0, Numero = statut == StatutFacture.Validee ? "FAC-2026-" + Guid.NewGuid().ToString("N")[..5] : null
+        };
+        Db.Factures.Add(f);
+        await Db.SaveChangesAsync();
+        Db.ChangeTracker.Clear();
+        return f.Id;
+    }
+
+    private static Reglement Nouveau(int factureId, decimal montant, decimal retenue = 0m, string? certificat = null)
+        => new() { FactureId = factureId, Montant = montant, MontantRetenueSource = retenue, ReferenceCertificat = certificat, Mode = ModeReglement.Virement };
+
+    private async Task<Facture> LireAsync(int id)
+    {
+        using var lecture = AutreSession();
+        return await lecture.Factures.AsNoTracking().SingleAsync(f => f.Id == id);
+    }
+
+    // ------------------------------------------------------------------ cas simples
+
+    [Fact]
+    public async Task Deux_reglements_soldent_la_facture_et_le_statut_suit()
+    {
+        var id = await FactureAsync(100.000m);
+
+        await Service().AjouterAsync(Nouveau(id, 40.000m));
+        var apres1 = await LireAsync(id);
+        Assert.Equal((40.000m, 0m, StatutPaiement.PartiellementPayee, 60.000m), (apres1.MontantRegle, apres1.RetenueRecue, apres1.StatutPaiement, apres1.ResteAPayer));
+
+        Db.ChangeTracker.Clear();
+        await Service().AjouterAsync(Nouveau(id, 60.000m));
+        var apres2 = await LireAsync(id);
+        Assert.Equal((100.000m, StatutPaiement.Payee, 0m), (apres2.MontantRegle, apres2.StatutPaiement, apres2.ResteAPayer));
+    }
+
+    [Fact]
+    public async Task Un_reglement_avec_retenue_solde_la_facture_sans_deduire_la_retenue_deux_fois()
+    {
+        var id = await FactureAsync(110.000m, retenuePrevue: 10.000m);
+
+        await Service().AjouterAsync(Nouveau(id, 100.000m, retenue: 10.000m, certificat: "TEJ-2026-0042"));
+
+        var f = await LireAsync(id);
+        Assert.Equal((100.000m, 10.000m, StatutPaiement.Payee, 0m), (f.MontantRegle, f.RetenueRecue, f.StatutPaiement, f.ResteAPayer));
+        using var lecture = AutreSession();
+        var r = await lecture.Reglements.AsNoTracking().SingleAsync();
+        Assert.Equal((100.000m, 10.000m, "TEJ-2026-0042"), (r.Montant, r.MontantRetenueSource, r.ReferenceCertificat));
+    }
+
+    [Fact]
+    public async Task La_retenue_peut_etre_saisie_en_plusieurs_fois_et_differer_de_la_retenue_prevue()
+    {
+        var id = await FactureAsync(110.000m, retenuePrevue: 10.000m);      // prévue 10 ; le certificat remis dira 11 au total
+
+        await Service().AjouterAsync(Nouveau(id, 55.000m, retenue: 5.000m));
+        Db.ChangeTracker.Clear();
+        await Service().AjouterAsync(Nouveau(id, 44.000m, retenue: 6.000m));
+
+        var f = await LireAsync(id);
+        Assert.Equal((99.000m, 11.000m, StatutPaiement.Payee, 0m), (f.MontantRegle, f.RetenueRecue, f.StatutPaiement, f.ResteAPayer));   // le montant du certificat prime
+    }
+
+    [Fact]
+    public async Task Un_reglement_qui_ne_porte_que_sur_la_retenue_est_accepte()
+    {
+        var id = await FactureAsync(110.000m, retenuePrevue: 10.000m);
+        await Service().AjouterAsync(Nouveau(id, 100.000m));
+
+        await Service().AjouterAsync(Nouveau(id, 0m, retenue: 10.000m, certificat: "TEJ-1"));     // le certificat arrive plus tard
+
+        var f = await LireAsync(id);
+        Assert.Equal((StatutPaiement.Payee, 0m), (f.StatutPaiement, f.ResteAPayer));
+    }
+
+    // ------------------------------------------------------------------ refus
+
+    [Fact]
+    public async Task Le_total_encaisse_plus_retenue_ne_peut_pas_depasser_le_reste_du()
+    {
+        var id = await FactureAsync(100.000m);
+        await Service().AjouterAsync(Nouveau(id, 30.000m));
+        Db.ChangeTracker.Clear();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AjouterAsync(Nouveau(id, 60.000m, retenue: 10.001m)));
+
+        Assert.Contains("reste", ex.Message);
+        Assert.Contains("70,000", ex.Message);
+        var f = await LireAsync(id);
+        Assert.Equal((30.000m, 0m), (f.MontantRegle, f.RetenueRecue));
+        using var lecture = AutreSession();
+        Assert.Equal(1, await lecture.Reglements.CountAsync());
+    }
+
+    [Fact]
+    public async Task Une_facture_deja_soldee_refuse_tout_nouveau_reglement()
+    {
+        var id = await FactureAsync(50.000m);
+        await Service().AjouterAsync(Nouveau(id, 50.000m));
+        Db.ChangeTracker.Clear();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AjouterAsync(Nouveau(id, 1.000m)));
+
+        Assert.Contains("entièrement réglée", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(StatutFacture.Brouillon, "validée")]
+    [InlineData(StatutFacture.Annulee, "annulée")]
+    public async Task Un_reglement_n_est_possible_que_sur_une_facture_validee(StatutFacture statut, string mot)
+    {
+        var id = await FactureAsync(100.000m, statut);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AjouterAsync(Nouveau(id, 10.000m)));
+
+        Assert.Contains(mot, ex.Message);
+        using var lecture = AutreSession();
+        Assert.Equal(0, await lecture.Reglements.CountAsync());
+    }
+
+    [Theory]
+    [InlineData(-1.000, 0.000)]
+    [InlineData(10.000, -1.000)]
+    [InlineData(0.000, 0.000)]
+    [InlineData(10.0005, 0.000)]
+    public async Task Les_montants_negatifs_nuls_ou_a_plus_de_trois_decimales_sont_refuses(double montant, double retenue)
+    {
+        var id = await FactureAsync(100.000m);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AjouterAsync(Nouveau(id, (decimal)montant, (decimal)retenue)));
+
+        using var lecture = AutreSession();
+        Assert.Equal(0, await lecture.Reglements.CountAsync());
+    }
+
+    [Fact]
+    public async Task Une_facture_introuvable_est_signalee()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AjouterAsync(Nouveau(9999, 1.000m)));
+        Assert.Contains("introuvable", ex.Message);
+    }
+
+    // ------------------------------------------------------------------ suppression
+
+    [Fact]
+    public async Task Supprimer_un_reglement_recalcule_l_encaisse_la_retenue_et_le_statut()
+    {
+        var id = await FactureAsync(110.000m, retenuePrevue: 10.000m);
+        var service = Service();
+        await service.AjouterAsync(Nouveau(id, 60.000m, retenue: 10.000m));
+        Db.ChangeTracker.Clear();
+        var second = await service.AjouterAsync(Nouveau(id, 40.000m));
+        Db.ChangeTracker.Clear();
+        Assert.Equal(StatutPaiement.Payee, (await LireAsync(id)).StatutPaiement);
+
+        await service.SupprimerAsync(second.Id);
+
+        var f = await LireAsync(id);
+        Assert.Equal((60.000m, 10.000m, StatutPaiement.PartiellementPayee, 40.000m), (f.MontantRegle, f.RetenueRecue, f.StatutPaiement, f.ResteAPayer));
+    }
+
+    [Fact]
+    public async Task Supprimer_le_seul_reglement_remet_la_facture_impayee()
+    {
+        var id = await FactureAsync(100.000m);
+        var service = Service();
+        var r = await service.AjouterAsync(Nouveau(id, 100.000m));
+        Db.ChangeTracker.Clear();
+
+        await service.SupprimerAsync(r.Id);
+
+        var f = await LireAsync(id);
+        Assert.Equal((0m, 0m, StatutPaiement.Impayee, 100.000m), (f.MontantRegle, f.RetenueRecue, f.StatutPaiement, f.ResteAPayer));
+    }
+}

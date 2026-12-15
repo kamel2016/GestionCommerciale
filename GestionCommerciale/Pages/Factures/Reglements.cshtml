@@ -43,7 +43,7 @@
     @if (Model.Facture.MontantRetenueSource > 0)
     {
         <div class="col-md-3">
-            <div class="text-muted small">Retenue à la source (@Model.Facture.TauxRetenueSource %)</div>
+            <div class="text-muted small">Retenue à la source prévue (@Model.Facture.TauxRetenueSource %)</div>
             <div class="fw-bold text-info">@Model.Facture.MontantRetenueSource.ToString("N3") DT</div>
         </div>
     }
@@ -55,6 +55,17 @@
             </div>
         </div>
     </div>
+    @if (Model.Facture.RetenueRecue > 0)
+    {
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Retenue à la source reçue</div>
+                    <div class="fw-bold text-info">@Model.Facture.RetenueRecue.ToString("N3") DT</div>
+                </div>
+            </div>
+        </div>
+    }
     <div class="col-md-3">
         <div class="card">
             <div class="card-body">
@@ -68,7 +79,7 @@
 <div class="row g-4">
     <!-- Formulaire d'ajout -->
     <div class="col-lg-4">
-        @if (Model.Facture.ResteAPayer > 0)
+        @if (Model.Facture.Statut == GestionCommerciale.Enums.StatutFacture.Validee && Model.Facture.ResteAPayer > 0)
         {
             <div class="card">
                 <div class="card-header fw-bold">Nouveau règlement</div>
@@ -81,9 +92,22 @@
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Nouveau.Montant" class="form-label">Montant (DT)</label>
-                            <input asp-for="Nouveau.Montant" type="number" step="0.001" class="form-control" />
+                            <label asp-for="Nouveau.Montant" class="form-label">Montant encaissé (DT)</label>
+                            <input asp-for="Nouveau.Montant" type="number" step="0.001" min="0" class="form-control" />
                             <span asp-validation-for="Nouveau.Montant" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Nouveau.MontantRetenueSource" class="form-label">Retenue à la source (DT)</label>
+                            <input asp-for="Nouveau.MontantRetenueSource" type="number" step="0.001" min="0" class="form-control" />
+                            <div class="form-text">Montant indiqué sur le certificat du client (0 si aucune). Encaissé + retenue ne dépasse pas le reste à payer.</div>
+                            <span asp-validation-for="Nouveau.MontantRetenueSource" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Nouveau.ReferenceCertificat" class="form-label">Référence du certificat de retenue</label>
+                            <input asp-for="Nouveau.ReferenceCertificat" class="form-control" />
+                            <span asp-validation-for="Nouveau.ReferenceCertificat" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">
@@ -122,7 +146,14 @@
         else
         {
             <div class="alert alert-success mb-0">
-                <i class="fa-solid fa-circle-check me-1"></i>Facture entièrement réglée.
+                @if (Model.Facture.Statut == GestionCommerciale.Enums.StatutFacture.Validee)
+                {
+                    <i class="fa-solid fa-circle-check me-1"></i>@:Facture entièrement réglée.
+                }
+                else
+                {
+                    @:Les règlements ne s'enregistrent que sur une facture validée.
+                }
             </div>
         }
     </div>
@@ -139,14 +170,16 @@
                             <th>Mode</th>
                             <th>Référence</th>
                             <th>Banque</th>
-                            <th class="text-end">Montant</th>
+                            <th class="text-end">Encaissé</th>
+                            <th class="text-end">Retenue</th>
+                            <th>Certificat</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!Model.Reglements.Any())
                         {
-                            <tr><td colspan="6" class="text-center text-muted py-3">Aucun règlement.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-3">Aucun règlement.</td></tr>
                         }
                         @foreach (var r in Model.Reglements)
                         {
@@ -156,6 +189,8 @@
                                 <td>@r.Reference</td>
                                 <td>@r.Banque</td>
                                 <td class="text-end">@r.Montant.ToString("N3")</td>
+                                <td class="text-end">@r.MontantRetenueSource.ToString("N3")</td>
+                                <td>@r.ReferenceCertificat</td>
                                 <td class="text-end">
                                     <form method="post" asp-page-handler="Supprimer"
                                           asp-route-id="@Model.Facture.Id" asp-route-reglementId="@r.Id"

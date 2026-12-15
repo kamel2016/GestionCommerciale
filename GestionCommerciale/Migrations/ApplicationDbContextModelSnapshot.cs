@@ -813,6 +813,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<decimal>("RemiseGlobalePourcent")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("RetenueRecue")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<bool>("RetenueSourceApplicable")
                         .HasColumnType("bit");
 
@@ -1362,11 +1365,18 @@ namespace GestionCommerciale.Migrations
                     b.Property<decimal>("Montant")
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("MontantRetenueSource")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<string>("Note")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("Reference")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ReferenceCertificat")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 

@@ -15,9 +15,20 @@ namespace GestionCommerciale.Models
         [DataType(DataType.Date)]
         public DateTime DateReglement { get; set; } = DateTime.Today;
 
+        /// <summary>Montant ENCAISSÉ (espèces, chèque, virement...). Peut être 0 si le règlement ne porte que sur une retenue à la source.</summary>
         [Column(TypeName = "decimal(18,3)")]
-        [Range(0.001, double.MaxValue, ErrorMessage = "Le montant doit être supérieur à 0.")]
+        [Range(0, double.MaxValue, ErrorMessage = "Le montant ne peut pas être négatif.")]
         public decimal Montant { get; set; }
+
+        /// <summary>Retenue à la source opérée par le client sur ce règlement : montant indiqué sur son certificat (saisi, jamais imposé).</summary>
+        [Column(TypeName = "decimal(18,3)")]
+        [Range(0, double.MaxValue, ErrorMessage = "La retenue ne peut pas être négative.")]
+        [Display(Name = "Retenue à la source (DT)")]
+        public decimal MontantRetenueSource { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Référence du certificat de retenue")]
+        public string? ReferenceCertificat { get; set; }
 
         public ModeReglement Mode { get; set; } = ModeReglement.Especes;
 
