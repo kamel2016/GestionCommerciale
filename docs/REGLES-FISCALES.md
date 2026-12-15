@@ -1,0 +1,46 @@
+# Règles fiscales de facturation : état des validations
+
+Document de travail, créé le 2026-12-06. Rien ici n'est implémenté.
+Légende : **[VALIDÉ]** = confirmé par le comptable ou par vous ; **[AVIS IA]** = réponse d'une IA citant des sources secondaires, **non validée** ; **[À PRÉCISER]** = réponse reçue mais ambiguë ; **[OUVERT]** = pas de réponse.
+
+## 1. Timbre fiscal
+- **[VALIDÉ, comptable]** Un seul timbre par facture. Une facture mensuelle regroupant plusieurs BL porte donc un seul timbre.
+- **[AVIS IA]** Montant : 1,000 DT par facture, sans seuil, ni lié au mode de paiement ni au type de client (art. 117-I-6° CDET). Exonération des factures d'exportation. S'ajoute après le TTC, hors base de TVA. À faire confirmer : montant actuel du paramètre `ParametresSociete`.
+- **[DÉCISION, vous, 2026-12-06 ; non confirmée par le comptable]** Facture d'avoir : **par défaut, pas de timbre sur l'avoir** (pratique courante des outils de facturation). Prévoir un **paramètre société « timbre sur avoir : oui / non »** (défaut : non), pour changer si le comptable ou l'administration retient l'autre lecture.
+- **[DÉCISION, vous, 2026-12-06]** **Ne jamais extourner le timbre de la facture d'origine** : le timbre est un droit distinct de la TVA ; l'avoir ne reverse que la TVA (et le HT), jamais le timbre. À reposer quand même au comptable pour confirmation.
+- **[VALIDÉ, vous, 2026-12-06]** La société importe et ne fait **pas d'exportation** : l'exonération du timbre pour export n'est pas à implémenter (pas de cas à gérer).
+
+## 2. FODEC
+- **[AVIS IA]** Pas de FODEC facturé sur une revente en l'état de produits importés (payé à la douane, inclus dans le prix de revient). Si un FODEC est un jour facturé : taux 1 %, base HT après remise, et la TVA se calcule sur HT + FODEC (paramètre `BaseTvaInclutFodec` à passer à vrai dans ce cas).
+- **Effet aujourd'hui** : aucun article n'est marqué FODEC, donc FODEC = 0, ce qui correspond à l'avis. Aucun changement de code requis.
+- **[OUVERT]** La société transforme-t-elle ou conditionne-t-elle certains produits ?
+
+## 3. Retenue à la source
+- **[AVIS IA]** Opérée par le client (art. 52-I-g CIRPPIS) pour un paiement d'au moins 1 000 DT TTC. Taux 1,5 % (général), 1 % ou 0,5 % selon le régime d'IS du fournisseur. Base : TTC **sans** le timbre. Jamais déduite du total de la facture : elle apparaît au règlement (montant encaissé, montant retenu, référence du certificat). Facture soldée quand encaissement + retenue = total dû. Seuil appliqué au paiement, pas au BL.
+- **[VALIDÉ, vous, 2026-12-06]** Aucun client public : la retenue de 25 % sur la TVA (État, collectivités, entreprises publiques) **n'est pas à implémenter**. À revoir si un client public apparaît un jour.
+- **[AVIS IA]** Taux selon la situation du fournisseur : 1,5 % (cas général : IS au taux de droit commun, ou personne physique au régime réel) ; 1 % (IS à 20 %, selon une source) ; 0,5 % (IS à 10 % ou déduction des deux tiers). Les deux premières lignes se recoupent : le taux exact de la société reste à confirmer par le comptable.
+- **[DÉCISION, vous, 2026-12-06]** Le **taux de la retenue est un paramètre**, pour que le logiciel convienne à tous les cas (1,5 %, 1 %, 0,5 %, et tout autre taux futur). Pas de taux en dur dans le code. **À décider avant S11** : niveau du paramètre (société seulement, ou modifiable par règlement pour coller au certificat remis par le client). Le montant réellement indiqué sur le certificat doit rester saisissable.
+- **[DÉCISION, vous, 2026-12-06]** La société n'est pas encore créée : **valeur par défaut du paramètre = 1,5 % (cas général)**. Elle sera revue quand le régime d'imposition réel sera connu (la valeur reste modifiable, voir ci-dessus).
+- **À faire en S11** (dette connue : le calcul actuel déduit la retenue deux fois et la fonde sur le HT).
+
+## 4. Numérotation
+- **[AVIS IA]** Série « ininterrompue » (art. 18-III-1 Code de la TVA), sans trou ni doublon. Aucun format imposé : `FAC-AAAA-NNNNN` acceptable. Avoirs dans la même série que les factures. Numéro attribué à la validation seulement ; jamais réutilisé, même pour une facture annulée (correction par avoir).
+- **[VALIDÉ, vous]** La numérotation repart à 1 chaque exercice (année dans le numéro).
+- **[VALIDÉ, vous]** Date de la facture = date de validation (pour que les numéros suivent l'ordre chronologique des dates). Exercice = année de cette date, pas celle du BL.
+- **[OUVERT]** Exercice = année civile (à confirmer par les statuts).
+
+## 5. Arrondi
+- **[VALIDÉ, vous, 2026-12-06]** **Arrondi demi supérieur** (arrondi commercial au millime : 0,0005 devient 0,001, 0,0004 devient 0,000), lecture (a). C'est ce que fait l'application aujourd'hui (`AwayFromZero`). La lecture (b) (toujours le millime supérieur) est écartée.
+- **[AVIS IA, 2026-12-06, non validé par le comptable]** Méthode recommandée : montants en dinars à 3 décimales, décimal exact ; prix unitaire non arrondi avant multiplication ; HT de ligne = quantité x prix - remise, arrondi au millime ; HT regroupé par taux de TVA, TVA calculée **une fois par taux** sur ce total, arrondie au millime ; total HT = somme des HT de ligne (sans nouvel arrondi) ; TTC = HT + TVA par taux, puis + timbre ; retenue sur le TTC hors timbre, arrondie au millime ; **arrondi commercial (demi supérieur)** partout, documenté ; montants stockés (jamais recalculés à l'affichage) ; l'avoir utilise exactement la même méthode, pour que facture et avoir se compensent au millime.
+- **Écart probable avec l'application** [déduit, à revérifier dans le code avant de conclure] : `CalculTotaux` arrondit déjà au millime en `AwayFromZero` et calcule la TVA par taux, ce qui correspond à cette méthode ; si c'est bien le sens de « vers le haut » du comptable, il n'y aurait rien à changer. Le sens exact de « vers le haut » reste à faire confirmer (lecture (a) ou (b) ci-dessus).
+
+## 6. Mentions légales (art. 18-II Code de la TVA)
+- **[AVIS IA]** Obligatoires : date de l'opération, identification et adresse du client, matricule fiscal du vendeur et du client (s'il est soumis à la déclaration d'existence), désignation, prix HT, taux et montants de TVA ; pour plusieurs taux, un HT et une TVA par taux. Le montant en lettres, le registre de commerce et le capital ne figurent pas dans cet article (usages du droit commercial).
+- À traiter en S12 (PDF).
+
+## 7. Facture électronique
+- **[VALIDÉ, comptable]** Au stade de la mise en place, mais à **anticiper**.
+- Aucune règle technique reçue : on n'implémente rien, on garde la conception compatible (données de facture structurées, immuables après validation, numérotation transactionnelle, tous les montants et mentions disponibles en données et pas seulement dans le PDF). Les exigences techniques (format, signature, plateforme) sont à demander au comptable avant S12.
+
+## 8. Avoirs
+- **[AVIS IA]** Une facture validée se corrige par un avoir : il référence la facture d'origine (numéro et date), reverse la TVA, indique le motif, et suit la même série que les factures. À traiter en S13.

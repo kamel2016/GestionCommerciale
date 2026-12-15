@@ -175,9 +175,9 @@ public class CommandeBlFactureTests : ArticleTestBase
 
     // ------------------------------------------------------------------ S10 étape 4 : parcours complet automatisé
 
-    private sealed class SequenceFixe : GestionCommerciale.Services.Interface.ISequenceService
+    private sealed class SequenceFixe : GestionCommerciale.Services.Interface.INumerotationService
     {
-        public Task<string> ProchainNumeroAsync(string type, int exercice) => Task.FromResult($"{type}-{exercice}-00001");
+        public Task<string> ProchainNumeroAsync(string typeDocument, DateTime date) => Task.FromResult($"{typeDocument}-{date.Year}-00001");
     }
 
     [Fact]

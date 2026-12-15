@@ -381,9 +381,9 @@ public class FactureDepuisBlTests : ArticleTestBase
         Assert.Equal((1.01m, 0.01m, 0.20m, 1.00m, 2.22m), (relue.TotalHt, relue.MontantFodec, relue.TotalTva, relue.TimbreFiscal, relue.TotalTtc));
     }
 
-    private sealed class SequenceBidon : GestionCommerciale.Services.Interface.ISequenceService
+    private sealed class SequenceBidon : GestionCommerciale.Services.Interface.INumerotationService
     {
-        public Task<string> ProchainNumeroAsync(string type, int exercice) => Task.FromResult($"{type}-{exercice}-00001");
+        public Task<string> ProchainNumeroAsync(string typeDocument, DateTime date) => Task.FromResult($"{typeDocument}-{date.Year}-00001");
     }
 
     // ------------------------------------------------------------------ dette connue S11

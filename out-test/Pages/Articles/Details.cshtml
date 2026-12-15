@@ -1,0 +1,386 @@
+﻿@page "/Articles/Details/{id:int?}"
+@model GestionCommerciale.Pages.Articles.DetailsModel
+@{
+    ViewData["Title"] = "Détails de l'article";
+    Layout = "_Layout";
+}
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<link href="~/css/article-details.css" rel="stylesheet" />
+
+<div class="article-container">
+    <!-- En-tête avec actions -->
+    <div class="article-header">
+        <div>
+            <h1><i class="fas fa-box"></i> Détails de l'article</h1>
+            <div class="header-info">
+                @if (Model.Fiche.Article.ID > 0)
+                {
+                    <span>ID: @Model.Fiche.Article.ID | Réf: @Model.Fiche.Article.Reference | Code-barre: @Model.Fiche.Article.CodeBarre</span>
+                }
+            </div>
+        </div>
+        <div class="btn-group">
+            <a asp-page="./Edit" asp-route-id="@Model.Fiche.Article.ID" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Modifier
+            </a>
+            <a asp-page="./Index" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <!-- Messages d'alerte -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Onglets -->
+    <div class="tabs-container">
+        <div class="tabs-nav">
+            <button type="button" class="tab-btn active" data-tab="general">
+                <i class="fas fa-info-circle"></i> Général
+            </button>
+            <button type="button" class="tab-btn" data-tab="description">
+                <i class="fas fa-align-left"></i> Description
+            </button>
+            <button type="button" class="tab-btn" data-tab="pricing">
+                <i class="fas fa-tag"></i> Tarification
+            </button>
+            <button type="button" class="tab-btn" data-tab="stock">
+                <i class="fas fa-warehouse"></i> Stock
+            </button>
+        </div>
+
+        <!-- Contenu des onglets -->
+        <div class="tabs-content">
+
+            <!-- Onglet Général -->
+            <div class="tab-content active" id="general">
+                <h3>Informations Générales</h3>
+
+                <div class="info-grid">
+                    <div class="info-card">
+                        <div class="info-item">
+                            <label>Référence</label>
+                            <span class="value">@Model.Fiche.Article.Reference</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Code-barre</label>
+                            <span class="value">@Model.Fiche.Article.CodeBarre</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Désignation</label>
+                            <span class="value">@Model.Fiche.Article.Libelle</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Catégorie</label>
+                            <span class="value">@(string.IsNullOrEmpty(Model.Fiche.CategorieNom) ? "-" : Model.Fiche.CategorieNom)</span>
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <div class="info-item">
+                            <label>Marque</label>
+                            <span class="value">@(string.IsNullOrEmpty(Model.Fiche.Article.Marque) ? "-" : Model.Fiche.Article.Marque)</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Modèle</label>
+                            <span class="value">@(string.IsNullOrEmpty(Model.Fiche.Article.Modele) ? "-" : Model.Fiche.Article.Modele)</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Unité</label>
+                            <span class="value">@Model.Fiche.Article.Unite</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Taux TVA</label>
+                            <span class="value">@Model.Fiche.Article.TauxTVA.ToString("0.##")%</span>
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <div class="info-item">
+                            <label>Statut</label>
+                            <span class="value">
+                                <span class="badge @(Model.Fiche.Article.EstActif ? "badge-success" : "badge-danger")">
+                                    @(Model.Fiche.Article.EstActif ? "Actif" : "Inactif")
+                                </span>
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <label>Date de création</label>
+                            <span class="value">@Model.Fiche.Article.DateCreation.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Dernière modification</label>
+                            <span class="value">
+                                @if (Model.Fiche.Article.DateModification != null)
+                                {
+                                    @Model.Fiche.Article.DateModification.Value.ToString("dd/MM/yyyy HH:mm")
+                                }
+                                else
+                                {
+                                    <span class="text-muted">N/A</span>
+                                }
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Onglet Description -->
+            <div class="tab-content" id="description">
+                <h3>Description et Caractéristiques</h3>
+
+                <div class="description-section">
+                    <div class="description-text">
+                        <h4>Description complète</h4>
+                        <p>@if (string.IsNullOrEmpty(Model.Fiche.Article.Description)) { <em>Aucune description disponible</em> } else { @Model.Fiche.Article.Description }</p>
+                    </div>
+
+                    <div class="characteristics-grid">
+                        <div class="characteristic-card">
+                            <div class="characteristic-item">
+                                <label>Couleur</label>
+                                <span class="value">@(string.IsNullOrEmpty(Model.Fiche.Article.Couleur) ? "-" : Model.Fiche.Article.Couleur)</span>
+                            </div>
+                            <div class="characteristic-item">
+                                <label>Dimensions</label>
+                                <span class="value">@(string.IsNullOrEmpty(Model.Fiche.Article.Taille) ? "-" : Model.Fiche.Article.Taille)</span>
+                            </div>
+                        </div>
+
+                        <div class="characteristic-card">
+                            <div class="characteristic-item">
+                                <label>Poids</label>
+                                <span class="value">
+                                    @if (Model.Fiche.Article.Poids > 0)
+                                    {
+                                        @Model.Fiche.Article.Poids.Value.ToString("N2") <span class="unit">kg</span>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Onglet Tarification -->
+            <div class="tab-content" id="pricing">
+                <h3>Tarification par Fournisseur</h3>
+
+                @if (Model.Fiche.Tarifs.Any())
+                {
+                    <div class="pricing-table-wrapper">
+                        <table class="pricing-table">
+                            <thead>
+                                <tr>
+                                    <th>Fournisseur</th>
+                                    <th>Prix Gros HT</th>
+                                    <th>Prix Détail HT</th>
+                                    <th>Prix Promo HT</th>
+                                    <th>Marge Détail</th>
+                                    <th>Remise Max</th>
+                                    <th>Dernier Achat</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var supplier in Model.Fiche.Tarifs)
+                                {
+                                    <tr>
+                                        <td data-label="Fournisseur">
+                                            <strong>@supplier.Fournisseur.Nom</strong>
+                                        </td>
+                                        <td data-label="Prix Gros HT" class="text-right">
+                                            <strong>@supplier.PrixGrosHT.ToString("N2")</strong> DT
+                                        </td>
+                                        <td data-label="Prix Détail HT" class="text-right">
+                                            @supplier.PrixDetailHT.ToString("N2") DT
+                                        </td>
+                                        <td data-label="Prix Promo HT" class="text-right">
+                                            @if (supplier.PrixPromoHT > 0)
+                                            {
+                                                <span class="price-badge promo">@supplier.PrixPromoHT.Value.ToString("N2") DT</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td data-label="Marge Détail" class="text-right">
+                                            <span class="margin-badge">@DetailsModel.MargeDetail(supplier.PrixGrosHT, supplier.PrixDetailHT).ToString("N1")%</span>
+                                        </td>
+                                        <td data-label="Remise Max" class="text-right">
+                                            @supplier.RemiseMax.ToString("N1")%
+                                        </td>
+                                        <td data-label="Dernier Achat">
+                                            @if (supplier.DernierAchat != null)
+                                            {
+                                                <span class="date-badge">@supplier.DernierAchat.Value.ToString("dd/MM/yyyy")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Jamais</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Aucun fournisseur défini pour cet article</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Onglet Stock -->
+            <div class="tab-content" id="stock">
+                <h3>Gestion du Stock</h3>
+
+                <!-- Synthèse du stock -->
+                <div class="stock-summary">
+                    <div class="stock-card">
+                        <div class="stock-label">Stock Actuel</div>
+                        <div class="stock-value">@Model.Fiche.Article.Quantite</div>
+                        <div class="stock-unit">@Model.Fiche.Article.Unite</div>
+                    </div>
+
+                    <div class="stock-card">
+                        <div class="stock-label">Stock Réservé</div>
+                        <div class="stock-value text-muted" title="Notion non définie (décision métier en attente)">N/A</div>
+                        <div class="stock-unit">@Model.Fiche.Article.Unite</div>
+                    </div>
+
+                    <div class="stock-card">
+                        <div class="stock-label">En Commande</div>
+                        <div class="stock-value text-muted" title="Notion non définie (décision métier en attente)">N/A</div>
+                        <div class="stock-unit">@Model.Fiche.Article.Unite</div>
+                    </div>
+
+                    <div class="stock-card">
+                        <div class="stock-label">Stock Disponible</div>
+                        <div class="stock-value text-muted" title="Dépend du stock réservé, non défini">N/A</div>
+                        <div class="stock-unit">@Model.Fiche.Article.Unite</div>
+                    </div>
+                </div>
+
+                <!-- Paramètres de stock -->
+                <div class="stock-parameters">
+                    <h4>Paramètres de gestion</h4>
+                    <div class="param-grid">
+                        <div class="param-item">
+                            <label>Stock Minimum</label>
+                            <span>@Model.Fiche.Article.StockMin @Model.Fiche.Article.Unite</span>
+                        </div>
+                        <div class="param-item">
+                            <label>Stock Maximum</label>
+                            <span>@(Model.Fiche.Article.StockMax.HasValue ? Model.Fiche.Article.StockMax.Value + " " + Model.Fiche.Article.Unite : "-")</span>
+                        </div>
+                        <div class="param-item">
+                            <label>Dernière mise à jour</label>
+                            <span>
+                                @if (Model.Fiche.DernierMouvement != null)
+                                {
+                                    @Model.Fiche.DernierMouvement.Value.ToString("dd/MM/yyyy HH:mm")
+                                }
+                                else
+                                {
+                                    <span class="text-muted">N/A</span>
+                                }
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historique des mouvements de stock -->
+                <div class="stock-history">
+                    <h4>Historique des mouvements</h4>
+                    @if (Model.Fiche.DerniersMouvements.Any())
+                    {
+                        <div class="movements-table-wrapper">
+                            <table class="movements-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Quantité</th>
+                                        <th>Référence</th>
+                                        <th>Commentaire</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var movement in Model.Fiche.DerniersMouvements)
+                                    {
+                                        <tr class="movement-@(movement.QuantiteSignee > 0 ? "in" : "out")">
+                                            <td data-label="Date">
+                                                <span class="date-badge">@movement.Date.ToString("dd/MM/yyyy HH:mm")</span>
+                                            </td>
+                                            <td data-label="Type">
+                                                <span class="type-badge @movement.Type.ToString().ToLower()">@DetailsModel.LibelleType(movement.Type)</span>
+                                            </td>
+                                            <td data-label="Quantité" class="text-right">
+                                                <span class="quantity @(movement.QuantiteSignee > 0 ? "text-success" : "text-danger")">
+                                                    @(movement.QuantiteSignee > 0 ? "+" : "")@movement.QuantiteSignee
+                                                </span>
+                                            </td>
+                                            <td data-label="Référence">
+                                                <code>@movement.Reference</code>
+                                            </td>
+                                            <td data-label="Commentaire">
+                                                @(string.IsNullOrEmpty(movement.Commentaire) ? "-" : movement.Commentaire)
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            <i class="fas fa-history"></i>
+                            <p>Aucun mouvement enregistré</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boutons de navigation -->
+    <div class="action-buttons">
+        <a asp-page="./Edit" asp-route-id="@Model.Fiche.Article.ID" class="btn btn-primary">
+            <i class="fas fa-edit"></i> Modifier cet article
+        </a>
+        <a asp-page="./Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour à la liste
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/article-details.js"></script>
+}

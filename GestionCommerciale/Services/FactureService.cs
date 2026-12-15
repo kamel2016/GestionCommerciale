@@ -10,9 +10,13 @@ namespace GestionCommerciale.Services
     public class FactureService : IFactureService
     {
         private readonly ApplicationDbContext _db;
-        private readonly ISequenceService _seq;
-        public FactureService(ApplicationDbContext db, ISequenceService seq)
-            => (_db, _seq) = (db, seq);
+        private readonly INumerotationService _numerotation;
+        private readonly TimeProvider _temps;
+
+        /// <param name="numerotation">Service unique de numérotation (compteur verrouillé, annulé avec la transaction de l'appelant).</param>
+        /// <param name="temps">Horloge ; <see cref="TimeProvider.System"/> par défaut (injectable pour les tests).</param>
+        public FactureService(ApplicationDbContext db, INumerotationService numerotation, TimeProvider? temps = null)
+            => (_db, _numerotation, _temps) = (db, numerotation, temps ?? TimeProvider.System);
 
         /// <summary>
         /// Crée une facture BROUILLON depuis un bon de livraison VALIDÉ, non encore facturé. Chaque ligne reprend l'article et la quantité
@@ -162,9 +166,27 @@ namespace GestionCommerciale.Services
 
             var p = await _db.ParametresSociete.FirstAsync();
             Recalculer(f, p);   // sans effet pour un brouillon de règle 1 : ses montants restent ceux enregistrés
-            f.Numero = await _seq.ProchainNumeroAsync("FAC", f.Date.Year);
+
+            // Décision du 2026-12-06 : la date de la facture est celle de la VALIDATION (les numéros suivent ainsi l'ordre des dates) et
+            // l'exercice en découle. Le délai de paiement choisi à la création est conservé (échéance = nouvelle date + même délai).
+            var dateValidation = _temps.GetLocalNow().Date;
+            if (f.DateEcheance.HasValue)
+                f.DateEcheance = dateValidation.AddDays((f.DateEcheance.Value.Date - f.Date.Date).TotalDays);
+            f.Date = dateValidation;
+
+            // Numéro attribué ICI seulement (jamais à un brouillon), dans la transaction : annulé avec elle si la validation échoue.
+            f.Numero = await _numerotation.ProchainNumeroAsync("FAC", dateValidation);
             f.Statut = StatutFacture.Validee;
-            await _db.SaveChangesAsync();
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Une autre opération a modifié ou validé cette facture entre la lecture et l'enregistrement : rien n'est enregistré
+                // (la transaction est annulée à la sortie, le numéro pris est rendu).
+                return (false, "Cette facture a déjà été validée ou modifiée par une autre opération. Rien n'a été enregistré : rechargez la page.");
+            }
             await tx.CommitAsync();
             return (true, null);
         }

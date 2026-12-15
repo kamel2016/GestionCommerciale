@@ -32,7 +32,7 @@ namespace GestionCommerciale.Pages.Factures
         }
 
         public async Task<IActionResult> OnPostAsync()
-        {
+            {
             if (BlId == null)
             {
                 Erreur = "Veuillez choisir un bon de livraison.";
