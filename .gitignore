@@ -34,3 +34,6 @@ Desktop.ini
 
 # Fichiers de cache
 *.vsidx
+
+# Sortie de compilation des tests (jamais versionnée)
+out-test/
