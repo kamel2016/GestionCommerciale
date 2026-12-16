@@ -73,6 +73,20 @@ namespace GestionCommerciale.Pages.Factures
             }
         }
 
+        public async Task<IActionResult> OnPostImpayeAsync(int id, int reglementId, string? motif)
+        {
+            try
+            {
+                await _service.DeclarerImpayeAsync(reglementId, motif);
+                TempData["Success"] = "Règlement déclaré impayé : la créance est rouverte.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Erreur"] = ex.Message;
+            }
+            return RedirectToPage(new { id });
+        }
+
         public async Task<IActionResult> OnPostAnnulerAsync(int id, int reglementId, string? motif)
         {
             try

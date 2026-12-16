@@ -52,6 +52,9 @@ namespace GestionCommerciale.Models
 
         public DateTime? DateAnnulation { get; set; }
 
+        /// <summary>Chèque ou traite refusé par la banque : le règlement est annulé ET marqué impayé (distinct d'une erreur de saisie).</summary>
+        public bool Impaye { get; set; }
+
         public DateTime DateCreation { get; set; } = DateTime.Now;
     }
 }

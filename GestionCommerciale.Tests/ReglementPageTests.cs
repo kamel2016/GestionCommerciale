@@ -106,6 +106,29 @@ public class ReglementPageTests : ArticleTestBase
     }
 
     [Fact]
+    public async Task Declarer_un_cheque_impaye_depuis_la_page_rouvre_la_facture_et_un_virement_est_refuse()
+    {
+        var id = await FactureAsync(100.000m, retenuePrevue: 0m);
+        var page = Page();
+        page.Nouveau = new Reglement { Montant = 60.000m, Mode = ModeReglement.Cheque };
+        await page.OnPostAjouterAsync(id);
+        var page2 = Page();
+        page2.Nouveau = new Reglement { Montant = 40.000m, Mode = ModeReglement.Virement };
+        await page2.OnPostAjouterAsync(id);
+        using var avant = AutreSession();
+        var lignes = await avant.Reglements.AsNoTracking().OrderBy(r => r.Id).ToListAsync();
+
+        Assert.IsType<RedirectToPageResult>(await Page().OnPostImpayeAsync(id, lignes[0].Id, "Sans provision"));
+        var refus = Page();
+        await refus.OnPostImpayeAsync(id, lignes[1].Id, "x");
+
+        Assert.Contains("chèque ou une traite", (string)refus.TempData["Erreur"]!);
+        using var lecture = AutreSession();
+        var f = await lecture.Factures.AsNoTracking().SingleAsync(x => x.Id == id);
+        Assert.Equal((40.000m, StatutPaiement.PartiellementPayee), (f.MontantRegle, f.StatutPaiement));
+    }
+
+    [Fact]
     public async Task Une_annulation_sans_motif_est_signalee_et_ne_change_rien()
     {
         var id = await FactureAsync(100.000m, retenuePrevue: 0m);

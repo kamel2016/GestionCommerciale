@@ -206,18 +206,29 @@
                                 <td class="text-end">
                                     @if (r.Annule)
                                     {
-                                        <span class="small text-muted text-decoration-none d-inline-block">Annulé le @r.DateAnnulation?.ToString("dd/MM/yyyy") : @r.MotifAnnulation</span>
+                                        <span class="small text-muted text-decoration-none d-inline-block">
+                                            @if (r.Impaye) { <span class="badge bg-danger">Impayé</span> }
+                                            @(r.Impaye ? "Déclaré" : "Annulé") le @r.DateAnnulation?.ToString("dd/MM/yyyy") : @r.MotifAnnulation
+                                        </span>
                                     }
                                     else
                                     {
                                         <form method="post" asp-page-handler="Annuler"
                                               asp-route-id="@Model.Facture.Id" asp-route-reglementId="@r.Id"
-                                              onsubmit="return confirm('Annuler ce règlement ? Il restera visible, barré, avec son motif.');"
                                               class="d-flex gap-1">
                                             <input name="motif" maxlength="250" required placeholder="Motif de l'annulation" class="form-control form-control-sm" />
-                                            <button class="btn btn-sm btn-outline-danger" title="Annuler ce règlement">
+                                            <button class="btn btn-sm btn-outline-danger" title="Annuler ce règlement (erreur de saisie)"
+                                                    onclick="return confirm('Annuler ce règlement ? Il restera visible, barré, avec son motif.');">
                                                 <i class="fa-solid fa-ban"></i>
                                             </button>
+                                            @if (r.Mode == ModeReglement.Cheque || r.Mode == ModeReglement.Traite)
+                                            {
+                                                <button class="btn btn-sm btn-danger" formnovalidate formaction="@Url.Page("Reglements", "Impaye", new { id = Model.Facture.Id, reglementId = r.Id })"
+                                                        title="Chèque ou traite refusé par la banque : la créance se rouvre"
+                                                        onclick="return confirm('Déclarer ce règlement impayé ? La facture redevient à payer.');">
+                                                    Impayé
+                                                </button>
+                                            }
                                         </form>
                                     }
                                 </td>

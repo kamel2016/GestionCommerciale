@@ -271,6 +271,100 @@ public class ReglementServiceTests : ArticleTestBase
         await Service().AjouterAsync(Especes(id, 1000.000m));
     }
 
+    // ------------------------------------------------------------------ chèque / traite impayé
+
+    private static Reglement Par(int factureId, decimal montant, ModeReglement mode)
+        => new() { FactureId = factureId, Montant = montant, Mode = mode, Reference = "REF-1" };
+
+    [Theory]
+    [InlineData(ModeReglement.Cheque)]
+    [InlineData(ModeReglement.Traite)]
+    public async Task Un_impaye_rouvre_la_creance_et_marque_le_reglement_sans_l_effacer(ModeReglement mode)
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Par(id, 100.000m, mode));
+        Db.ChangeTracker.Clear();
+        Assert.Equal(StatutPaiement.Payee, (await LireAsync(id)).StatutPaiement);
+
+        await Service().DeclarerImpayeAsync(r.Id, "  Sans provision ");
+
+        var f = await LireAsync(id);
+        Assert.Equal((0m, StatutPaiement.Impayee, 100.000m), (f.MontantRegle, f.StatutPaiement, f.ResteAPayer));
+        using var lecture = AutreSession();
+        var ligne = await lecture.Reglements.AsNoTracking().SingleAsync();
+        Assert.Equal((true, true, "Sans provision", 100.000m), (ligne.Annule, ligne.Impaye, ligne.MotifAnnulation, ligne.Montant));
+        Assert.NotNull(ligne.DateAnnulation);
+    }
+
+    [Fact]
+    public async Task Le_motif_d_un_impaye_est_facultatif_et_vaut_impaye_par_defaut()
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Par(id, 40.000m, ModeReglement.Cheque));
+        Db.ChangeTracker.Clear();
+
+        await Service().DeclarerImpayeAsync(r.Id, null);
+
+        using var lecture = AutreSession();
+        Assert.Equal("Impayé", (await lecture.Reglements.AsNoTracking().SingleAsync()).MotifAnnulation);
+    }
+
+    [Theory]
+    [InlineData(ModeReglement.Especes)]
+    [InlineData(ModeReglement.Virement)]
+    [InlineData(ModeReglement.Carte)]
+    public async Task Seuls_les_cheques_et_les_traites_peuvent_etre_declares_impayes(ModeReglement mode)
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Par(id, 100.000m, mode));
+        Db.ChangeTracker.Clear();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().DeclarerImpayeAsync(r.Id, "x"));
+
+        Assert.Contains("chèque ou une traite", ex.Message);
+        Assert.Equal(StatutPaiement.Payee, (await LireAsync(id)).StatutPaiement);
+        using var lecture = AutreSession();
+        Assert.False((await lecture.Reglements.AsNoTracking().SingleAsync()).Impaye);
+    }
+
+    [Fact]
+    public async Task Un_reglement_deja_annule_ou_introuvable_ne_peut_pas_etre_declare_impaye()
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Par(id, 100.000m, ModeReglement.Cheque));
+        Db.ChangeTracker.Clear();
+        await Service().AnnulerAsync(r.Id, "Erreur de saisie");
+        Db.ChangeTracker.Clear();
+
+        var deja = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().DeclarerImpayeAsync(r.Id, "x"));
+        var inconnu = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().DeclarerImpayeAsync(9999, "x"));
+
+        Assert.Contains("déjà annulé", deja.Message);
+        Assert.Contains("introuvable", inconnu.Message);
+    }
+
+    [Fact]
+    public async Task Apres_un_impaye_le_client_peut_repayer_et_un_simple_annule_n_est_pas_un_impaye()
+    {
+        var id = await FactureAsync(100.000m);
+        var cheque = await Service().AjouterAsync(Par(id, 60.000m, ModeReglement.Cheque));
+        Db.ChangeTracker.Clear();
+        var autre = await Service().AjouterAsync(Par(id, 40.000m, ModeReglement.Cheque));
+        Db.ChangeTracker.Clear();
+        await Service().DeclarerImpayeAsync(cheque.Id, "Sans provision");
+        Db.ChangeTracker.Clear();
+        await Service().AnnulerAsync(autre.Id, "Mauvaise facture");
+        Db.ChangeTracker.Clear();
+
+        await Service().AjouterAsync(Par(id, 100.000m, ModeReglement.Virement));
+
+        var f = await LireAsync(id);
+        Assert.Equal((100.000m, StatutPaiement.Payee), (f.MontantRegle, f.StatutPaiement));
+        using var lecture = AutreSession();
+        var lignes = await lecture.Reglements.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
+        Assert.Equal(new[] { true, false, false }, lignes.Select(x => x.Impaye));
+    }
+
     // ------------------------------------------------------------------ annulation (remplace la suppression : rien n'est effacé)
 
     [Fact]

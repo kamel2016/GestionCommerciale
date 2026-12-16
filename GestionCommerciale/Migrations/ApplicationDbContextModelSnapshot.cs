@@ -1371,6 +1371,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<int>("FactureId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Impaye")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Mode")
                         .HasColumnType("int");
 

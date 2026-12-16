@@ -106,10 +106,31 @@ namespace GestionCommerciale.Services
             if (motif.Length > 250)
                 throw new InvalidOperationException("Le motif est limité à 250 caractères.");
 
+            await AppliquerAnnulationAsync(reglement, motif, impaye: false);
+        }
+
+        public async Task DeclarerImpayeAsync(int reglementId, string? motif)
+        {
+            var reglement = await _db.Reglements.FindAsync(reglementId)
+                ?? throw new InvalidOperationException("Règlement introuvable.");
+            if (reglement.Annule)
+                throw new InvalidOperationException("Ce règlement est déjà annulé.");
+            if (reglement.Mode != ModeReglement.Cheque && reglement.Mode != ModeReglement.Traite)
+                throw new InvalidOperationException("Seul un règlement par chèque ou une traite peut être déclaré impayé.");
+            motif = string.IsNullOrWhiteSpace(motif) ? "Impayé" : motif.Trim();
+            if (motif.Length > 250)
+                throw new InvalidOperationException("Le motif est limité à 250 caractères.");
+
+            await AppliquerAnnulationAsync(reglement, motif, impaye: true);
+        }
+
+        private async Task AppliquerAnnulationAsync(Reglement reglement, string motif, bool impaye)
+        {
             var facture = await _db.Factures.FirstAsync(f => f.Id == reglement.FactureId);
 
             var (regle, retenu) = await SommesAsync(facture.Id, exclu: reglement.Id);
             reglement.Annule = true;
+            reglement.Impaye = impaye;
             reglement.MotifAnnulation = motif;
             reglement.DateAnnulation = DateTime.Now;
             Appliquer(facture, regle, retenu);
