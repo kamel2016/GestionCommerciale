@@ -74,7 +74,7 @@ namespace GestionCommerciale.Securite
 
             services.AddRazorPages(o =>
                 {
-                    foreach (var dossier in new[] { "/Parametres", "/Utilisateurs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
+                    foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
                     foreach (var dossier in new[] { "/Clients", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
                     foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Supplier", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
                     o.Conventions.AllowAnonymousToPage("/Compte/Connexion");
@@ -85,6 +85,9 @@ namespace GestionCommerciale.Securite
                 .AddMvcOptions(o => o.Filters.Add(new FiltreReserveAdmin()));
 
             services.AddScoped<GestionComptes>();
+            services.AddHttpContextAccessor();
+            services.AddSingleton<InterceptionJournal>();
+            services.AddScoped<Journal>();
         }
     }
 }

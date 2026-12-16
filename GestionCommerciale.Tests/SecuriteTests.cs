@@ -16,7 +16,7 @@ namespace GestionCommerciale.Tests;
 /// S14 : l'application réelle (démarrée en mémoire sur SQLite) exige une connexion pour toutes ses pages, applique les rôles, et la page de
 /// première installation se ferme dès qu'un compte existe.
 /// </summary>
-public sealed class SecuriteTests : IDisposable
+public sealed partial class SecuriteTests : IDisposable
 {
     private readonly SqliteConnection _connexion = new("DataSource=:memory:");
     private readonly WebApplicationFactory<Program> _app;
@@ -29,7 +29,7 @@ public sealed class SecuriteTests : IDisposable
             // Retire TOUTE la configuration SQL Server du contexte, puis branche SQLite : aucune base réelle n'est touchée.
             foreach (var d in services.Where(d => d.ServiceType.IsGenericType && d.ServiceType.GenericTypeArguments.Contains(typeof(ApplicationDbContext))).ToList())
                 services.Remove(d);
-            services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(_connexion));
+            services.AddDbContext<ApplicationDbContext>((sp, o) => o.UseSqlite(_connexion).AddInterceptors(sp.GetRequiredService<InterceptionJournal>()));
         }));
         using var scope = _app.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreated();

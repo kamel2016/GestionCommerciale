@@ -8,9 +8,11 @@ namespace GestionCommerciale.Securite
     {
         private readonly UserManager<IdentityUser> _users;
         private readonly RoleManager<IdentityRole> _roles;
+        private readonly Journal _journal;
 
-        public GestionComptes(UserManager<IdentityUser> users, RoleManager<IdentityRole> roles)
+        public GestionComptes(UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, Journal journal)
         {
+            _journal = journal;
             _users = users;
             _roles = roles;
         }
@@ -28,7 +30,7 @@ namespace GestionCommerciale.Securite
             var user = new IdentityUser { UserName = email?.Trim(), Email = email?.Trim() };
             var creation = await _users.CreateAsync(user, motDePasse ?? "");
             if (!creation.Succeeded) return Messages(creation);
-            return Messages(await _users.AddToRoleAsync(user, role));
+            return await NoterAsync(await _users.AddToRoleAsync(user, role), "Compte créé", $"{user.Email} ({role})");
         }
 
         public async Task<List<string>> ChangerRoleAsync(string id, string role)
@@ -41,7 +43,7 @@ namespace GestionCommerciale.Securite
             await _users.RemoveFromRolesAsync(user, await _users.GetRolesAsync(user));
             var ajout = await _users.AddToRoleAsync(user, role);
             await _users.UpdateSecurityStampAsync(user);
-            return Messages(ajout);
+            return await NoterAsync(ajout, "Rôle modifié", $"{user.Email} : {role}");
         }
 
         public async Task<List<string>> DesactiverAsync(string id)
@@ -53,7 +55,7 @@ namespace GestionCommerciale.Securite
             await _users.SetLockoutEnabledAsync(user, true);
             var r = await _users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
             await _users.UpdateSecurityStampAsync(user);
-            return Messages(r);
+            return await NoterAsync(r, "Compte désactivé", user.Email ?? "");
         }
 
         public async Task<List<string>> ReactiverAsync(string id)
@@ -61,7 +63,7 @@ namespace GestionCommerciale.Securite
             var user = await _users.FindByIdAsync(id);
             if (user == null) return new() { "Utilisateur introuvable." };
             await _users.ResetAccessFailedCountAsync(user);
-            return Messages(await _users.SetLockoutEndDateAsync(user, null));
+            return await NoterAsync(await _users.SetLockoutEndDateAsync(user, null), "Compte réactivé", user.Email ?? "");
         }
 
         public async Task<List<string>> ChangerMotDePasseAsync(string id, string motDePasse)
@@ -70,6 +72,12 @@ namespace GestionCommerciale.Securite
             if (user == null) return new() { "Utilisateur introuvable." };
             var jeton = await _users.GeneratePasswordResetTokenAsync(user);
             var r = await _users.ResetPasswordAsync(user, jeton, motDePasse ?? "");
+            return await NoterAsync(r, "Mot de passe changé", user.Email ?? "");
+        }
+
+        private async Task<List<string>> NoterAsync(IdentityResult r, string action, string detail)
+        {
+            if (r.Succeeded) await _journal.NoterAsync(action, detail);
             return Messages(r);
         }
 

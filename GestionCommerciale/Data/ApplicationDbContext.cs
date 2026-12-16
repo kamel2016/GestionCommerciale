@@ -37,6 +37,7 @@ namespace GestionCommerciale.Data
         public DbSet<SequenceDocument> SequencesDocument { get; set; }
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
+        public DbSet<JournalAction> Journal => Set<JournalAction>();
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE

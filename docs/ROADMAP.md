@@ -367,6 +367,9 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **À faire** : authentification, rôles, `[Authorize]` sur toutes les pages, protection des paramètres fiscaux et des PDF ; journal d'audit (qui, quand, quoi) sur validations, annulations, règlements et paramètres ; seed de paramètres factices retiré ; `Migrate()` et configuration par environnement.
 - **Effort** : G.
 
+- **Fait (2026-12-16)** : partie 1 (branche `s14-securite`, migration `S14Securite` appliquée au dev) : connexion, rôles Admin/Vente/Stock sur toutes les pages, validations et annulations réservées à l'Admin, page de première installation, gestion des utilisateurs, blocage après 5 échecs. Partie 2 (branche `s15-journal`, migration `S15Journal` **non appliquée**) : journal des actions sensibles (connexions, échecs, validations, annulations, règlements, paramètres, comptes), noté dans le même enregistrement que l'action, consultable par l'Admin, non modifiable depuis l'application (la base reste modifiable par son administrateur).
+- **Reste** : seed de paramètres factices toujours présent au démarrage ; `Migrate()` et configuration par environnement ; validation des BL ouverte au rôle Vente ; pas de récupération de mot de passe.
+
 ### S15 – Import Excel
 - **Objectif** : reprendre les données existantes.
 - **À faire** : import des articles, clients et fournisseurs avec contrôle, rapport d'erreurs et mode simulation avant écriture.

@@ -13,8 +13,8 @@ builder.Services.AjouterSecurite();
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Chaîne de connexion 'DefaultConnection' introuvable.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
+    options.UseSqlServer(connectionString).AddInterceptors(services.GetRequiredService<InterceptionJournal>()));
 
 builder.Services.AddScoped<NumerotationService>();
 
