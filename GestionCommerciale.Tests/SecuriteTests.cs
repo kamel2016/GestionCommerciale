@@ -86,6 +86,7 @@ public sealed partial class SecuriteTests : IDisposable
     [InlineData("/Parametres")]
     [InlineData("/Stock/Mouvements")]
     [InlineData("/Utilisateurs")]
+    [InlineData("/Import")]
     public async Task Sans_connexion_chaque_page_renvoie_vers_la_connexion(string url)
     {
         await CreerCompteAsync("admin@test.tn", Roles.Admin);
@@ -110,6 +111,8 @@ public sealed partial class SecuriteTests : IDisposable
     [InlineData(Roles.Admin, "/Articles", true)]
     [InlineData(Roles.Admin, "/Parametres", true)]
     [InlineData(Roles.Admin, "/Utilisateurs", true)]
+    [InlineData(Roles.Admin, "/Import", true)]
+    [InlineData(Roles.Stock, "/Import", false)]
     public async Task Chaque_role_n_accede_qu_a_ses_pages(string role, string url, bool autorise)
     {
         var c = await ConnecteAsync($"{role.ToLower()}@test.tn", role);

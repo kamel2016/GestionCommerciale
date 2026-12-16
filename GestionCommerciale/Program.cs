@@ -36,6 +36,7 @@ builder.Services.AddScoped<IDevisService, DevisService>();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IStockService, StockService>();
 builder.Services.AddScoped<IArticleService, ArticleService>();
+builder.Services.AddScoped<ImportService>();
 
 // avant builder.Build()
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;

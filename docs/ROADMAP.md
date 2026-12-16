@@ -376,6 +376,9 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Contrainte (règle code-barres, voir S4)** : l'import des articles doit écrire par `ArticleService.CreerAsync` / `ModifierAsync` (jamais directement dans `Articles`), pour bénéficier du nettoyage, de la validation et du traitement des doublons et des courses. En particulier, une cellule de code-barres vide ou blanche doit devenir NULL (le service le fait) : l'index unique refuse deux chaînes vides.
 - **Effort** : G.
 
+- **Fait (2026-12-16, branche `s16-import`)** : page « Import Excel » (Admin), modèles à télécharger (articles, clients, fournisseurs), simulation, tout ou rien, doublons ignorés (jamais de mise à jour), stock d'ouverture avec mouvement et coût = prix d'achat. Bibliothèque ClosedXML. Aucune migration.
+- **Non repris** : lien article-fournisseur, catégories (à créer avant), soldes et factures antérieurs.
+
 ### S16 – Reporting
 - **Objectif** : tableaux de bord utiles.
 - **À faire** : ventes, balance âgée, stock et valorisation, TVA, retenues à la source ; exports.
