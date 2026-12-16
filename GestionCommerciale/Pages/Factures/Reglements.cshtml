@@ -125,6 +125,14 @@
                             </select>
                         </div>
 
+                        @if (Model.ConfirmationEspecesRequise)
+                        {
+                            <div class="form-check mb-3">
+                                <input asp-for="Nouveau.DepassementEspecesConfirme" class="form-check-input" />
+                                <label asp-for="Nouveau.DepassementEspecesConfirme" class="form-check-label fw-bold">Je confirme malgré le dépassement du seuil espèces</label>
+                            </div>
+                        }
+
                         <div class="mb-3">
                             <label asp-for="Nouveau.Reference" class="form-label">Référence (n° chèque, virement...)</label>
                             <input asp-for="Nouveau.Reference" class="form-control" />

@@ -2,6 +2,7 @@ using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using GestionCommerciale.Models.Enums;
 using GestionCommerciale.Services.Interface;
+using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,9 @@ namespace GestionCommerciale.Pages.Factures
 
         public Facture Facture { get; set; } = null!;
         public List<Reglement> Reglements { get; set; } = new();
+
+        /// <summary>Vrai quand le dernier envoi a dépassé le seuil d'alerte espèces : la page affiche la case de confirmation.</summary>
+        public bool ConfirmationEspecesRequise { get; set; }
 
         [BindProperty]
         public Reglement Nouveau { get; set; } = new();
@@ -55,6 +59,12 @@ namespace GestionCommerciale.Pages.Factures
                 await _service.AjouterAsync(Nouveau);
                 TempData["Success"] = "Règlement enregistré.";
                 return RedirectToPage(new { id });
+            }
+            catch (ConfirmationEspecesRequiseException ex)
+            {
+                ConfirmationEspecesRequise = true;
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return Page();
             }
             catch (InvalidOperationException ex)
             {

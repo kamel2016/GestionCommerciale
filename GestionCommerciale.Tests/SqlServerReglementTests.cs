@@ -116,6 +116,45 @@ public class SqlServerReglementTests : IClassFixture<BaseJetableFixture>
     }
 
     [SqlServerFact]
+    public async Task La_migration_de_l_alerte_especes_donne_5000_aux_parametres_existants_et_son_retour_arriere_est_propre()
+    {
+        using var fx = new BaseJetableFixture();
+        BaseJetableFixture.ControlerCible(fx.ChaineConnexion);
+        try
+        {
+            using (var db = fx.NouveauContexte())
+            {
+                await db.GetService<IMigrator>().MigrateAsync("20261216001013_S11ReglementAnnulation");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO ParametresSociete (RaisonSociale, TauxTVADefaut, FodecDefaut, BaseTvaInclutFodec, TauxFodec, TauxRetenueSource, TimbreFiscal, RetenueActive) VALUES ('Société test', 19, 0, 0, 1, 1, 1, 0)");
+            }
+
+            using (var db = fx.NouveauContexte()) await db.Database.MigrateAsync();
+
+            using (var db = fx.NouveauContexte())
+            {
+                var p = await db.ParametresSociete.AsNoTracking().SingleAsync();
+                _sortie.WriteLine($"[rg-e] seuil des paramètres existants : {p.SeuilAlerteEspeces}");
+                Assert.Equal(5000.000m, p.SeuilAlerteEspeces);
+            }
+
+            using (var db = fx.NouveauContexte())
+            {
+                await db.GetService<IMigrator>().MigrateAsync("20261216001013_S11ReglementAnnulation");
+                var colonnes = await db.Database.SqlQuery<int>(
+                    $"SELECT COUNT(*) AS Value FROM sys.columns WHERE (object_id = OBJECT_ID('Reglements') AND name = 'DepassementEspecesConfirme') OR (object_id = OBJECT_ID('ParametresSociete') AND name = 'SeuilAlerteEspeces')").SingleAsync();
+                Assert.Equal(0, colonnes);
+            }
+        }
+        finally
+        {
+            Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+            using var db = fx.NouveauContexte();
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [SqlServerFact]
     public async Task Deux_annulations_simultanees_du_meme_reglement_une_seule_passe()
     {
         _base.AssurerBase();

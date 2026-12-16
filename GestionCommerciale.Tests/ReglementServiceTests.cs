@@ -165,6 +165,112 @@ public class ReglementServiceTests : ArticleTestBase
 
     // ------------------------------------------------------------------ suppression
 
+    // ------------------------------------------------------------------ alerte espèces (cumul des règlements en espèces de la facture)
+
+    private async Task SeuilAsync(decimal seuil)
+    {
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", SeuilAlerteEspeces = seuil });
+        await Db.SaveChangesAsync();
+        Db.ChangeTracker.Clear();
+    }
+
+    private static Reglement Especes(int factureId, decimal montant, bool confirme = false)
+        => new() { FactureId = factureId, Montant = montant, Mode = ModeReglement.Especes, DepassementEspecesConfirme = confirme };
+
+    [Fact]
+    public async Task Un_reglement_en_especes_au_dessus_du_seuil_demande_une_confirmation_et_rien_n_est_enregistre()
+    {
+        await SeuilAsync(5000.000m);
+        var id = await FactureAsync(20000.000m);
+
+        var ex = await Assert.ThrowsAsync<ConfirmationEspecesRequiseException>(() => Service().AjouterAsync(Especes(id, 5000.001m)));
+
+        Assert.Contains("5", ex.Message);
+        Assert.Contains("espèces", ex.Message);
+        using var lecture = AutreSession();
+        Assert.Equal(0, await lecture.Reglements.CountAsync());
+        Assert.Equal(0m, (await LireAsync(id)).MontantRegle);
+    }
+
+    [Fact]
+    public async Task Exactement_le_seuil_ne_declenche_pas_l_alerte()
+    {
+        await SeuilAsync(5000.000m);
+        var id = await FactureAsync(20000.000m);
+
+        await Service().AjouterAsync(Especes(id, 5000.000m));
+
+        Assert.Equal(5000.000m, (await LireAsync(id)).MontantRegle);
+    }
+
+    [Fact]
+    public async Task Le_cumul_des_reglements_en_especes_de_la_facture_compte_pas_le_virement()
+    {
+        await SeuilAsync(5000.000m);
+        var id = await FactureAsync(20000.000m);
+        await Service().AjouterAsync(Especes(id, 3000.000m));
+        Db.ChangeTracker.Clear();
+        await Service().AjouterAsync(Nouveau(id, 9000.000m));                    // virement : jamais concerné
+        Db.ChangeTracker.Clear();
+
+        await Assert.ThrowsAsync<ConfirmationEspecesRequiseException>(() => Service().AjouterAsync(Especes(id, 2000.001m)));   // 3000 + 2000,001 > 5000
+        Db.ChangeTracker.Clear();
+        await Service().AjouterAsync(Especes(id, 2000.000m));                                                                 // 3000 + 2000 = 5000 : accepté
+
+        Assert.Equal(14000.000m, (await LireAsync(id)).MontantRegle);
+    }
+
+    [Fact]
+    public async Task Une_confirmation_permet_l_enregistrement_et_elle_est_conservee_sur_le_reglement()
+    {
+        await SeuilAsync(5000.000m);
+        var id = await FactureAsync(20000.000m);
+
+        await Service().AjouterAsync(Especes(id, 6000.000m, confirme: true));
+
+        using var lecture = AutreSession();
+        var r = await lecture.Reglements.AsNoTracking().SingleAsync();
+        Assert.Equal((6000.000m, true), (r.Montant, r.DepassementEspecesConfirme));
+    }
+
+    [Fact]
+    public async Task Un_reglement_en_especes_annule_ne_compte_plus_dans_le_cumul()
+    {
+        await SeuilAsync(5000.000m);
+        var id = await FactureAsync(20000.000m);
+        var premier = await Service().AjouterAsync(Especes(id, 4000.000m));
+        Db.ChangeTracker.Clear();
+        await Service().AnnulerAsync(premier.Id, "Erreur");
+        Db.ChangeTracker.Clear();
+
+        await Service().AjouterAsync(Especes(id, 4000.000m));                    // 4000 seulement : sous le seuil
+
+        Assert.Equal(4000.000m, (await LireAsync(id)).MontantRegle);
+    }
+
+    [Theory]
+    [InlineData(0.000)]       // 0 désactive l'alerte
+    public async Task Un_seuil_a_zero_desactive_l_alerte(double seuil)
+    {
+        await SeuilAsync((decimal)seuil);
+        var id = await FactureAsync(20000.000m);
+
+        await Service().AjouterAsync(Especes(id, 15000.000m));
+
+        Assert.Equal(15000.000m, (await LireAsync(id)).MontantRegle);
+    }
+
+    [Fact]
+    public async Task Sans_parametres_le_seuil_par_defaut_est_5000_et_un_seuil_personnalise_est_respecte()
+    {
+        var id = await FactureAsync(20000.000m);                                  // aucune ligne de paramètres
+        await Assert.ThrowsAsync<ConfirmationEspecesRequiseException>(() => Service().AjouterAsync(Especes(id, 5000.001m)));
+
+        await SeuilAsync(1000.000m);
+        await Assert.ThrowsAsync<ConfirmationEspecesRequiseException>(() => Service().AjouterAsync(Especes(id, 1000.001m)));
+        await Service().AjouterAsync(Especes(id, 1000.000m));
+    }
+
     // ------------------------------------------------------------------ annulation (remplace la suppression : rien n'est effacé)
 
     [Fact]

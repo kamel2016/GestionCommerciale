@@ -13,6 +13,12 @@ namespace GestionCommerciale.Services
     /// total de la facture. Chaque ajout ou suppression met à jour la facture dans le MÊME enregistrement, et la facture est toujours
     /// réécrite (contrôle de version) : deux règlements simultanés ne peuvent pas dépasser ensemble le reste dû.
     /// </summary>
+    /// <summary>Le cumul des règlements en espèces dépasse le seuil d'alerte : l'enregistrement demande une confirmation explicite.</summary>
+    public class ConfirmationEspecesRequiseException : InvalidOperationException
+    {
+        public ConfirmationEspecesRequiseException(string message) : base(message) { }
+    }
+
     public class ReglementService : IReglementService
     {
         private readonly ApplicationDbContext _db;
@@ -21,6 +27,8 @@ namespace GestionCommerciale.Services
         {
             _db = db;
         }
+
+        public const decimal SeuilEspecesParDefaut = 5000.000m;
 
         private const string MessageConflit =
             "Cette facture vient d'être modifiée par une autre opération (autre règlement, validation...). Rien n'a été enregistré : rechargez la page et recommencez.";
@@ -61,6 +69,23 @@ namespace GestionCommerciale.Services
             if (total > reste)
                 throw new InvalidOperationException(
                     $"Le règlement (encaissé + retenue à la source = {total:N3} DT) dépasse le reste à payer ({reste:N3} DT).");
+
+            if (reglement.Mode == ModeReglement.Especes && reglement.Montant > 0 && !reglement.DepassementEspecesConfirme)
+            {
+                var seuil = await _db.ParametresSociete.AsNoTracking().Select(p => (decimal?)p.SeuilAlerteEspeces).FirstOrDefaultAsync()
+                            ?? SeuilEspecesParDefaut;
+                if (seuil > 0)
+                {
+                    var dejaEnEspeces = (await _db.Reglements.AsNoTracking()
+                        .Where(r => r.FactureId == facture.Id && !r.Annule && r.Mode == ModeReglement.Especes)
+                        .Select(r => r.Montant).ToListAsync()).Sum();
+                    var cumul = dejaEnEspeces + reglement.Montant;
+                    if (cumul > seuil)
+                        throw new ConfirmationEspecesRequiseException(
+                            $"Le cumul des règlements en espèces de cette facture ({cumul:N3} DT) dépasse le seuil d'alerte de {seuil:N3} DT. " +
+                            "Cochez la confirmation pour l'enregistrer malgré tout.");
+                }
+            }
 
             reglement.DateCreation = DateTime.Now;
             _db.Reglements.Add(reglement);

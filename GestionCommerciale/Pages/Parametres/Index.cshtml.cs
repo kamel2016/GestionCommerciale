@@ -63,6 +63,7 @@ namespace GestionCommerciale.Pages.Parametres
             existant.TauxRetenueSource = Parametres.TauxRetenueSource;
             existant.TimbreFiscal = Parametres.TimbreFiscal;
             existant.RetenueActive = Parametres.RetenueActive;
+            existant.SeuilAlerteEspeces = Parametres.SeuilAlerteEspeces;
 
             // Gestion du logo
             if (SupprimerLogo && !string.IsNullOrEmpty(existant.LogoPath))

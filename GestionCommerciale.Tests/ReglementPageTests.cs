@@ -125,6 +125,26 @@ public class ReglementPageTests : ArticleTestBase
     }
 
     [Fact]
+    public async Task Un_depassement_du_seuil_especes_reaffiche_la_page_avec_la_case_de_confirmation_puis_passe_une_fois_confirme()
+    {
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", SeuilAlerteEspeces = 1000m });
+        await Db.SaveChangesAsync();
+        var id = await FactureAsync(5000.000m, retenuePrevue: 0m);
+
+        var page = Page();
+        page.Nouveau = new Reglement { Montant = 2000.000m, Mode = ModeReglement.Especes };
+        Assert.IsType<PageResult>(await page.OnPostAjouterAsync(id));
+        Assert.True(page.ConfirmationEspecesRequise);
+        using (var lecture = AutreSession()) Assert.Equal(0, await lecture.Reglements.CountAsync());
+
+        var confirmee = Page();
+        confirmee.Nouveau = new Reglement { Montant = 2000.000m, Mode = ModeReglement.Especes, DepassementEspecesConfirme = true };
+        Assert.IsType<RedirectToPageResult>(await confirmee.OnPostAjouterAsync(id));
+        using var apres = AutreSession();
+        Assert.True((await apres.Reglements.AsNoTracking().SingleAsync()).DepassementEspecesConfirme);
+    }
+
+    [Fact]
     public async Task Un_depassement_affiche_le_refus_dans_la_page_et_n_enregistre_rien()
     {
         var id = await FactureAsync(100.000m, retenuePrevue: 0m);

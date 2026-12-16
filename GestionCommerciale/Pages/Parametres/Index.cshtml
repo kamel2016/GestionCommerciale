@@ -113,6 +113,14 @@
                         <label asp-for="Parametres.RetenueActive" class="form-check-label"></label>
                     </div>
                 </div>
+                <div class="col-md-3">
+                    <label asp-for="Parametres.SeuilAlerteEspeces" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="Parametres.SeuilAlerteEspeces" class="form-control" />
+                        <span class="input-group-text">DT</span>
+                    </div>
+                    <span asp-validation-for="Parametres.SeuilAlerteEspeces" class="text-danger"></span>
+                </div>
                 <div class="col-12">
                     <div class="form-check">
                         <input asp-for="Parametres.FodecDefaut" class="form-check-input" />

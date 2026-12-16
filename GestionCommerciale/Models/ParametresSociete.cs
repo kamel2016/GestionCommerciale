@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GestionCommerciale.Models
 {
@@ -66,5 +67,11 @@ namespace GestionCommerciale.Models
 
         [Display(Name = "Appliquer la retenue à la source")]
         public bool RetenueActive { get; set; } = false;
+
+        /// <summary>Alerte : cumul des règlements en espèces d'une facture au-dessus de ce seuil (DT). 0 = alerte désactivée. Règle à confirmer par le comptable.</summary>
+        [Column(TypeName = "decimal(18,3)")]
+        [Range(0, 100000000, ErrorMessage = "Le seuil doit être positif ou nul.")]
+        [Display(Name = "Seuil d'alerte espèces (DT, 0 = aucune alerte)")]
+        public decimal SeuilAlerteEspeces { get; set; } = 5000.000m;
     }
 }

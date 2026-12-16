@@ -1315,6 +1315,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("RetenueActive")
                         .HasColumnType("bit");
 
+                    b.Property<decimal>("SeuilAlerteEspeces")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal>("TauxFodec")
                         .HasColumnType("decimal(18,2)");
 
@@ -1361,6 +1364,9 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<DateTime>("DateReglement")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("DepassementEspecesConfirme")
+                        .HasColumnType("bit");
 
                     b.Property<int>("FactureId")
                         .HasColumnType("int");

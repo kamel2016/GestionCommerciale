@@ -41,6 +41,9 @@ namespace GestionCommerciale.Models
         [StringLength(250)]
         public string? Note { get; set; }
 
+        /// <summary>Vrai si l'utilisateur a confirmé l'enregistrement malgré le dépassement du seuil d'alerte espèces (trace conservée).</summary>
+        public bool DepassementEspecesConfirme { get; set; }
+
         /// <summary>Un règlement annulé n'est jamais effacé : il reste visible mais ne compte plus dans les totaux de la facture.</summary>
         public bool Annule { get; set; }
 
