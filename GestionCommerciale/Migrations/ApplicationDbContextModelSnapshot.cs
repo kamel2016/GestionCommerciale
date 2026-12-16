@@ -1826,7 +1826,7 @@ namespace GestionCommerciale.Migrations
                     b.HasOne("GestionCommerciale.Models.Facture", "Facture")
                         .WithMany("Reglements")
                         .HasForeignKey("FactureId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Facture");

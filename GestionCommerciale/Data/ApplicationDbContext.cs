@@ -338,7 +338,7 @@ namespace GestionCommerciale.Data
                 .HasOne(r => r.Facture)
                 .WithMany(f => f.Reglements)
                 .HasForeignKey(r => r.FactureId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // ============================================
             // LOT 1 — TauxChange

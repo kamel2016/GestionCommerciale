@@ -155,6 +155,26 @@ public class SqlServerReglementTests : IClassFixture<BaseJetableFixture>
     }
 
     [SqlServerFact]
+    public async Task Supprimer_une_facture_qui_a_des_reglements_est_refuse_par_SQL_Server_et_rien_n_est_perdu()
+    {
+        _base.AssurerBase();
+        var id = await FactureAsync(100.000m);
+        using (var db = _base.NouveauContexte())
+            await new ReglementService(db).AjouterAsync(new Reglement { FactureId = id, Montant = 10.000m, Mode = ModeReglement.Virement });
+
+        using (var db = _base.NouveauContexte())
+        {
+            var ex = await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM Factures WHERE Id = {0}", id));
+            _sortie.WriteLine($"[rg-k] suppression refusée : {ex.GetBaseException().Message[..Math.Min(70, ex.GetBaseException().Message.Length)]}");
+            Assert.Equal(547, (ex.GetBaseException() as Microsoft.Data.SqlClient.SqlException)?.Number);       // violation de clé étrangère
+        }
+
+        using var lecture = _base.NouveauContexte();
+        Assert.Equal(1, await lecture.Factures.CountAsync(f => f.Id == id));
+        Assert.Equal(1, await lecture.Reglements.CountAsync(r => r.FactureId == id));
+    }
+
+    [SqlServerFact]
     public async Task Deux_annulations_simultanees_du_meme_reglement_une_seule_passe()
     {
         _base.AssurerBase();
