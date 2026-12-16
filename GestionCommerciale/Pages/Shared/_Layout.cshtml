@@ -169,6 +169,13 @@
                         </li>
 
                         }
+                        <!-- Rapports -->
+                        <li class="nav-item">
+                            <a class="nav-link @ActiveGroup("/rapports")" asp-area="" asp-page="/Rapports/Index">
+                                <i class="fa-solid fa-chart-column me-1"></i>Rapports
+                            </a>
+                        </li>
+
                         @if (User.IsInRole("Admin"))
                         {
                         <!-- Paramètres -->

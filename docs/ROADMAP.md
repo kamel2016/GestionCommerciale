@@ -384,6 +384,9 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **À faire** : ventes, balance âgée, stock et valorisation, TVA, retenues à la source ; exports.
 - **Effort** : G.
 
+- **Fait (2026-12-16, branche `s17-reporting`)** : page Rapports (ventes, TVA collectée, retenues subies, balance âgée, stock valorisé) avec export Excel, droits par rôle, aucune migration.
+- **Limites** : TVA déductible non suivie ; stock au prix d'achat de la fiche (CMUP non mis à jour par les réceptions) ; balance à la date du jour seulement ; pas de pagination.
+
 ### S17 – Audit final et exploitation
 - **Objectif** : produit livrable.
 - **À faire** : audit de performance (pagination, projections, `AsNoTracking`), nettoyage du code mort et de l'encodage, `Dockerfile` et configuration, journalisation, revue de sécurité, tests de bout en bout.

@@ -87,6 +87,8 @@ public sealed partial class SecuriteTests : IDisposable
     [InlineData("/Stock/Mouvements")]
     [InlineData("/Utilisateurs")]
     [InlineData("/Import")]
+    [InlineData("/Rapports")]
+    [InlineData("/Rapports?Type=Tva")]
     public async Task Sans_connexion_chaque_page_renvoie_vers_la_connexion(string url)
     {
         await CreerCompteAsync("admin@test.tn", Roles.Admin);
@@ -113,6 +115,17 @@ public sealed partial class SecuriteTests : IDisposable
     [InlineData(Roles.Admin, "/Utilisateurs", true)]
     [InlineData(Roles.Admin, "/Import", true)]
     [InlineData(Roles.Stock, "/Import", false)]
+    [InlineData(Roles.Vente, "/Rapports?Type=Ventes", true)]
+    [InlineData(Roles.Vente, "/Rapports?Type=Balance", true)]
+    [InlineData(Roles.Vente, "/Rapports?Type=Tva", false)]
+    [InlineData(Roles.Vente, "/Rapports?Type=Stock", false)]
+    [InlineData(Roles.Stock, "/Rapports?Type=Stock", true)]
+    [InlineData(Roles.Stock, "/Rapports?Type=Ventes", false)]
+    [InlineData(Roles.Admin, "/Rapports?Type=Tva", true)]
+    [InlineData(Roles.Admin, "/Rapports?Type=Retenues", true)]
+    [InlineData(Roles.Admin, "/Rapports?Type=Stock", true)]
+    [InlineData(Roles.Vente, "/Rapports?Type=Tva&handler=Excel", false)]
+    [InlineData(Roles.Admin, "/Rapports?Type=Ventes&handler=Excel", true)]
     public async Task Chaque_role_n_accede_qu_a_ses_pages(string role, string url, bool autorise)
     {
         var c = await ConnecteAsync($"{role.ToLower()}@test.tn", role);
