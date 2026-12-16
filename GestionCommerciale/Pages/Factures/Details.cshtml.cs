@@ -54,6 +54,7 @@ namespace GestionCommerciale.Pages.Factures
                 .Include(f => f.Client)
                 .Include(f => f.Lignes).ThenInclude(l => l.Article)
                 .Include(f => f.BonsLivraison).ThenInclude(l => l.BonLivraison)
+                .Include(f => f.Avoirs)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(f => f.Id == id);
         }

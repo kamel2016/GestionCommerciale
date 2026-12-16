@@ -48,6 +48,10 @@
                 <button type="submit" class="btn btn-danger">Annuler</button>
             </form>
         }
+        @if (f.Statut == StatutFacture.Validee && f.RegleCalcul >= 2)
+        {
+            <a asp-page="/Avoirs/Create" asp-route-factureId="@f.Id" class="btn btn-outline-warning">Créer un avoir</a>
+        }
         <a asp-page="Pdf" asp-route-id="@Model.Facture.Id" target="_blank"
            class="btn btn-outline-dark">Imprimer PDF</a>
     </div>
@@ -62,6 +66,22 @@
 
 {
     <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+@if (f.Avoirs.Any())
+{
+    <div class="alert alert-warning">
+        <strong>Avoirs de cette facture</strong> (total validé : @f.TotalAvoirs.ToString("N3") DT)
+        <ul class="mb-0">
+            @foreach (var a in f.Avoirs.OrderBy(a => a.Id))
+            {
+                <li>
+                    <a asp-page="/Avoirs/Details" asp-route-id="@a.Id">@(a.Numero ?? "(brouillon)")</a>
+                    — @a.TotalTtc.ToString("N3") DT — @(a.Statut == GestionCommerciale.Enums.StatutAvoir.Valide ? "validé" : a.Statut == GestionCommerciale.Enums.StatutAvoir.Annule ? "annulé" : "brouillon")
+                </li>
+            }
+        </ul>
+    </div>
 }
 
 <div class="row mb-4">

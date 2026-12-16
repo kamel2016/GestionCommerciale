@@ -45,13 +45,13 @@
     <thead class="table-light">
         <tr>
             <th>Facture</th><th>Client</th><th>Échéance</th><th class="text-end">Retard (jours)</th>
-            <th class="text-end">TTC</th><th class="text-end">Encaissé</th><th class="text-end">Retenue reçue</th><th class="text-end">Reste dû</th><th></th>
+            <th class="text-end">TTC</th><th class="text-end">Avoirs</th><th class="text-end">Encaissé</th><th class="text-end">Retenue reçue</th><th class="text-end">Reste dû</th><th></th>
         </tr>
     </thead>
     <tbody>
         @if (!Model.Resultat.Lignes.Any())
         {
-            <tr><td colspan="9" class="text-center text-muted py-3">Aucune facture à encaisser.</td></tr>
+            <tr><td colspan="10" class="text-center text-muted py-3">Aucune facture à encaisser.</td></tr>
         }
         @foreach (var l in Model.Resultat.Lignes)
         {
@@ -61,6 +61,7 @@
                 <td>@(l.DateEcheance?.ToString("dd/MM/yyyy") ?? "—")</td>
                 <td class="text-end">@(l.JoursRetard > 0 ? l.JoursRetard.ToString() : "")</td>
                 <td class="text-end">@l.TotalTtc.ToString("N3")</td>
+                <td class="text-end">@l.TotalAvoirs.ToString("N3")</td>
                 <td class="text-end">@l.Regle.ToString("N3")</td>
                 <td class="text-end">@l.RetenueRecue.ToString("N3")</td>
                 <td class="text-end fw-bold">@l.Reste.ToString("N3")</td>

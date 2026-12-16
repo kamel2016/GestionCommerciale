@@ -1,0 +1,34 @@
+@page
+@model GestionCommerciale.Pages.Avoirs.IndexModel
+@using GestionCommerciale.Enums
+@{
+    ViewData["Title"] = "Avoirs";
+}
+
+<h2>Avoirs</h2>
+<p class="text-muted">Un avoir se crée depuis la fiche d'une facture validée.</p>
+
+<table class="table table-sm table-hover align-middle">
+    <thead class="table-light">
+        <tr><th>Numéro</th><th>Date</th><th>Facture</th><th>Client</th><th>Motif</th><th class="text-end">TTC</th><th>Statut</th><th></th></tr>
+    </thead>
+    <tbody>
+        @if (!Model.Avoirs.Any())
+        {
+            <tr><td colspan="8" class="text-center text-muted py-3">Aucun avoir.</td></tr>
+        }
+        @foreach (var a in Model.Avoirs)
+        {
+            <tr class="@(a.Statut == StatutAvoir.Annule ? "text-muted text-decoration-line-through" : "")">
+                <td>@(a.Numero ?? "(brouillon)")</td>
+                <td>@a.Date.ToString("dd/MM/yyyy")</td>
+                <td><a asp-page="/Factures/Details" asp-route-id="@a.FactureId">@a.Facture.Numero</a></td>
+                <td>@a.Client?.Nom</td>
+                <td>@a.Motif</td>
+                <td class="text-end">@a.TotalTtc.ToString("N3")</td>
+                <td>@(a.Statut == StatutAvoir.Valide ? "Validé" : a.Statut == StatutAvoir.Annule ? "Annulé" : "Brouillon")</td>
+                <td class="text-end"><a asp-page="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Détails</a></td>
+            </tr>
+        }
+    </tbody>
+</table>
