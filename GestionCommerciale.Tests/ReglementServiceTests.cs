@@ -165,8 +165,10 @@ public class ReglementServiceTests : ArticleTestBase
 
     // ------------------------------------------------------------------ suppression
 
+    // ------------------------------------------------------------------ annulation (remplace la suppression : rien n'est effacé)
+
     [Fact]
-    public async Task Supprimer_un_reglement_recalcule_l_encaisse_la_retenue_et_le_statut()
+    public async Task Annuler_un_reglement_recalcule_l_encaisse_la_retenue_et_le_statut_et_garde_la_trace()
     {
         var id = await FactureAsync(110.000m, retenuePrevue: 10.000m);
         var service = Service();
@@ -176,23 +178,79 @@ public class ReglementServiceTests : ArticleTestBase
         Db.ChangeTracker.Clear();
         Assert.Equal(StatutPaiement.Payee, (await LireAsync(id)).StatutPaiement);
 
-        await service.SupprimerAsync(second.Id);
+        await service.AnnulerAsync(second.Id, "  Erreur de saisie : mauvais montant ");
 
         var f = await LireAsync(id);
         Assert.Equal((60.000m, 10.000m, StatutPaiement.PartiellementPayee, 40.000m), (f.MontantRegle, f.RetenueRecue, f.StatutPaiement, f.ResteAPayer));
+        using var lecture = AutreSession();
+        var r = await lecture.Reglements.AsNoTracking().SingleAsync(x => x.Id == second.Id);   // la ligne existe toujours
+        Assert.Equal((true, "Erreur de saisie : mauvais montant", 40.000m), (r.Annule, r.MotifAnnulation, r.Montant));
+        Assert.NotNull(r.DateAnnulation);
+        Assert.Equal(2, await lecture.Reglements.CountAsync());
     }
 
     [Fact]
-    public async Task Supprimer_le_seul_reglement_remet_la_facture_impayee()
+    public async Task Annuler_le_seul_reglement_d_une_facture_soldee_la_remet_impayee()
     {
         var id = await FactureAsync(100.000m);
         var service = Service();
         var r = await service.AjouterAsync(Nouveau(id, 100.000m));
         Db.ChangeTracker.Clear();
 
-        await service.SupprimerAsync(r.Id);
+        await service.AnnulerAsync(r.Id, "Chèque refusé");
 
         var f = await LireAsync(id);
         Assert.Equal((0m, 0m, StatutPaiement.Impayee, 100.000m), (f.MontantRegle, f.RetenueRecue, f.StatutPaiement, f.ResteAPayer));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task L_annulation_exige_un_motif_et_ne_change_rien_sans_lui(string? motif)
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Nouveau(id, 100.000m));
+        Db.ChangeTracker.Clear();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AnnulerAsync(r.Id, motif));
+
+        Assert.Contains("motif", ex.Message);
+        Assert.Equal(StatutPaiement.Payee, (await LireAsync(id)).StatutPaiement);
+        using var lecture = AutreSession();
+        Assert.False((await lecture.Reglements.AsNoTracking().SingleAsync()).Annule);
+    }
+
+    [Fact]
+    public async Task Un_reglement_deja_annule_ou_introuvable_est_refuse()
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Nouveau(id, 50.000m));
+        Db.ChangeTracker.Clear();
+        await Service().AnnulerAsync(r.Id, "Erreur");
+        Db.ChangeTracker.Clear();
+
+        var deja = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AnnulerAsync(r.Id, "Encore"));
+        var inconnu = await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AnnulerAsync(9999, "Erreur"));
+
+        Assert.Contains("déjà annulé", deja.Message);
+        Assert.Contains("introuvable", inconnu.Message);
+    }
+
+    [Fact]
+    public async Task Apres_annulation_le_reste_peut_etre_encaisse_de_nouveau_et_le_total_ne_depasse_pas_le_ttc()
+    {
+        var id = await FactureAsync(100.000m);
+        var r = await Service().AjouterAsync(Nouveau(id, 100.000m));
+        Db.ChangeTracker.Clear();
+        await Service().AnnulerAsync(r.Id, "Erreur de mode");
+        Db.ChangeTracker.Clear();
+
+        await Service().AjouterAsync(Nouveau(id, 100.000m));      // le règlement annulé ne compte plus dans le reste
+        Db.ChangeTracker.Clear();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().AjouterAsync(Nouveau(id, 1.000m)));
+
+        var f = await LireAsync(id);
+        Assert.Equal((100.000m, StatutPaiement.Payee), (f.MontantRegle, f.StatutPaiement));
     }
 }

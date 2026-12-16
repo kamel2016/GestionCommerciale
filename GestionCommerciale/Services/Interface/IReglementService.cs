@@ -6,7 +6,8 @@ namespace GestionCommerciale.Services.Interface
     {
         Task<List<Reglement>> GetByFactureAsync(int factureId);
         Task<Reglement> AjouterAsync(Reglement reglement);
-        Task SupprimerAsync(int reglementId);
+        /// <summary>Annule un règlement (motif obligatoire) : la ligne est conservée, la facture est recalculée.</summary>
+        Task AnnulerAsync(int reglementId, string? motif);
         Task RecalculerFactureAsync(int factureId);
     }
 }

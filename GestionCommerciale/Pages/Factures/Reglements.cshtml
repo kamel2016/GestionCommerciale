@@ -19,6 +19,10 @@
 {
     <div class="alert alert-success">@TempData["Success"]</div>
 }
+@if (TempData["Erreur"] != null)
+{
+    <div class="alert alert-danger">@TempData["Erreur"]</div>
+}
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
@@ -183,7 +187,7 @@
                         }
                         @foreach (var r in Model.Reglements)
                         {
-                            <tr>
+                            <tr class="@(r.Annule ? "text-decoration-line-through text-muted" : "")">
                                 <td>@r.DateReglement.ToString("dd/MM/yyyy")</td>
                                 <td>@r.Mode</td>
                                 <td>@r.Reference</td>
@@ -192,13 +196,22 @@
                                 <td class="text-end">@r.MontantRetenueSource.ToString("N3")</td>
                                 <td>@r.ReferenceCertificat</td>
                                 <td class="text-end">
-                                    <form method="post" asp-page-handler="Supprimer"
-                                          asp-route-id="@Model.Facture.Id" asp-route-reglementId="@r.Id"
-                                          onsubmit="return confirm('Supprimer ce règlement ?');">
-                                        <button class="btn btn-sm btn-outline-danger">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </form>
+                                    @if (r.Annule)
+                                    {
+                                        <span class="small text-muted text-decoration-none d-inline-block">Annulé le @r.DateAnnulation?.ToString("dd/MM/yyyy") : @r.MotifAnnulation</span>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-page-handler="Annuler"
+                                              asp-route-id="@Model.Facture.Id" asp-route-reglementId="@r.Id"
+                                              onsubmit="return confirm('Annuler ce règlement ? Il restera visible, barré, avec son motif.');"
+                                              class="d-flex gap-1">
+                                            <input name="motif" maxlength="250" required placeholder="Motif de l'annulation" class="form-control form-control-sm" />
+                                            <button class="btn btn-sm btn-outline-danger" title="Annuler ce règlement">
+                                                <i class="fa-solid fa-ban"></i>
+                                            </button>
+                                        </form>
+                                    }
                                 </td>
                             </tr>
                         }

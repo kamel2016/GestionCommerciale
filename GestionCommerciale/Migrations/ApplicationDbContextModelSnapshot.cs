@@ -1346,9 +1346,15 @@ namespace GestionCommerciale.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Annule")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Banque")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("DateAnnulation")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("datetime2");
@@ -1367,6 +1373,10 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<decimal>("MontantRetenueSource")
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("MotifAnnulation")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("Note")
                         .HasMaxLength(250)

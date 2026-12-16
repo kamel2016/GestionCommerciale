@@ -87,6 +87,44 @@ public class ReglementPageTests : ArticleTestBase
     }
 
     [Fact]
+    public async Task L_annulation_depuis_la_page_garde_le_reglement_et_remet_la_facture_a_payer()
+    {
+        var id = await FactureAsync(100.000m, retenuePrevue: 0m);
+        var page = Page();
+        page.Nouveau = new Reglement { Montant = 100.000m, Mode = ModeReglement.Cheque };
+        await page.OnPostAjouterAsync(id);
+        using var avant = AutreSession();
+        var reglementId = (await avant.Reglements.AsNoTracking().SingleAsync()).Id;
+
+        var resultat = await Page().OnPostAnnulerAsync(id, reglementId, "Chèque sans provision");
+
+        Assert.IsType<RedirectToPageResult>(resultat);
+        using var lecture = AutreSession();
+        var f = await lecture.Factures.AsNoTracking().SingleAsync(x => x.Id == id);
+        Assert.Equal((0m, StatutPaiement.Impayee), (f.MontantRegle, f.StatutPaiement));
+        Assert.True((await lecture.Reglements.AsNoTracking().SingleAsync()).Annule);
+    }
+
+    [Fact]
+    public async Task Une_annulation_sans_motif_est_signalee_et_ne_change_rien()
+    {
+        var id = await FactureAsync(100.000m, retenuePrevue: 0m);
+        var page = Page();
+        page.Nouveau = new Reglement { Montant = 40.000m, Mode = ModeReglement.Cheque };
+        await page.OnPostAjouterAsync(id);
+        using var avant = AutreSession();
+        var reglementId = (await avant.Reglements.AsNoTracking().SingleAsync()).Id;
+
+        var autre = Page();
+        var resultat = await autre.OnPostAnnulerAsync(id, reglementId, "");
+
+        Assert.IsType<RedirectToPageResult>(resultat);
+        Assert.Contains("motif", (string)autre.TempData["Erreur"]!);
+        using var lecture = AutreSession();
+        Assert.False((await lecture.Reglements.AsNoTracking().SingleAsync()).Annule);
+    }
+
+    [Fact]
     public async Task Un_depassement_affiche_le_refus_dans_la_page_et_n_enregistre_rien()
     {
         var id = await FactureAsync(100.000m, retenuePrevue: 0m);

@@ -41,6 +41,14 @@ namespace GestionCommerciale.Models
         [StringLength(250)]
         public string? Note { get; set; }
 
+        /// <summary>Un règlement annulé n'est jamais effacé : il reste visible mais ne compte plus dans les totaux de la facture.</summary>
+        public bool Annule { get; set; }
+
+        [StringLength(250)]
+        public string? MotifAnnulation { get; set; }
+
+        public DateTime? DateAnnulation { get; set; }
+
         public DateTime DateCreation { get; set; } = DateTime.Now;
     }
 }

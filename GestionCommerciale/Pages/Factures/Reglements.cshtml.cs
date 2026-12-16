@@ -63,10 +63,17 @@ namespace GestionCommerciale.Pages.Factures
             }
         }
 
-        public async Task<IActionResult> OnPostSupprimerAsync(int id, int reglementId)
+        public async Task<IActionResult> OnPostAnnulerAsync(int id, int reglementId, string? motif)
         {
-            await _service.SupprimerAsync(reglementId);
-            TempData["Success"] = "Règlement supprimé.";
+            try
+            {
+                await _service.AnnulerAsync(reglementId, motif);
+                TempData["Success"] = "Règlement annulé : la facture a été recalculée.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Erreur"] = ex.Message;
+            }
             return RedirectToPage(new { id });
         }
 

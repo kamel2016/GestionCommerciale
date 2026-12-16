@@ -69,14 +69,24 @@ namespace GestionCommerciale.Services
             return reglement;
         }
 
-        public async Task SupprimerAsync(int reglementId)
+        public async Task AnnulerAsync(int reglementId, string? motif)
         {
             var reglement = await _db.Reglements.FindAsync(reglementId)
                 ?? throw new InvalidOperationException("Règlement introuvable.");
+            if (reglement.Annule)
+                throw new InvalidOperationException("Ce règlement est déjà annulé.");
+            motif = motif?.Trim();
+            if (string.IsNullOrEmpty(motif))
+                throw new InvalidOperationException("Indiquez le motif de l'annulation.");
+            if (motif.Length > 250)
+                throw new InvalidOperationException("Le motif est limité à 250 caractères.");
+
             var facture = await _db.Factures.FirstAsync(f => f.Id == reglement.FactureId);
 
             var (regle, retenu) = await SommesAsync(facture.Id, exclu: reglement.Id);
-            _db.Reglements.Remove(reglement);
+            reglement.Annule = true;
+            reglement.MotifAnnulation = motif;
+            reglement.DateAnnulation = DateTime.Now;
             Appliquer(facture, regle, retenu);
             await EnregistrerAsync();
         }
@@ -95,7 +105,7 @@ namespace GestionCommerciale.Services
         private async Task<(decimal Regle, decimal Retenu)> SommesAsync(int factureId, int? exclu)
         {
             var lignes = await _db.Reglements.AsNoTracking()
-                .Where(r => r.FactureId == factureId && r.Id != exclu)
+                .Where(r => r.FactureId == factureId && r.Id != exclu && !r.Annule)
                 .Select(r => new { r.Montant, r.MontantRetenueSource })
                 .ToListAsync();
             return (lignes.Sum(r => r.Montant), lignes.Sum(r => r.MontantRetenueSource));
