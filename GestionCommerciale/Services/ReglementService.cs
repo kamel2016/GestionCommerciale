@@ -63,7 +63,7 @@ namespace GestionCommerciale.Services
                 throw new InvalidOperationException("Saisissez un montant encaissé ou une retenue à la source supérieure à zéro.");
 
             var (dejaRegle, dejaRetenu) = await SommesAsync(facture.Id, exclu: null);
-            var reste = facture.TotalTtc - dejaRegle - dejaRetenu;
+            var reste = facture.TotalTtc - facture.TotalAvoirs - dejaRegle - dejaRetenu;
             if (reste <= 0)
                 throw new InvalidOperationException("Cette facture est déjà entièrement réglée.");
             if (total > reste)
@@ -157,15 +157,21 @@ namespace GestionCommerciale.Services
             return (lignes.Sum(r => r.Montant), lignes.Sum(r => r.MontantRetenueSource));
         }
 
+        /// <summary>Statut de paiement : soldée quand encaissé + retenue reçue atteint le TTC diminué des avoirs validés.</summary>
+        public static StatutPaiement StatutPour(decimal totalTtc, decimal totalAvoirs, decimal regle, decimal retenu)
+        {
+            var acquitte = regle + retenu;
+            return acquitte <= 0 ? StatutPaiement.Impayee
+                 : acquitte >= totalTtc - totalAvoirs ? StatutPaiement.Payee
+                 : StatutPaiement.PartiellementPayee;
+        }
+
         /// <summary>Pose les totaux et le statut de paiement : soldée quand encaissé + retenue reçue atteint le total TTC.</summary>
         private void Appliquer(Facture facture, decimal regle, decimal retenu)
         {
             facture.MontantRegle = regle;
             facture.RetenueRecue = retenu;
-            var acquitte = regle + retenu;
-            facture.StatutPaiement = acquitte <= 0 ? StatutPaiement.Impayee
-                                   : acquitte >= facture.TotalTtc ? StatutPaiement.Payee
-                                   : StatutPaiement.PartiellementPayee;
+            facture.StatutPaiement = StatutPour(facture.TotalTtc, facture.TotalAvoirs, regle, retenu);
             // Force l'écriture de la facture (donc le contrôle de version) même si ses totaux semblent inchangés.
             _db.Entry(facture).Property(f => f.MontantRegle).IsModified = true;
         }

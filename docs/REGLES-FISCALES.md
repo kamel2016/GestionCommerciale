@@ -45,6 +45,8 @@ Légende : **[VALIDÉ]** = confirmé par le comptable ou par vous ; **[AVIS IA]*
 ## 8. Avoirs
 - **[AVIS IA]** Une facture validée se corrige par un avoir : il référence la facture d'origine (numéro et date), reverse la TVA, indique le motif, et suit la même série que les factures. À traiter en S13.
 
+**Décisions de l'utilisateur du 2026-12-16 pour S13 (non validées par le comptable)** : avoir total ou partiel (lignes et quantités) ; remise globale et FODEC de la facture repris ; aucun timbre sur l'avoir, timbre de la facture jamais extourné (donc une facture entièrement créditée garde un reste dû égal au timbre) ; série de numéros propre « AV » (et non la série des factures, contrairement à l'avis IA ci-dessus) ; retour en stock au choix par ligne ; facture déjà réglée : avoir refusé tant que le remboursement ou le crédit client n'est pas décidé ; retenue à la source non touchée par un avoir (à voir avec le comptable : une retenue déjà prévue sur la facture d'origine). Questions pour le comptable : mentions obligatoires d'un avoir, délai pour émettre un avoir, TVA récupérée sur l'avoir selon la période, avoir sur facture avec retenue à la source.
+
 ## 9. Réponses reçues le 2026-12-16 (avis d'une IA, NON validées par le comptable) : retenue à la source, règlements, rappels
 Texte collé par l'utilisateur, rédigé comme une réponse d'IA (« votre société de négoce en gros d'électronique ») : aucune source n'est vérifiable ici, donc **tout est [AVIS IA]**, rien n'est [VALIDÉ]. Les points qui **contredisent** une réponse précédente sont signalés : ils doivent aller au comptable.
 

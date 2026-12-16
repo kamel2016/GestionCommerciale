@@ -32,6 +32,8 @@ namespace GestionCommerciale.Data
        public DbSet<Facture> Factures { get; set; }
         public DbSet<LigneFacture> LignesFacture { get; set; }
         public DbSet<FactureBonLivraison> FacturesBonsLivraison { get; set; }
+        public DbSet<Avoir> Avoirs { get; set; }
+        public DbSet<LigneAvoir> LignesAvoir { get; set; }
         public DbSet<SequenceDocument> SequencesDocument { get; set; }
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
@@ -332,6 +334,25 @@ namespace GestionCommerciale.Data
                         DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
                     }
                 );
+            });
+
+            // ============================================
+            // S13 — Avoirs : jamais de suppression en cascade (trace comptable)
+            // ============================================
+            modelBuilder.Entity<Avoir>(entity =>
+            {
+                entity.HasOne(a => a.Facture).WithMany(f => f.Avoirs).HasForeignKey(a => a.FactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(a => a.Client).WithMany().HasForeignKey(a => a.ClientId).OnDelete(DeleteBehavior.Restrict);
+                // Un numéro d'avoir est unique (les brouillons n'en ont pas).
+                entity.HasIndex(a => a.Numero).IsUnique().HasFilter("[Numero] IS NOT NULL").HasDatabaseName("IX_Avoirs_Numero");
+                entity.HasIndex(a => a.FactureId);
+            });
+            modelBuilder.Entity<LigneAvoir>(entity =>
+            {
+                entity.HasOne(l => l.Avoir).WithMany(a => a.Lignes).HasForeignKey(l => l.AvoirId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.LigneFacture).WithMany().HasForeignKey(l => l.LigneFactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.Article).WithMany().HasForeignKey(l => l.ArticleId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(l => l.LigneFactureId);
             });
 
             modelBuilder.Entity<Reglement>()

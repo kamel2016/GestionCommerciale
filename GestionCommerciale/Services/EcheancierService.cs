@@ -41,11 +41,11 @@ namespace GestionCommerciale.Services
             if (clientId != null) q = q.Where(f => f.ClientId == clientId);
 
             var factures = await q
-                .Where(f => f.TotalTtc - f.MontantRegle - f.RetenueRecue > 0)
+                .Where(f => f.TotalTtc - f.TotalAvoirs - f.MontantRegle - f.RetenueRecue > 0)
                 .Select(f => new
                 {
                     f.Id, f.Numero, f.ClientId, ClientNom = f.Client != null ? f.Client.Nom : "", f.DateEcheance,
-                    f.TotalTtc, f.MontantRegle, f.RetenueRecue
+                    f.TotalTtc, f.TotalAvoirs, f.MontantRegle, f.RetenueRecue
                 })
                 .ToListAsync();
 
@@ -54,7 +54,7 @@ namespace GestionCommerciale.Services
             {
                 var retard = f.DateEcheance == null ? 0 : Math.Max(0, (jour - f.DateEcheance.Value.Date).Days);
                 return new LigneEcheancier(f.Id, f.Numero, f.ClientId ?? 0, f.ClientNom, f.DateEcheance, f.TotalTtc, f.MontantRegle,
-                    f.RetenueRecue, f.TotalTtc - f.MontantRegle - f.RetenueRecue, retard, Tranche(retard));
+                    f.RetenueRecue, f.TotalTtc - f.TotalAvoirs - f.MontantRegle - f.RetenueRecue, retard, Tranche(retard));
             })
             .OrderByDescending(l => l.JoursRetard)
             .ThenBy(l => l.DateEcheance ?? DateTime.MaxValue)

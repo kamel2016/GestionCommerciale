@@ -25,6 +25,7 @@ builder.Services.AddScoped<IFactureService, FactureService>();
 
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();
+builder.Services.AddScoped<IAvoirService, AvoirService>();
 
 builder.Services.AddScoped<IRetenueSourceService, RetenueSourceService>();
 

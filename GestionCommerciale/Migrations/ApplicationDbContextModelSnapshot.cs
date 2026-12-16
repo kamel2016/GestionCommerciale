@@ -195,6 +195,75 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("ArticleFournisseurs");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.Avoir", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("BaseTvaInclutFodec")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ClientId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FactureId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MontantFodec")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Motif")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("RemiseGlobalePourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TauxFodec")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("TotalHt")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("TotalTtc")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("TotalTva")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("FactureId");
+
+                    b.HasIndex("Numero")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Avoirs_Numero")
+                        .HasFilter("[Numero] IS NOT NULL");
+
+                    b.ToTable("Avoirs");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.BonLivraison", b =>
                 {
                     b.Property<int>("ID")
@@ -837,6 +906,9 @@ namespace GestionCommerciale.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("TotalAvoirs")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal>("TotalHt")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -969,6 +1041,60 @@ namespace GestionCommerciale.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Fournisseurs");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.LigneAvoir", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AvoirId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Designation")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("LigneFactureId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PrixUnitaireHt")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("Quantite")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("RemisePourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("RetourStock")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SoumiseFodec")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("TauxTva")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("TotalHt")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.HasIndex("AvoirId");
+
+                    b.HasIndex("LigneFactureId");
+
+                    b.ToTable("LignesAvoir");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.LigneBonLivraison", b =>
@@ -1571,6 +1697,24 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Fournisseur");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.Avoir", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GestionCommerciale.Models.Facture", "Facture")
+                        .WithMany("Avoirs")
+                        .HasForeignKey("FactureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Facture");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.BonLivraison", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Client", "Client")
@@ -1687,6 +1831,33 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("BonLivraison");
 
                     b.Navigation("Facture");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.LigneAvoir", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GestionCommerciale.Models.Avoir", "Avoir")
+                        .WithMany("Lignes")
+                        .HasForeignKey("AvoirId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GestionCommerciale.Models.LigneFacture", "LigneFacture")
+                        .WithMany()
+                        .HasForeignKey("LigneFactureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("Avoir");
+
+                    b.Navigation("LigneFacture");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.LigneBonLivraison", b =>
@@ -1850,6 +2021,11 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("TarifsFournisseurs");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.Avoir", b =>
+                {
+                    b.Navigation("Lignes");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.BonLivraison", b =>
                 {
                     b.Navigation("Lignes");
@@ -1896,6 +2072,8 @@ namespace GestionCommerciale.Migrations
 
             modelBuilder.Entity("GestionCommerciale.Models.Facture", b =>
                 {
+                    b.Navigation("Avoirs");
+
                     b.Navigation("BonsLivraison");
 
                     b.Navigation("Lignes");

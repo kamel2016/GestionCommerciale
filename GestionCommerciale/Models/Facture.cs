@@ -50,6 +50,12 @@ namespace GestionCommerciale.Models
 
         public ICollection<Reglement> Reglements { get; set; } = new List<Reglement>();
 
+        public ICollection<Avoir> Avoirs { get; set; } = new List<Avoir>();
+
+        /// <summary>Somme des TTC des avoirs VALIDÉS de cette facture. La facture elle-même n'est jamais modifiée : l'avoir vient en déduction du reste dû.</summary>
+        [Column(TypeName = "decimal(18,3)")]
+        public decimal TotalAvoirs { get; set; }
+
         [Column(TypeName = "decimal(18,3)")]
         public decimal MontantRegle { get; set; }
 
@@ -65,7 +71,7 @@ namespace GestionCommerciale.Models
         /// compte que lorsqu'elle est saisie sur un règlement (décision du 2026-12-06 ; avant, elle était déduite deux fois).
         /// </summary>
         [NotMapped]
-        public decimal ResteAPayer => Math.Max(0, TotalTtc - MontantRegle - RetenueRecue);
+        public decimal ResteAPayer => Math.Max(0, TotalTtc - TotalAvoirs - MontantRegle - RetenueRecue);
 
         public StatutPaiement StatutPaiement { get; set; } = StatutPaiement.Impayee;
     }
