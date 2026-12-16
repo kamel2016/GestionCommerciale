@@ -1,5 +1,5 @@
 using GestionCommerciale.Data;
-using GestionCommerciale.Models;
+using GestionCommerciale.Securite;
 using GestionCommerciale.Services;
 using GestionCommerciale.Services.Interface;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddRazorPages();
+// Connexion, rôles et protection de toutes les pages : voir Securite/Securite.cs.
+builder.Services.AjouterSecurite();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Chaîne de connexion 'DefaultConnection' introuvable.");
@@ -43,12 +44,13 @@ builder.Services.AddScoped<IFacturePdfService, FacturePdfService>();
 
 var app = builder.Build();
 
+if (!app.Environment.IsEnvironment("Tests"))   // les tests créent leur base aprés le démarrage
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     if (!await db.ParametresSociete.AnyAsync())
     {
-        db.ParametresSociete.Add(new ParametresSociete
+        db.ParametresSociete.Add(new GestionCommerciale.Models.ParametresSociete
         {
             // Adapte aux propriétés réelles de ta classe
             RaisonSociale = "Raison Sociale 1",
@@ -73,9 +75,13 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 // Configuration basique pour les Razor Pages
 app.MapRazorPages();
 
 app.Run();
+
+// Permet aux tests de démarrer l'application.
+public partial class Program { }

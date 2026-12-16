@@ -1,0 +1,59 @@
+@page
+@model GestionCommerciale.Pages.Utilisateurs.IndexModel
+@using GestionCommerciale.Securite
+@{
+    ViewData["Title"] = "Utilisateurs";
+}
+
+<h2>Utilisateurs</h2>
+@if (Model.Message != null)
+{
+    <div class="alert alert-success">@Model.Message</div>
+}
+@if (Model.Erreur != null)
+{
+    <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+<form method="post" asp-page-handler="Creer" class="row g-2 mb-4">
+    <div class="col-md-4"><input name="email" type="email" required placeholder="Adresse e-mail" class="form-control" /></div>
+    <div class="col-md-3"><input name="motDePasse" type="password" required placeholder="Mot de passe (10 car. min)" class="form-control" autocomplete="new-password" /></div>
+    <div class="col-md-2">
+        <select name="role" class="form-select">
+            @foreach (var r in Roles.Tous) { <option value="@r">@r</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Créer</button></div>
+</form>
+
+<table class="table table-sm align-middle">
+    <thead class="table-light"><tr><th>Compte</th><th>Rôle</th><th>État</th><th>Nouveau mot de passe</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var u in Model.Utilisateurs)
+        {
+            <tr>
+                <td>@u.Email</td>
+                <td>
+                    <form method="post" asp-page-handler="Role" asp-route-id="@u.Id" class="d-flex gap-1">
+                        <select name="role" class="form-select form-select-sm">
+                            @foreach (var r in Roles.Tous) { <option value="@r" selected="@(r == u.Role)">@r</option> }
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary">Changer</button>
+                    </form>
+                </td>
+                <td>@(u.Desactive ? "Désactivé" : "Actif")</td>
+                <td>
+                    <form method="post" asp-page-handler="MotDePasse" asp-route-id="@u.Id" class="d-flex gap-1">
+                        <input name="motDePasse" type="password" required class="form-control form-control-sm" autocomplete="new-password" />
+                        <button class="btn btn-sm btn-outline-secondary">Définir</button>
+                    </form>
+                </td>
+                <td class="text-end">
+                    <form method="post" asp-page-handler="@(u.Desactive ? "Reactiver" : "Desactiver")" asp-route-id="@u.Id">
+                        <button class="btn btn-sm @(u.Desactive ? "btn-outline-success" : "btn-outline-danger")">@(u.Desactive ? "Réactiver" : "Désactiver")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

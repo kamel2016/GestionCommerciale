@@ -1,0 +1,26 @@
+@page
+@model GestionCommerciale.Pages.Compte.ConnexionModel
+@{
+    ViewData["Title"] = "Connexion";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <h2>Connexion</h2>
+        @if (Model.Erreur != null)
+        {
+            <div class="alert alert-danger">@Model.Erreur</div>
+        }
+        <form method="post">
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Adresse e-mail</label>
+                <input asp-for="Email" type="email" class="form-control" required autofocus autocomplete="username" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="MotDePasse" class="form-label">Mot de passe</label>
+                <input asp-for="MotDePasse" type="password" class="form-control" required autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+        </form>
+    </div>
+</div>

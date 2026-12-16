@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Avoirs
 {
+    [GestionCommerciale.Securite.ReserveAdmin("Valider", "Annuler")]
     public class DetailsModel : PageModel
     {
         private readonly ApplicationDbContext _db;

@@ -62,30 +62,44 @@
                                 <i class="fa-solid fa-database me-1"></i>Référentiels
                             </a>
                             <ul class="dropdown-menu app-dropdown">
+                                @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
+                                {
                                 <li>
                                     <a class="dropdown-item" asp-area="" asp-page="/Articles/Index">
                                         <i class="fa-solid fa-box me-2"></i>Articles
                                     </a>
                                 </li>
+                                }
+                                @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
+                                {
                                 <li>
                                     <a class="dropdown-item" asp-area="" asp-page="/Categories/Index">
                                         <i class="fa-solid fa-tags me-2"></i>Catégories
                                     </a>
                                 </li>
+                                }
                                 <li><hr class="dropdown-divider"></li>
+                                @if (User.IsInRole("Admin") || User.IsInRole("Vente"))
+                                {
                                 <li>
                                     <a class="dropdown-item" asp-area="" asp-page="/Clients/Index">
                                         <i class="fa-solid fa-users me-2"></i>Clients
                                     </a>
                                 </li>
+                                }
+                                @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
+                                {
                                 <li>
                                     <a class="dropdown-item" asp-area="" asp-page="/Fournisseurs/Index">
                                         <i class="fa-solid fa-industry me-2"></i>Fournisseurs
                                     </a>
                                 </li>
+                                }
                             </ul>
                         </li>
 
+                        @if (User.IsInRole("Admin") || User.IsInRole("Vente"))
+                        {
                         <!-- Ventes -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle @ActiveGroup("/commande_client", "/bonslivraison", "/factures")"
@@ -116,6 +130,9 @@
                             </ul>
                         </li>
 
+                        }
+                        @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
+                        {
                         <!-- Achats -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle @ActiveGroup("/commande_fournisseur", "/goodsreceipt")"
@@ -151,6 +168,9 @@
                             </ul>
                         </li>
 
+                        }
+                        @if (User.IsInRole("Admin"))
+                        {
                         <!-- Paramètres -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle @ActiveGroup("/parametres")"
@@ -163,9 +183,22 @@
                                         <i class="fa-solid fa-building me-2"></i>Paramètres Société
                                     </a>
                                 </li>
+                                <li>
+                                    <a class="dropdown-item" asp-area="" asp-page="/Utilisateurs/Index">
+                                        <i class="fa-solid fa-user-shield me-2"></i>Utilisateurs
+                                    </a>
+                                </li>
                             </ul>
                         </li>
+                        }
                     </ul>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form method="post" asp-page="/Compte/Deconnexion" class="d-flex align-items-center gap-2 m-0">
+                            <span class="small text-muted">@User.Identity.Name</span>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Déconnexion</button>
+                        </form>
+                    }
                 </div>
             </div>
         </nav>

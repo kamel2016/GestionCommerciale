@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Factures
 {
+    [GestionCommerciale.Securite.ReserveAdmin("Annuler", "Impaye")]
     public class ReglementsModel : PageModel
     {
         private readonly ApplicationDbContext _db;
