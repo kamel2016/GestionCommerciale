@@ -107,6 +107,17 @@ namespace GestionCommerciale.Services
                 return (false, $"L'avoir ({avoir.TotalTtc:N3} DT) dépasse le reste à payer de la facture ({Math.Max(0, reste):N3} DT). " +
                                "Le remboursement ou le crédit client d'une facture déjà réglée n'est pas encore géré : rien n'a été enregistré.");
 
+            // Les quantités sont REVÉRIFIÉES ici : deux brouillons créés au même instant ont pu passer chacun le contrôle. Deux validations de la
+            // même facture ne peuvent pas se croiser (la facture, lue avant, est réécrite avec contrôle de version).
+            var ids = avoir.Lignes.Select(l => l.LigneFactureId).ToList();
+            var facturees = await _db.LignesFacture.AsNoTracking().Where(l => ids.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Quantite);
+            var dejaValides = (await _db.LignesAvoir.AsNoTracking()
+                    .Where(l => ids.Contains(l.LigneFactureId) && l.AvoirId != avoir.Id && l.Avoir.Statut == StatutAvoir.Valide)
+                    .Select(l => new { l.LigneFactureId, l.Quantite }).ToListAsync())
+                .GroupBy(l => l.LigneFactureId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantite));
+            if (avoir.Lignes.GroupBy(l => l.LigneFactureId).Any(g => g.Sum(l => l.Quantite) + dejaValides.GetValueOrDefault(g.Key) > facturees[g.Key]))
+                return (false, "La quantité créditée dépasserait la quantité facturée (un autre avoir a été validé). Rien n'a été enregistré : refaites ce brouillon.");
+
             var retours = avoir.Lignes.Where(l => l.RetourStock).GroupBy(l => l.ArticleId).OrderBy(g => g.Key)
                 .Select(g => (ArticleId: g.Key, Quantite: (int)g.Sum(l => l.Quantite))).ToList();
             if (avoir.Lignes.Any(l => l.RetourStock && l.Quantite != decimal.Truncate(l.Quantite)))
@@ -144,7 +155,14 @@ namespace GestionCommerciale.Services
             if (avoir.Statut != StatutAvoir.Brouillon)
                 throw new InvalidOperationException("Seul un avoir en brouillon peut être annulé : un avoir validé est définitif.");
             avoir.Statut = StatutAvoir.Annule;
-            await _db.SaveChangesAsync();
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException("Cet avoir vient d'être modifié par une autre opération : rechargez la page.");
+            }
         }
     }
 }

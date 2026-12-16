@@ -310,6 +310,31 @@ public class AvoirServiceTests : ArticleTestBase
         Assert.Contains("validée", erreur);
     }
 
+    [Fact]
+    public async Task La_validation_reverifie_les_quantites_meme_si_deux_brouillons_ont_ete_crees_en_meme_temps()
+    {
+        await ParametresAsync();
+        var article = await ArticleAsync(10m, 19m, stock: 50);
+        var facture = await FactureValideeAsync((article, 10));
+        var lignes = await LignesFactureAsync(facture);
+        var premier = await Avoirs().CreerAsync(facture, "A", new[] { (lignes[0].Id, 6, true) });
+        var second = await Avoirs().CreerAsync(facture, "B", new[] { (lignes[0].Id, 4, true) });
+        using (var s = AutreSession())                       // simule la course : le second brouillon porte en réalité sur 6 (6 + 6 > 10)
+        {
+            var l = await s.LignesAvoir.SingleAsync(x => x.AvoirId == second.Id);
+            l.Quantite = 6; await s.SaveChangesAsync();
+        }
+        Db.ChangeTracker.Clear();
+        await Avoirs().ValiderAsync(premier.Id);
+        Db.ChangeTracker.Clear();
+
+        var (ok, erreur) = await Avoirs().ValiderAsync(second.Id);
+
+        Assert.False(ok);
+        Assert.Contains("quantité", erreur);
+        Assert.Equal(46, await StockAsync(article));         // 50 - 10 + 6 : le second n'a rien remis
+    }
+
     // ------------------------------------------------------------------ brouillon abandonné
 
     [Fact]

@@ -429,6 +429,8 @@ namespace GestionCommerciale.Services
             f.TotalTva = totaux.TotalTVA;
             f.TimbreFiscal = totaux.Timbre;
             f.TotalTtc = totaux.TotalTTC;
+            f.TauxFodec = p.TauxFodec;                        // figés avec les montants (récapitulatif TVA du PDF)
+            f.BaseTvaInclutFodec = p.BaseTvaInclutFodec;
 
             // ---- Retenue à la source (inchangée : hors périmètre de S10, voir S11) ----
             var ttcHorsTimbre = f.TotalTtc - f.TimbreFiscal;

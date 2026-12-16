@@ -56,6 +56,11 @@ namespace GestionCommerciale.Models
         [Column(TypeName = "decimal(18,3)")]
         public decimal TotalAvoirs { get; set; }
 
+        /// <summary>Taux de FODEC et base de TVA utilisés au calcul des totaux (null pour les factures calculées avant S12) : servent au récapitulatif TVA.</summary>
+        [Column(TypeName = "decimal(5,2)")]
+        public decimal? TauxFodec { get; set; }
+        public bool? BaseTvaInclutFodec { get; set; }
+
         [Column(TypeName = "decimal(18,3)")]
         public decimal MontantRegle { get; set; }
 

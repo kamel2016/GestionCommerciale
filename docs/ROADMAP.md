@@ -353,6 +353,7 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **À faire** : lire les paramètres de la société (nom, matricule, adresse, logo) ; mentions légales validées par le comptable ; récapitulatif de TVA par taux ; FODEC ; montant en lettres ; « net à payer » correct ; archivage du PDF figé à la validation ; formats de nombres indépendants du serveur. [déduit de l'audit du 2026-11-15, non revérifié dans le code]
 - **Effort** : M.
 - **Test à la main** : comparer un PDF avec un exemple validé par le comptable.
+- **Fait (2026-12-16, branche `s12-pdf`)** : PDF de facture et d'avoir : en-tête lu dans les paramètres société (nom, MF, RC, adresse, téléphone, email, logo), TVA par taux, FODEC, timbre, montant en lettres, brouillon ou annulé marqué, nombres en français. Décisions : « Net à payer » = TTC, retenue prévue en information ; archivage du PDF figé : PLUS TARD. `Facture.TauxFodec` / `BaseTvaInclutFodec` figés au calcul (migration `S12FactureParametresCalcul`, **non appliquée à la base de dev**). Mentions légales : [AVIS IA] seulement, à valider par le comptable. Corrections au passage : deux annulations simultanées d'un règlement ne réussissent plus toutes les deux (lecture de la facture avant le règlement) ; la validation d'un avoir revérifie les quantités.
 
 ### S13 – Avoirs
 - **Objectif** : corriger une facture validée sans la modifier.

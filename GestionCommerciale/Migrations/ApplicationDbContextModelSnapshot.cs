@@ -846,6 +846,9 @@ namespace GestionCommerciale.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool?>("BaseTvaInclutFodec")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("BonLivraisonId")
                         .HasColumnType("int");
 
@@ -898,6 +901,9 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<int>("StatutPaiement")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("TauxFodec")
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("TauxRetenueSource")
                         .HasColumnType("decimal(5,2)");

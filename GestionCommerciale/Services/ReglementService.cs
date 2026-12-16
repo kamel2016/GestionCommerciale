@@ -96,8 +96,7 @@ namespace GestionCommerciale.Services
 
         public async Task AnnulerAsync(int reglementId, string? motif)
         {
-            var reglement = await _db.Reglements.FindAsync(reglementId)
-                ?? throw new InvalidOperationException("Règlement introuvable.");
+            var reglement = await ChargerPourAnnulationAsync(reglementId);
             if (reglement.Annule)
                 throw new InvalidOperationException("Ce règlement est déjà annulé.");
             motif = motif?.Trim();
@@ -111,8 +110,7 @@ namespace GestionCommerciale.Services
 
         public async Task DeclarerImpayeAsync(int reglementId, string? motif)
         {
-            var reglement = await _db.Reglements.FindAsync(reglementId)
-                ?? throw new InvalidOperationException("Règlement introuvable.");
+            var reglement = await ChargerPourAnnulationAsync(reglementId);
             if (reglement.Annule)
                 throw new InvalidOperationException("Ce règlement est déjà annulé.");
             if (reglement.Mode != ModeReglement.Cheque && reglement.Mode != ModeReglement.Traite)
@@ -122,6 +120,18 @@ namespace GestionCommerciale.Services
                 throw new InvalidOperationException("Le motif est limité à 250 caractères.");
 
             await AppliquerAnnulationAsync(reglement, motif, impaye: true);
+        }
+
+        /// <summary>
+        /// La facture est lue AVANT le règlement : toute annulation concurrente est alors soit visible dans le règlement relu, soit détectée
+        /// par le contrôle de version de la facture. Lu dans l'autre ordre, deux annulations simultanées pouvaient réussir toutes les deux.
+        /// </summary>
+        private async Task<Reglement> ChargerPourAnnulationAsync(int reglementId)
+        {
+            var factureId = await _db.Reglements.AsNoTracking().Where(r => r.Id == reglementId).Select(r => (int?)r.FactureId).FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException("Règlement introuvable.");
+            await _db.Factures.FirstAsync(f => f.Id == factureId);
+            return await _db.Reglements.FirstAsync(r => r.Id == reglementId);
         }
 
         private async Task AppliquerAnnulationAsync(Reglement reglement, string motif, bool impaye)
