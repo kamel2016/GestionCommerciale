@@ -19,14 +19,28 @@
     <div class="mb-3">
         <label asp-for="ClientId" class="form-label">Client passager</label>
         <select asp-for="ClientId" asp-items="Model.Clients" class="form-select">
-            <option value="">-- Choisir un client --</option>
+            <option value="">-- Choisir un client existant --</option>
         </select>
     </div>
 
-    @if (!Model.Clients.Any())
-    {
-        <div class="alert alert-info">Aucun client passager actif. Créez-en un (mode de facturation « client passager »).</div>
-    }
+    <details class="mb-3" @(string.IsNullOrWhiteSpace(Model.NouveauNom) && Model.Clients.Any() ? "" : "open")>
+        <summary class="mb-2">Ou nouveau client passager (créé avec la facture)</summary>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label" for="NouveauNom">Nom</label>
+                <input id="NouveauNom" name="NouveauNom" value="@Model.NouveauNom" maxlength="100" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="NouveauMatricule">Matricule fiscal (facultatif)</label>
+                <input id="NouveauMatricule" name="NouveauMatricule" value="@Model.NouveauMatricule" maxlength="20" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="NouvelleAdresse">Adresse (facultatif)</label>
+                <input id="NouvelleAdresse" name="NouvelleAdresse" value="@Model.NouvelleAdresse" maxlength="500" class="form-control" />
+            </div>
+        </div>
+        <div class="form-text">Si un client existant est choisi ci-dessus, ces champs sont ignorés. Le code client est généré automatiquement.</div>
+    </details>
 
     <table class="table" id="lignes">
         <thead>

@@ -1,5 +1,6 @@
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
+using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -13,11 +14,13 @@ namespace GestionCommerciale.Pages.Factures
     {
         private readonly ApplicationDbContext _db;
         private readonly IFactureService _factureService;
+        private readonly IClientService _clientService;
 
-        public CreateDirecteModel(ApplicationDbContext db, IFactureService factureService)
+        public CreateDirecteModel(ApplicationDbContext db, IFactureService factureService, IClientService clientService)
         {
             _db = db;
             _factureService = factureService;
+            _clientService = clientService;
         }
 
         public class LigneSaisie
@@ -27,6 +30,11 @@ namespace GestionCommerciale.Pages.Factures
         }
 
         [BindProperty] public int? ClientId { get; set; }
+
+        // Nouveau client passager saisi sur la page (utilisé seulement si aucun client existant n'est choisi).
+        [BindProperty] public string? NouveauNom { get; set; }
+        [BindProperty] public string? NouveauMatricule { get; set; }
+        [BindProperty] public string? NouvelleAdresse { get; set; }
         [BindProperty] public List<LigneSaisie> Lignes { get; set; } = new() { new LigneSaisie { Quantite = 1 } };
 
         public List<SelectListItem> Clients { get; set; } = new();
@@ -40,10 +48,29 @@ namespace GestionCommerciale.Pages.Factures
             // Les lignes vides (aucun article choisi) sont ignorées ; une ligne avec article mais sans quantité est refusée par le service.
             var saisies = (Lignes ?? new()).Where(l => l.ArticleId != null).Select(l => (l.ArticleId!.Value, l.Quantite ?? 0)).ToList();
 
-            if (ClientId == null)
-                Erreur = "Veuillez choisir un client passager.";
+            if (ClientId == null && string.IsNullOrWhiteSpace(NouveauNom))
+                Erreur = "Choisissez un client passager ou saisissez le nom d'un nouveau client.";
             else
             {
+                if (ClientId == null)
+                {
+                    // Client passager créé ici : le code CLI-xxxxx est généré par le service, jamais saisi.
+                    var nouveau = new Client
+                    {
+                        Nom = NouveauNom!, ModeFacturation = ModeFacturation.Passager,
+                        MatriculeFiscale = NouveauMatricule, Adresse = NouvelleAdresse
+                    };
+                    var creation = await _clientService.CreerAsync(nouveau);
+                    if (!creation.Succes)
+                    {
+                        Erreur = string.Join(" ", creation.Erreurs.Select(e => e.Message));
+                        await ChargerListesAsync();
+                        if (Lignes == null || Lignes.Count == 0) Lignes = new() { new LigneSaisie { Quantite = 1 } };
+                        return Page();
+                    }
+                    ClientId = nouveau.Id;   // si la facture est refusée, un nouvel envoi réutilise ce client (pas de doublon)
+                }
+
                 try
                 {
                     var facture = await _factureService.CreerDirecteAsync(ClientId.Value, saisies);

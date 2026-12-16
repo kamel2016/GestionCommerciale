@@ -11,7 +11,102 @@ namespace GestionCommerciale.Tests;
 /// <summary>S10d : la page « Facture directe » enregistre vraiment, n'offre que les clients passagers actifs et affiche les refus.</summary>
 public class FactureDirectePageTests : ArticleTestBase
 {
-    private CreateDirecteModel Page() => new(Db, new FactureService(Db, new NumerotationSqlite(Db)));
+    private CreateDirecteModel Page() => new(Db, new FactureService(Db, new NumerotationSqlite(Db)), new ClientService(Db));
+
+    // ------------------------------------------------------------------ nouveau client passager saisi sur la page
+
+    [Fact]
+    public async Task Un_nouveau_client_passager_est_cree_avec_son_code_puis_facture_en_une_fois()
+    {
+        var (_, _, _, article) = await PreparerAsync();
+        var page = Page();
+        page.NouveauNom = "  Ali Ben Salah ";
+        page.NouveauMatricule = "1234567/A/M/000";
+        page.NouvelleAdresse = "12 rue de Tunis";
+        page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
+
+        var resultat = await page.OnPostAsync();
+
+        Assert.IsType<RedirectToPageResult>(resultat);
+        using var lecture = AutreSession();
+        var client = await lecture.Clients.AsNoTracking().SingleAsync(c => c.Nom == "Ali Ben Salah");
+        Assert.Equal((ModeFacturation.Passager, true, "1234567/A/M/000", "12 rue de Tunis"), (client.ModeFacturation, client.EstActif, client.MatriculeFiscale, client.Adresse));
+        Assert.Matches(@"^CLI-\d{5}$", client.Code);
+        Assert.Equal(client.Id, (await lecture.Factures.AsNoTracking().SingleAsync()).ClientId);
+    }
+
+    [Fact]
+    public async Task Le_nom_seul_suffit_pour_un_client_passager()
+    {
+        var (_, _, _, article) = await PreparerAsync();
+        var page = Page();
+        page.NouveauNom = "Client de passage";
+        page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
+
+        Assert.IsType<RedirectToPageResult>(await page.OnPostAsync());
+    }
+
+    [Fact]
+    public async Task Un_client_existant_choisi_prime_et_aucun_client_n_est_cree()
+    {
+        var (passager, _, _, article) = await PreparerAsync();
+        var page = Page();
+        page.ClientId = passager;
+        page.NouveauNom = "Ignoré";
+        page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
+
+        await page.OnPostAsync();
+
+        using var lecture = AutreSession();
+        Assert.Equal(3, await lecture.Clients.CountAsync());
+        Assert.Equal(passager, (await lecture.Factures.AsNoTracking().SingleAsync()).ClientId);
+    }
+
+    [Fact]
+    public async Task Sans_client_ni_nom_la_page_refuse()
+    {
+        var (_, _, _, article) = await PreparerAsync();
+        var page = Page();
+        page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
+
+        Assert.IsType<PageResult>(await page.OnPostAsync());
+        Assert.Contains("client", page.Erreur, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Un_matricule_deja_connu_est_refuse_et_rien_n_est_cree()
+    {
+        var (_, _, _, article) = await PreparerAsync();
+        Db.Clients.Add(new Client { Code = "CLI-X1", Nom = "Déjà là", MatriculeFiscale = "9999999/A/M/000" });
+        await Db.SaveChangesAsync();
+        Db.ChangeTracker.Clear();
+        var page = Page();
+        page.NouveauNom = "Doublon";
+        page.NouveauMatricule = "9999999/A/M/000";
+        page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
+
+        Assert.IsType<PageResult>(await page.OnPostAsync());
+
+        Assert.Contains("matricule", page.Erreur, StringComparison.OrdinalIgnoreCase);
+        using var lecture = AutreSession();
+        Assert.Equal(0, await lecture.Factures.CountAsync());
+        Assert.False(await lecture.Clients.AnyAsync(c => c.Nom == "Doublon"));
+    }
+
+    [Fact]
+    public async Task Si_la_facture_echoue_apres_la_creation_du_client_le_client_est_reutilise_sans_doublon()
+    {
+        await PreparerAsync();
+        var page = Page();
+        page.NouveauNom = "Sans lignes";
+        page.Lignes = new();                                       // aucune ligne : la facture est refusée
+
+        Assert.IsType<PageResult>(await page.OnPostAsync());
+
+        Assert.NotNull(page.ClientId);                              // le formulaire réaffiché pointe sur le client créé
+        using var lecture = AutreSession();
+        Assert.Equal(1, await lecture.Clients.CountAsync(c => c.Nom == "Sans lignes"));
+    }
 
     private async Task<(int Passager, int EnCompte, int Inactif, int Article)> PreparerAsync()
     {
