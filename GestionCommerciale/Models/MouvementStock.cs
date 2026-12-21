@@ -85,6 +85,6 @@ namespace GestionCommerciale.Models
 
         [Timestamp]
         [Display(Name = "Version concurrente")]
-        public byte[]? RowVersion { get; set; }
+        public uint RowVersion { get; set; }
     }
 }

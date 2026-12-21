@@ -9,6 +9,6 @@ namespace GestionCommerciale.Models
         public int Exercice { get; set; }
         public int DernierNumero { get; set; }
         [Timestamp] 
-        public byte[]? RowVersion { get; set; }
+        public uint RowVersion { get; set; }
     }
 }

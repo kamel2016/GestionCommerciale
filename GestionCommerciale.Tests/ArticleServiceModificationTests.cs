@@ -50,7 +50,7 @@ public class ArticleServiceModificationTests : ArticleTestBase
 
         var saisie = Saisie("PROT", "Libellé modifié");
         saisie.Quantite = 999; saisie.CMUP = 99m; saisie.GereNumeroSerie = false; saisie.PrixAchatDevise = 77m;
-        saisie.DateCreation = new DateTime(2000, 1, 1); saisie.FournisseurId = 555; saisie.RowVersion = new byte[] { 9, 9, 9, 9, 9, 9, 9, 9 };
+        saisie.DateCreation = new DateTime(2000, 1, 1); saisie.FournisseurId = 555; saisie.RowVersion = 99999999u;
 
         var resultat = await Service.ModifierAsync(existant.ID, saisie);
 

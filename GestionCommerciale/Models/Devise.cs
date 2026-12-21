@@ -16,7 +16,6 @@ namespace GestionCommerciale.Models
         [Required(ErrorMessage = "Le code devise est obligatoire")]
         [StringLength(3, MinimumLength = 3, ErrorMessage = "Le code devise doit comporter 3 caractères (ISO 4217)")]
         [Display(Name = "Code devise")]
-        [Column(TypeName = "nvarchar(3)")]
         public string Code { get; set; } = string.Empty;
 
         /// <summary>Libellé complet de la devise (ex. "Dinar tunisien").</summary>

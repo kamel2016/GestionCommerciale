@@ -37,7 +37,7 @@ namespace GestionCommerciale.Models
 
         /// <summary>Bons de livraison facturés (un seul pour une facture classique, plusieurs pour une facture mensuelle, aucun pour une facture directe).</summary>
         public ICollection<FactureBonLivraison> BonsLivraison { get; set; } = new List<FactureBonLivraison>();
-        [Timestamp] public byte[]? RowVersion { get; set; }
+        [Timestamp] public uint RowVersion { get; set; }
 
         [Column(TypeName = "decimal(5,2)")]
         [Display(Name = "Taux RS (%)")]

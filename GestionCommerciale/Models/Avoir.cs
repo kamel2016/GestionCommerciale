@@ -44,7 +44,7 @@ namespace GestionCommerciale.Models
 
         public List<LigneAvoir> Lignes { get; set; } = new();
 
-        [Timestamp] public byte[]? RowVersion { get; set; }
+        [Timestamp] public uint RowVersion { get; set; }
     }
 
     public class LigneAvoir

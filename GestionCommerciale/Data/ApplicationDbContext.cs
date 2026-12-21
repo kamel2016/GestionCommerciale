@@ -145,14 +145,14 @@ namespace GestionCommerciale.Data
                 entity.Property(f => f.MontantFodec).HasPrecision(18, 3);
                 entity.Property(f => f.NetAPayer).HasPrecision(18, 3);
                 entity.Property(f => f.MontantRetenueSource).HasPrecision(18, 3);
-                entity.HasIndex(f => f.BonLivraisonId).IsUnique().HasFilter("[BonLivraisonId] IS NOT NULL AND [Statut] <> 2");
+                entity.HasIndex(f => f.BonLivraisonId).IsUnique().HasFilter("\"BonLivraisonId\" IS NOT NULL AND \"Statut\" <> 2");
             });
             // S10d : un BL a au plus UN lien actif (donc une seule facture non annulée), quelle que soit la façon de le facturer.
             modelBuilder.Entity<FactureBonLivraison>(entity =>
             {
                 entity.HasOne(l => l.Facture).WithMany(f => f.BonsLivraison).HasForeignKey(l => l.FactureId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne(l => l.BonLivraison).WithMany().HasForeignKey(l => l.BonLivraisonId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasIndex(l => l.BonLivraisonId).IsUnique().HasFilter("[Actif] = 1");
+                entity.HasIndex(l => l.BonLivraisonId).IsUnique().HasFilter("\"Actif\" = true");
                 entity.HasIndex(l => l.FactureId);
             });
             modelBuilder.Entity<LigneFacture>(entity =>
@@ -300,7 +300,7 @@ namespace GestionCommerciale.Data
                 // (Filtré par EstDevisePrincipale = true.)
                 entity.HasIndex(d => d.EstDevisePrincipale)
                       .IsUnique()
-                      .HasFilter("[EstDevisePrincipale] = 1");
+                      .HasFilter("\"EstDevisePrincipale\" = true");
 
                 // Seed des 3 devises métier. TND est la devise principale.
                 entity.HasData(
@@ -312,7 +312,7 @@ namespace GestionCommerciale.Data
                         Symbole = "د.ت",
                         EstDevisePrincipale = true,
                         Actif = true,
-                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)
                     },
                     new Devise
                     {
@@ -322,7 +322,7 @@ namespace GestionCommerciale.Data
                         Symbole = "€",
                         EstDevisePrincipale = false,
                         Actif = true,
-                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)
                     },
                     new Devise
                     {
@@ -332,7 +332,7 @@ namespace GestionCommerciale.Data
                         Symbole = "$",
                         EstDevisePrincipale = false,
                         Actif = true,
-                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)
                     }
                 );
             });
@@ -345,7 +345,7 @@ namespace GestionCommerciale.Data
                 entity.HasOne(a => a.Facture).WithMany(f => f.Avoirs).HasForeignKey(a => a.FactureId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne(a => a.Client).WithMany().HasForeignKey(a => a.ClientId).OnDelete(DeleteBehavior.Restrict);
                 // Un numéro d'avoir est unique (les brouillons n'en ont pas).
-                entity.HasIndex(a => a.Numero).IsUnique().HasFilter("[Numero] IS NOT NULL").HasDatabaseName("IX_Avoirs_Numero");
+                entity.HasIndex(a => a.Numero).IsUnique().HasFilter("\"Numero\" IS NOT NULL").HasDatabaseName("IX_Avoirs_Numero");
                 entity.HasIndex(a => a.FactureId);
             });
             modelBuilder.Entity<LigneAvoir>(entity =>
@@ -389,6 +389,50 @@ namespace GestionCommerciale.Data
                 entity.Property(m => m.CoutUnitaire).HasPrecision(18, 3);
                 entity.HasIndex(m => new { m.ArticleId, m.Date });
             });
+
+            // ============================================
+            // PostgreSQL (docs/ETUDE-POSTGRESQL.md, § 2.3 et 2.5). Rien ici ne s'applique aux tests SQLite.
+            // ============================================
+            if (Database.IsNpgsql())
+            {
+                // Texte insensible aux majuscules (comme SQL Server) : voir ConfigureConventions.
+                modelBuilder.HasPostgresExtension("citext");
+
+                // Une heure de réception, pas une durée (Npgsql choisirait « interval »).
+                modelBuilder.Entity<BonReception>().Property(b => b.HeureReception).HasColumnType("time");
+
+                // Les données initiales imposent leurs identifiants (TauxTva 1 à 4, Devise 1 à 3) sans faire avancer le compteur
+                // de PostgreSQL : les identifiants générés partent donc de 100, pour qu'un ajout ultérieur n'entre jamais en collision.
+                modelBuilder.Entity<TauxTva>().Property(t => t.ID).HasIdentityOptions(startValue: 100);
+                modelBuilder.Entity<Devise>().Property(d => d.Id).HasIdentityOptions(startValue: 100);
+            }
+            else
+            {
+                // Tests SQLite : SQLite ne génère pas de jeton de version. Valeur 0 à l'insertion, jamais modifiée : exactement le
+                // comportement de l'ancien byte[] (toujours NULL sous SQLite). La concurrence est prouvée sur PostgreSQL (xmin).
+                modelBuilder.Entity<Article>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<Facture>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<Avoir>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<SequenceDocument>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<MouvementStock>().Property(e => e.RowVersion).HasDefaultValue(0u);
+            }
+        }
+
+        /// <summary>
+        /// PostgreSQL (docs/ETUDE-POSTGRESQL.md, § 2.5 et 2.6) :
+        /// - tout le texte en « citext » : comparaisons, recherches (LIKE) et index uniques ignorent les majuscules, comme SQL Server ;
+        ///   la longueur maximale reste contrôlée par l'application ([StringLength]) ;
+        /// - les dates en « timestamp without time zone » : les DateTime.Now du code s'enregistrent tels quels, comme avec datetime2.
+        /// Rien ici ne s'applique aux tests SQLite.
+        /// </summary>
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            base.ConfigureConventions(configurationBuilder);
+            if (!Database.IsNpgsql()) return;
+
+            configurationBuilder.Properties<string>().HaveColumnType("citext");
+            configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
+            configurationBuilder.Properties<DateTime?>().HaveColumnType("timestamp without time zone");
         }
     }
 }

@@ -332,7 +332,7 @@ public class ArticleServiceCreationTests : ArticleTestBase
         saisie.ID = 777;
         saisie.Quantite = 50;
         saisie.CMUP = 9.5m;
-        saisie.RowVersion = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+        saisie.RowVersion = 12345678u;
         saisie.DateCreation = new DateTime(2000, 1, 1);
         saisie.DateModification = new DateTime(2001, 1, 1);
         saisie.GereNumeroSerie = true;
