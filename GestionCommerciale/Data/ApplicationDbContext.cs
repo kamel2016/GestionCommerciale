@@ -413,6 +413,10 @@ namespace GestionCommerciale.Data
             {
                 // Texte insensible aux majuscules (comme SQL Server) : voir ConfigureConventions.
                 modelBuilder.HasPostgresExtension("citext");
+                // Tri français (docs/ETUDE-POSTGRESQL.md, § 2.8, test T10) : collation ICU créée par la migration elle-même, appliquée
+                // à toutes les colonnes de texte (convention plus bas). Le tri ne dépend donc pas de la locale choisie à la création de la
+                // base (souvent « C » chez les hébergeurs et dans Docker, où « École » se rangerait après « Zoé »).
+                modelBuilder.HasCollation(NomCollationFrancaise, locale: "fr-TN", provider: "icu", deterministic: true);
 
                 // Une heure de réception, pas une durée (Npgsql choisirait « interval »).
                 modelBuilder.Entity<BonReception>().Property(b => b.HeureReception).HasColumnType("time");
@@ -441,12 +445,16 @@ namespace GestionCommerciale.Data
         /// - les dates en « timestamp without time zone » : les DateTime.Now du code s'enregistrent tels quels, comme avec datetime2.
         /// Rien ici ne s'applique aux tests SQLite.
         /// </summary>
+        /// <summary>Collation française (ICU, fr-TN) de toutes les colonnes de texte sous PostgreSQL.</summary>
+        public const string NomCollationFrancaise = "francais";
+
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
             base.ConfigureConventions(configurationBuilder);
             if (!Database.IsNpgsql()) return;
 
             configurationBuilder.Properties<string>().HaveColumnType("citext");
+            configurationBuilder.Properties<string>().UseCollation(NomCollationFrancaise);
             configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
             configurationBuilder.Properties<DateTime?>().HaveColumnType("timestamp without time zone");
         }

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace GestionCommerciale.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261221110952_PostgreSqlInitiale")]
+    [Migration("20261221112608_PostgreSqlInitiale")]
     partial class PostgreSqlInitiale
     {
         /// <inheritdoc />
@@ -20,6 +20,7 @@ namespace GestionCommerciale.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasAnnotation("Npgsql:CollationDefinition:francais", "fr-TN,fr-TN,icu,True")
                 .HasAnnotation("ProductVersion", "9.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
@@ -43,11 +44,13 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("CodeBarre")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Couleur")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCreation")
                         .ValueGeneratedOnAdd()
@@ -58,7 +61,8 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int?>("DeviseAchatId")
                         .HasColumnType("integer");
@@ -78,15 +82,18 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Libelle")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Marque")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Modele")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal?>("Poids")
                         .HasPrecision(10, 3)
@@ -114,7 +121,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Reference")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -130,7 +138,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Taille")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("TauxTVA")
                         .HasPrecision(5, 2)
@@ -139,7 +148,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Unite")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("ID");
 
@@ -226,11 +236,13 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Motif")
                         .IsRequired()
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Numero")
                         .HasMaxLength(30)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("RemiseGlobalePourcent")
                         .HasColumnType("decimal(5,2)");
@@ -285,14 +297,16 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Commentaire")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Numero")
                         .IsRequired()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Statut")
                         .HasColumnType("integer");
@@ -322,12 +336,14 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Commentaire")
                         .HasMaxLength(1000)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp without time zone");
@@ -360,11 +376,13 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("NumeroInterne")
                         .IsRequired()
                         .HasMaxLength(30)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ReferenceFournisseur")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Statut")
                         .HasColumnType("integer");
@@ -396,29 +414,34 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Color")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");
 
                     b.Property<string>("Icon")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -426,7 +449,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int?>("ParentCategoryId")
                         .HasColumnType("integer");
@@ -436,7 +460,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("UpdatedBy")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -458,16 +483,19 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Adresse")
                         .HasMaxLength(500)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("CodePostal")
                         .HasMaxLength(10)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp without time zone");
@@ -480,22 +508,26 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Email")
                         .HasMaxLength(255)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("EstActif")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Gouvernorat")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("MatriculeFiscale")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Mobile")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("ModeFacturation")
                         .HasColumnType("integer");
@@ -503,7 +535,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("PlafondCredit")
                         .HasPrecision(18, 3)
@@ -511,7 +544,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Prenom")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("RemiseDefaut")
                         .HasPrecision(5, 2)
@@ -525,14 +559,16 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Telephone")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("TypeClient")
                         .HasColumnType("integer");
 
                     b.Property<string>("Ville")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -555,7 +591,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Commentaire")
                         .HasMaxLength(1000)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCommande")
                         .HasColumnType("timestamp without time zone");
@@ -590,7 +627,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("NumeroCommande")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Statut")
                         .HasColumnType("integer");
@@ -619,7 +657,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Commentaire")
                         .IsRequired()
                         .HasMaxLength(1000)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCommande")
                         .HasColumnType("timestamp without time zone");
@@ -651,7 +690,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("NumeroCommande")
                         .IsRequired()
                         .HasMaxLength(30)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Statut")
                         .HasColumnType("integer");
@@ -676,7 +716,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("AdresseProspect")
                         .HasMaxLength(300)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int?>("ClientId")
                         .HasColumnType("integer");
@@ -686,12 +727,14 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Conditions")
                         .HasMaxLength(1000)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp without time zone");
@@ -710,11 +753,13 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("EmailProspect")
                         .HasMaxLength(150)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("MatriculeFiscalProspect")
                         .HasMaxLength(30)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("MontantBrutHT")
                         .HasColumnType("decimal(18,3)");
@@ -733,23 +778,27 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("NomProspect")
                         .HasMaxLength(150)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Numero")
                         .IsRequired()
                         .HasMaxLength(30)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Statut")
                         .HasColumnType("integer");
 
                     b.Property<string>("TelephoneProspect")
                         .HasMaxLength(30)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Version")
                         .HasColumnType("integer");
@@ -783,7 +832,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(3)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp without time zone");
@@ -797,11 +847,13 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Libelle")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Symbole")
                         .HasMaxLength(5)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -886,7 +938,8 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("numeric(18,3)");
 
                     b.Property<string>("Numero")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("RegleCalcul")
                         .HasColumnType("integer");
@@ -990,11 +1043,13 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Adresse")
                         .HasMaxLength(500)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("CodePostal")
                         .HasMaxLength(10)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp without time zone");
@@ -1010,31 +1065,37 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Email")
                         .HasMaxLength(255)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("EstActif")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Fax")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Gouvernorat")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("MatriculeFiscale")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("PersonneContact")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("RemiseAccordee")
                         .HasPrecision(5, 2)
@@ -1049,11 +1110,13 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Telephone")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Ville")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1071,11 +1134,13 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Action")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("AdresseIp")
                         .HasMaxLength(45)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("timestamp without time zone");
@@ -1083,12 +1148,14 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Detail")
                         .IsRequired()
                         .HasMaxLength(1000)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Utilisateur")
                         .IsRequired()
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1112,7 +1179,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Designation")
                         .IsRequired()
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("LigneFactureId")
                         .HasColumnType("integer");
@@ -1303,7 +1371,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Designation")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("DevisId")
                         .HasColumnType("integer");
@@ -1360,7 +1429,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Designation")
                         .IsRequired()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("FactureId")
                         .HasColumnType("integer");
@@ -1410,7 +1480,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Commentaire")
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("CoutUnitaire")
                         .HasPrecision(18, 3)
@@ -1430,7 +1501,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Reference")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -1443,7 +1515,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("SourceType")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer");
@@ -1465,34 +1538,40 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Adresse")
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("BaseTvaInclutFodec")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Email")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("FodecDefaut")
                         .HasColumnType("boolean");
 
                     b.Property<string>("LogoPath")
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("MatriculeFiscale")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("RaisonSociale")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("RegistreCommerce")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("RetenueActive")
                         .HasColumnType("boolean");
@@ -1514,7 +1593,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Telephone")
                         .HasMaxLength(20)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("TimbreFiscal")
                         .HasPrecision(18, 3)
@@ -1538,7 +1618,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Banque")
                         .HasMaxLength(100)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<DateTime?>("DateAnnulation")
                         .HasColumnType("timestamp without time zone");
@@ -1569,19 +1650,23 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("MotifAnnulation")
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Note")
                         .HasMaxLength(250)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Reference")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ReferenceCertificat")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1613,7 +1698,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("TypeDocument")
                         .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1645,7 +1731,8 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("Source")
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("Taux")
                         .HasPrecision(18, 6)
@@ -1674,7 +1761,8 @@ namespace GestionCommerciale.Migrations
                     b.Property<string>("Libelle")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<decimal>("Taux")
                         .HasPrecision(18, 2)
@@ -1718,19 +1806,23 @@ namespace GestionCommerciale.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Name")
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("NormalizedName")
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1750,14 +1842,17 @@ namespace GestionCommerciale.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ClaimType")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ClaimValue")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("RoleId")
                         .IsRequired()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1769,18 +1864,21 @@ namespace GestionCommerciale.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUser", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
@@ -1793,30 +1891,36 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("NormalizedUserName")
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("PasswordHash")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("PhoneNumber")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
                     b.Property<string>("SecurityStamp")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1839,14 +1943,17 @@ namespace GestionCommerciale.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ClaimType")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ClaimValue")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("UserId")
                         .IsRequired()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("Id");
 
@@ -1858,17 +1965,21 @@ namespace GestionCommerciale.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
                     b.Property<string>("LoginProvider")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ProviderKey")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("ProviderDisplayName")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("UserId")
                         .IsRequired()
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("LoginProvider", "ProviderKey");
 
@@ -1880,10 +1991,12 @@ namespace GestionCommerciale.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
                 {
                     b.Property<string>("UserId")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("RoleId")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("UserId", "RoleId");
 
@@ -1895,16 +2008,20 @@ namespace GestionCommerciale.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
                     b.Property<string>("UserId")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("LoginProvider")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Name")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.Property<string>("Value")
-                        .HasColumnType("citext");
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
 
                     b.HasKey("UserId", "LoginProvider", "Name");
 

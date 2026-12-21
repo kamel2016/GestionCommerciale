@@ -44,7 +44,7 @@ public sealed class IndexModel(ApplicationDbContext db, IArticleService articleS
             var query = _db.Articles.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(SearchTerm))
             {
-                // Insensible à la casse de façon explicite (SQL Server l'est par sa collation, SQLite non).
+                // Insensible à la casse de façon explicite (PostgreSQL l'est par citext, SQLite non).
                 var term = SearchTerm.Trim().ToLower();
                 query = query.Where(a => a.Reference.ToLower().Contains(term) || a.Libelle.ToLower().Contains(term) ||
                                          (a.CodeBarre != null && a.CodeBarre.ToLower().Contains(term)));

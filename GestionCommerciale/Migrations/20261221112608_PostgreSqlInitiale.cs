@@ -15,16 +15,17 @@ namespace GestionCommerciale.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AlterDatabase()
+                .Annotation("Npgsql:CollationDefinition:francais", "fr-TN,fr-TN,icu,True")
                 .Annotation("Npgsql:PostgresExtension:citext", ",,");
 
             migrationBuilder.CreateTable(
                 name: "AspNetRoles",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "citext", nullable: false),
-                    Name = table.Column<string>(type: "citext", maxLength: 256, nullable: true),
-                    NormalizedName = table.Column<string>(type: "citext", maxLength: 256, nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "citext", nullable: true)
+                    Id = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    Name = table.Column<string>(type: "citext", maxLength: 256, nullable: true, collation: "francais"),
+                    NormalizedName = table.Column<string>(type: "citext", maxLength: 256, nullable: true, collation: "francais"),
+                    ConcurrencyStamp = table.Column<string>(type: "citext", nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -35,16 +36,16 @@ namespace GestionCommerciale.Migrations
                 name: "AspNetUsers",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "citext", nullable: false),
-                    UserName = table.Column<string>(type: "citext", maxLength: 256, nullable: true),
-                    NormalizedUserName = table.Column<string>(type: "citext", maxLength: 256, nullable: true),
-                    Email = table.Column<string>(type: "citext", maxLength: 256, nullable: true),
-                    NormalizedEmail = table.Column<string>(type: "citext", maxLength: 256, nullable: true),
+                    Id = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    UserName = table.Column<string>(type: "citext", maxLength: 256, nullable: true, collation: "francais"),
+                    NormalizedUserName = table.Column<string>(type: "citext", maxLength: 256, nullable: true, collation: "francais"),
+                    Email = table.Column<string>(type: "citext", maxLength: 256, nullable: true, collation: "francais"),
+                    NormalizedEmail = table.Column<string>(type: "citext", maxLength: 256, nullable: true, collation: "francais"),
                     EmailConfirmed = table.Column<bool>(type: "boolean", nullable: false),
-                    PasswordHash = table.Column<string>(type: "citext", nullable: true),
-                    SecurityStamp = table.Column<string>(type: "citext", nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "citext", nullable: true),
-                    PhoneNumber = table.Column<string>(type: "citext", nullable: true),
+                    PasswordHash = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    SecurityStamp = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    ConcurrencyStamp = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    PhoneNumber = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
                     PhoneNumberConfirmed = table.Column<bool>(type: "boolean", nullable: false),
                     TwoFactorEnabled = table.Column<bool>(type: "boolean", nullable: false),
                     LockoutEnd = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -62,18 +63,18 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Code = table.Column<string>(type: "citext", maxLength: 20, nullable: false),
-                    Name = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
-                    Description = table.Column<string>(type: "citext", maxLength: 500, nullable: true),
+                    Code = table.Column<string>(type: "citext", maxLength: 20, nullable: false, collation: "francais"),
+                    Name = table.Column<string>(type: "citext", maxLength: 100, nullable: false, collation: "francais"),
+                    Description = table.Column<string>(type: "citext", maxLength: 500, nullable: true, collation: "francais"),
                     ParentCategoryId = table.Column<int>(type: "integer", nullable: true),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false),
                     DisplayOrder = table.Column<int>(type: "integer", nullable: false),
-                    Icon = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
-                    Color = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Icon = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
+                    Color = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
-                    CreatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    UpdatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: true)
+                    CreatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    UpdatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -92,19 +93,19 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Code = table.Column<string>(type: "citext", maxLength: 20, nullable: false),
+                    Code = table.Column<string>(type: "citext", maxLength: 20, nullable: false, collation: "francais"),
                     ModeFacturation = table.Column<int>(type: "integer", nullable: false),
                     TypeClient = table.Column<int>(type: "integer", nullable: false),
-                    Nom = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
-                    Prenom = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    MatriculeFiscale = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    Email = table.Column<string>(type: "citext", maxLength: 255, nullable: true),
-                    Telephone = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    Mobile = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    Adresse = table.Column<string>(type: "citext", maxLength: 500, nullable: true),
-                    Ville = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    CodePostal = table.Column<string>(type: "citext", maxLength: 10, nullable: true),
-                    Gouvernorat = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Nom = table.Column<string>(type: "citext", maxLength: 100, nullable: false, collation: "francais"),
+                    Prenom = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    MatriculeFiscale = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    Email = table.Column<string>(type: "citext", maxLength: 255, nullable: true, collation: "francais"),
+                    Telephone = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    Mobile = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    Adresse = table.Column<string>(type: "citext", maxLength: 500, nullable: true, collation: "francais"),
+                    Ville = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    CodePostal = table.Column<string>(type: "citext", maxLength: 10, nullable: true, collation: "francais"),
+                    Gouvernorat = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     PlafondCredit = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     DelaiPaiement = table.Column<int>(type: "integer", nullable: false),
                     RemiseDefaut = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
@@ -126,9 +127,9 @@ namespace GestionCommerciale.Migrations
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:IdentitySequenceOptions", "'100', '1', '', '', 'False', '1'")
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Code = table.Column<string>(type: "citext", maxLength: 3, nullable: false),
-                    Libelle = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
-                    Symbole = table.Column<string>(type: "citext", maxLength: 5, nullable: true),
+                    Code = table.Column<string>(type: "citext", maxLength: 3, nullable: false, collation: "francais"),
+                    Libelle = table.Column<string>(type: "citext", maxLength: 100, nullable: false, collation: "francais"),
+                    Symbole = table.Column<string>(type: "citext", maxLength: 5, nullable: true, collation: "francais"),
                     EstDevisePrincipale = table.Column<bool>(type: "boolean", nullable: false),
                     Actif = table.Column<bool>(type: "boolean", nullable: false),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
@@ -145,16 +146,16 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Nom = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
-                    MatriculeFiscale = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    Email = table.Column<string>(type: "citext", maxLength: 255, nullable: true),
-                    Telephone = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    Fax = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    PersonneContact = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    Adresse = table.Column<string>(type: "citext", maxLength: 500, nullable: true),
-                    Ville = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    CodePostal = table.Column<string>(type: "citext", maxLength: 10, nullable: true),
-                    Gouvernorat = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Nom = table.Column<string>(type: "citext", maxLength: 100, nullable: false, collation: "francais"),
+                    MatriculeFiscale = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    Email = table.Column<string>(type: "citext", maxLength: 255, nullable: true, collation: "francais"),
+                    Telephone = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    Fax = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    PersonneContact = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    Adresse = table.Column<string>(type: "citext", maxLength: 500, nullable: true, collation: "francais"),
+                    Ville = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    CodePostal = table.Column<string>(type: "citext", maxLength: 10, nullable: true, collation: "francais"),
+                    Gouvernorat = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     DelaiLivraison = table.Column<int>(type: "integer", nullable: false),
                     DelaiPaiement = table.Column<int>(type: "integer", nullable: false),
                     RemiseAccordee = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
@@ -176,10 +177,10 @@ namespace GestionCommerciale.Migrations
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     Date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    Utilisateur = table.Column<string>(type: "citext", maxLength: 256, nullable: false),
-                    Action = table.Column<string>(type: "citext", maxLength: 50, nullable: false),
-                    Detail = table.Column<string>(type: "citext", maxLength: 1000, nullable: false),
-                    AdresseIp = table.Column<string>(type: "citext", maxLength: 45, nullable: true)
+                    Utilisateur = table.Column<string>(type: "citext", maxLength: 256, nullable: false, collation: "francais"),
+                    Action = table.Column<string>(type: "citext", maxLength: 50, nullable: false, collation: "francais"),
+                    Detail = table.Column<string>(type: "citext", maxLength: 1000, nullable: false, collation: "francais"),
+                    AdresseIp = table.Column<string>(type: "citext", maxLength: 45, nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -192,13 +193,13 @@ namespace GestionCommerciale.Migrations
                 {
                     ID = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    RaisonSociale = table.Column<string>(type: "citext", maxLength: 150, nullable: false),
-                    MatriculeFiscale = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
-                    RegistreCommerce = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
-                    Adresse = table.Column<string>(type: "citext", maxLength: 250, nullable: true),
-                    Telephone = table.Column<string>(type: "citext", maxLength: 20, nullable: true),
-                    Email = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    LogoPath = table.Column<string>(type: "citext", maxLength: 250, nullable: true),
+                    RaisonSociale = table.Column<string>(type: "citext", maxLength: 150, nullable: false, collation: "francais"),
+                    MatriculeFiscale = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
+                    RegistreCommerce = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
+                    Adresse = table.Column<string>(type: "citext", maxLength: 250, nullable: true, collation: "francais"),
+                    Telephone = table.Column<string>(type: "citext", maxLength: 20, nullable: true, collation: "francais"),
+                    Email = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    LogoPath = table.Column<string>(type: "citext", maxLength: 250, nullable: true, collation: "francais"),
                     TauxTVADefaut = table.Column<decimal>(type: "numeric(5,2)", precision: 5, scale: 2, nullable: false),
                     FodecDefaut = table.Column<bool>(type: "boolean", nullable: false),
                     BaseTvaInclutFodec = table.Column<bool>(type: "boolean", nullable: false),
@@ -219,7 +220,7 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    TypeDocument = table.Column<string>(type: "citext", maxLength: 10, nullable: false),
+                    TypeDocument = table.Column<string>(type: "citext", maxLength: 10, nullable: false, collation: "francais"),
                     Exercice = table.Column<int>(type: "integer", nullable: false),
                     DernierNumero = table.Column<int>(type: "integer", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
@@ -236,7 +237,7 @@ namespace GestionCommerciale.Migrations
                     ID = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:IdentitySequenceOptions", "'100', '1', '', '', 'False', '1'")
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Libelle = table.Column<string>(type: "citext", maxLength: 50, nullable: false),
+                    Libelle = table.Column<string>(type: "citext", maxLength: 50, nullable: false, collation: "francais"),
                     Taux = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     Actif = table.Column<bool>(type: "boolean", nullable: false)
                 },
@@ -251,9 +252,9 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    RoleId = table.Column<string>(type: "citext", nullable: false),
-                    ClaimType = table.Column<string>(type: "citext", nullable: true),
-                    ClaimValue = table.Column<string>(type: "citext", nullable: true)
+                    RoleId = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    ClaimType = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    ClaimValue = table.Column<string>(type: "citext", nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -272,9 +273,9 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    UserId = table.Column<string>(type: "citext", nullable: false),
-                    ClaimType = table.Column<string>(type: "citext", nullable: true),
-                    ClaimValue = table.Column<string>(type: "citext", nullable: true)
+                    UserId = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    ClaimType = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    ClaimValue = table.Column<string>(type: "citext", nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -291,10 +292,10 @@ namespace GestionCommerciale.Migrations
                 name: "AspNetUserLogins",
                 columns: table => new
                 {
-                    LoginProvider = table.Column<string>(type: "citext", nullable: false),
-                    ProviderKey = table.Column<string>(type: "citext", nullable: false),
-                    ProviderDisplayName = table.Column<string>(type: "citext", nullable: true),
-                    UserId = table.Column<string>(type: "citext", nullable: false)
+                    LoginProvider = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    ProviderKey = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    ProviderDisplayName = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    UserId = table.Column<string>(type: "citext", nullable: false, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -311,8 +312,8 @@ namespace GestionCommerciale.Migrations
                 name: "AspNetUserRoles",
                 columns: table => new
                 {
-                    UserId = table.Column<string>(type: "citext", nullable: false),
-                    RoleId = table.Column<string>(type: "citext", nullable: false)
+                    UserId = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    RoleId = table.Column<string>(type: "citext", nullable: false, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -335,10 +336,10 @@ namespace GestionCommerciale.Migrations
                 name: "AspNetUserTokens",
                 columns: table => new
                 {
-                    UserId = table.Column<string>(type: "citext", nullable: false),
-                    LoginProvider = table.Column<string>(type: "citext", nullable: false),
-                    Name = table.Column<string>(type: "citext", nullable: false),
-                    Value = table.Column<string>(type: "citext", nullable: true)
+                    UserId = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    LoginProvider = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    Name = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
+                    Value = table.Column<string>(type: "citext", nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -357,7 +358,7 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    NumeroCommande = table.Column<string>(type: "citext", maxLength: 20, nullable: false),
+                    NumeroCommande = table.Column<string>(type: "citext", maxLength: 20, nullable: false, collation: "francais"),
                     DateCommande = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateLivraison = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     ClientId = table.Column<int>(type: "integer", nullable: false),
@@ -368,7 +369,7 @@ namespace GestionCommerciale.Migrations
                     MontantHT = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     MontantTVA = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     MontantTTC = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
-                    Commentaire = table.Column<string>(type: "citext", maxLength: 1000, nullable: true),
+                    Commentaire = table.Column<string>(type: "citext", maxLength: 1000, nullable: true, collation: "francais"),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
                 },
@@ -389,7 +390,7 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Numero = table.Column<string>(type: "citext", nullable: true),
+                    Numero = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
                     Date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateEcheance = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     ClientId = table.Column<int>(type: "integer", nullable: true),
@@ -433,7 +434,7 @@ namespace GestionCommerciale.Migrations
                     DeviseId = table.Column<int>(type: "integer", nullable: false),
                     Date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     Taux = table.Column<decimal>(type: "numeric(18,6)", precision: 18, scale: 6, nullable: false),
-                    Source = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Source = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
                 },
@@ -454,9 +455,9 @@ namespace GestionCommerciale.Migrations
                 {
                     ID = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Reference = table.Column<string>(type: "citext", maxLength: 50, nullable: false),
-                    Libelle = table.Column<string>(type: "citext", maxLength: 200, nullable: false),
-                    CodeBarre = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Reference = table.Column<string>(type: "citext", maxLength: 50, nullable: false, collation: "francais"),
+                    Libelle = table.Column<string>(type: "citext", maxLength: 200, nullable: false, collation: "francais"),
+                    CodeBarre = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     CategoryId = table.Column<int>(type: "integer", nullable: true),
                     FournisseurId = table.Column<int>(type: "integer", nullable: true),
                     PrixAchatHT = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
@@ -469,18 +470,18 @@ namespace GestionCommerciale.Migrations
                     Quantite = table.Column<int>(type: "integer", nullable: false),
                     StockMin = table.Column<int>(type: "integer", nullable: false),
                     StockMax = table.Column<int>(type: "integer", nullable: true),
-                    Unite = table.Column<string>(type: "citext", maxLength: 20, nullable: false),
+                    Unite = table.Column<string>(type: "citext", maxLength: 20, nullable: false, collation: "francais"),
                     CMUP = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     GereNumeroSerie = table.Column<bool>(type: "boolean", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     EstActif = table.Column<bool>(type: "boolean", nullable: false),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValueSql: "timezone('utc', now())"),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
-                    Description = table.Column<string>(type: "citext", nullable: true),
-                    Marque = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    Modele = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    Couleur = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
-                    Taille = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Description = table.Column<string>(type: "citext", nullable: true, collation: "francais"),
+                    Marque = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    Modele = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    Couleur = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
+                    Taille = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     Poids = table.Column<decimal>(type: "numeric(10,3)", precision: 10, scale: 3, nullable: true)
                 },
                 constraints: table =>
@@ -512,7 +513,7 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    NumeroCommande = table.Column<string>(type: "citext", maxLength: 30, nullable: false),
+                    NumeroCommande = table.Column<string>(type: "citext", maxLength: 30, nullable: false, collation: "francais"),
                     DateCommande = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateLivraisonPrevue = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     DateLivraisonReelle = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
@@ -521,7 +522,7 @@ namespace GestionCommerciale.Migrations
                     MontantHT = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantTTC = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantTVA = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
-                    Commentaire = table.Column<string>(type: "citext", maxLength: 1000, nullable: false),
+                    Commentaire = table.Column<string>(type: "citext", maxLength: 1000, nullable: false, collation: "francais"),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
                 },
@@ -542,12 +543,12 @@ namespace GestionCommerciale.Migrations
                 {
                     ID = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Numero = table.Column<string>(type: "citext", nullable: false),
+                    Numero = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
                     Date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     ClientId = table.Column<int>(type: "integer", nullable: true),
                     CommandeClientId = table.Column<int>(type: "integer", nullable: true),
                     Statut = table.Column<int>(type: "integer", nullable: false),
-                    Commentaire = table.Column<string>(type: "citext", nullable: true)
+                    Commentaire = table.Column<string>(type: "citext", nullable: true, collation: "francais")
                 },
                 constraints: table =>
                 {
@@ -570,27 +571,27 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Numero = table.Column<string>(type: "citext", maxLength: 30, nullable: false),
+                    Numero = table.Column<string>(type: "citext", maxLength: 30, nullable: false, collation: "francais"),
                     Version = table.Column<int>(type: "integer", nullable: false),
                     DevisParentId = table.Column<int>(type: "integer", nullable: true),
                     DateDevis = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateValidite = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     ClientId = table.Column<int>(type: "integer", nullable: true),
-                    NomProspect = table.Column<string>(type: "citext", maxLength: 150, nullable: true),
-                    TelephoneProspect = table.Column<string>(type: "citext", maxLength: 30, nullable: true),
-                    EmailProspect = table.Column<string>(type: "citext", maxLength: 150, nullable: true),
-                    AdresseProspect = table.Column<string>(type: "citext", maxLength: 300, nullable: true),
-                    MatriculeFiscalProspect = table.Column<string>(type: "citext", maxLength: 30, nullable: true),
+                    NomProspect = table.Column<string>(type: "citext", maxLength: 150, nullable: true, collation: "francais"),
+                    TelephoneProspect = table.Column<string>(type: "citext", maxLength: 30, nullable: true, collation: "francais"),
+                    EmailProspect = table.Column<string>(type: "citext", maxLength: 150, nullable: true, collation: "francais"),
+                    AdresseProspect = table.Column<string>(type: "citext", maxLength: 300, nullable: true, collation: "francais"),
+                    MatriculeFiscalProspect = table.Column<string>(type: "citext", maxLength: 30, nullable: true, collation: "francais"),
                     Statut = table.Column<int>(type: "integer", nullable: false),
-                    Conditions = table.Column<string>(type: "citext", maxLength: 1000, nullable: true),
-                    Notes = table.Column<string>(type: "citext", maxLength: 1000, nullable: true),
+                    Conditions = table.Column<string>(type: "citext", maxLength: 1000, nullable: true, collation: "francais"),
+                    Notes = table.Column<string>(type: "citext", maxLength: 1000, nullable: true, collation: "francais"),
                     MontantBrutHT = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantRemise = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantHT = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantTVA = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantTTC = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     CommandeClientId = table.Column<int>(type: "integer", nullable: true),
-                    CreatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
+                    CreatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: false, collation: "francais"),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
                 },
@@ -623,12 +624,12 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Numero = table.Column<string>(type: "citext", maxLength: 30, nullable: true),
+                    Numero = table.Column<string>(type: "citext", maxLength: 30, nullable: true, collation: "francais"),
                     Date = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     FactureId = table.Column<int>(type: "integer", nullable: false),
                     ClientId = table.Column<int>(type: "integer", nullable: true),
                     Statut = table.Column<int>(type: "integer", nullable: false),
-                    Motif = table.Column<string>(type: "citext", maxLength: 250, nullable: false),
+                    Motif = table.Column<string>(type: "citext", maxLength: 250, nullable: false, collation: "francais"),
                     RemiseGlobalePourcent = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
                     TauxFodec = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
                     BaseTvaInclutFodec = table.Column<bool>(type: "boolean", nullable: false),
@@ -665,14 +666,14 @@ namespace GestionCommerciale.Migrations
                     DateReglement = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     Montant = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantRetenueSource = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
-                    ReferenceCertificat = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    ReferenceCertificat = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     Mode = table.Column<int>(type: "integer", nullable: false),
-                    Reference = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
-                    Banque = table.Column<string>(type: "citext", maxLength: 100, nullable: true),
-                    Note = table.Column<string>(type: "citext", maxLength: 250, nullable: true),
+                    Reference = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
+                    Banque = table.Column<string>(type: "citext", maxLength: 100, nullable: true, collation: "francais"),
+                    Note = table.Column<string>(type: "citext", maxLength: 250, nullable: true, collation: "francais"),
                     DepassementEspecesConfirme = table.Column<bool>(type: "boolean", nullable: false),
                     Annule = table.Column<bool>(type: "boolean", nullable: false),
-                    MotifAnnulation = table.Column<string>(type: "citext", maxLength: 250, nullable: true),
+                    MotifAnnulation = table.Column<string>(type: "citext", maxLength: 250, nullable: true, collation: "francais"),
                     DateAnnulation = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     Impaye = table.Column<bool>(type: "boolean", nullable: false),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
@@ -758,7 +759,7 @@ namespace GestionCommerciale.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     FactureId = table.Column<int>(type: "integer", nullable: false),
                     ArticleId = table.Column<int>(type: "integer", nullable: false),
-                    Designation = table.Column<string>(type: "citext", nullable: false),
+                    Designation = table.Column<string>(type: "citext", nullable: false, collation: "francais"),
                     Quantite = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     PrixUnitaireHt = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     RemisePourcent = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
@@ -796,10 +797,10 @@ namespace GestionCommerciale.Migrations
                     QuantiteAvant = table.Column<int>(type: "integer", nullable: false),
                     QuantiteApres = table.Column<int>(type: "integer", nullable: false),
                     CoutUnitaire = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
-                    SourceType = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    SourceType = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     SourceId = table.Column<int>(type: "integer", nullable: true),
-                    Commentaire = table.Column<string>(type: "citext", maxLength: 250, nullable: true),
-                    Reference = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    Commentaire = table.Column<string>(type: "citext", maxLength: 250, nullable: true, collation: "francais"),
+                    Reference = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
@@ -819,17 +820,17 @@ namespace GestionCommerciale.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    NumeroInterne = table.Column<string>(type: "citext", maxLength: 30, nullable: false),
+                    NumeroInterne = table.Column<string>(type: "citext", maxLength: 30, nullable: false, collation: "francais"),
                     FournisseurId = table.Column<int>(type: "integer", nullable: false),
-                    ReferenceFournisseur = table.Column<string>(type: "citext", maxLength: 50, nullable: true),
+                    ReferenceFournisseur = table.Column<string>(type: "citext", maxLength: 50, nullable: true, collation: "francais"),
                     DateReception = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     HeureReception = table.Column<TimeSpan>(type: "time", nullable: false),
                     MontantHT = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantTVA = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     MontantTTC = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     Statut = table.Column<int>(type: "integer", nullable: false),
-                    Commentaire = table.Column<string>(type: "citext", maxLength: 1000, nullable: true),
-                    CreatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
+                    Commentaire = table.Column<string>(type: "citext", maxLength: 1000, nullable: true, collation: "francais"),
+                    CreatedBy = table.Column<string>(type: "citext", maxLength: 100, nullable: false, collation: "francais"),
                     CommandeFournisseurId = table.Column<int>(type: "integer", nullable: false),
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
@@ -917,7 +918,7 @@ namespace GestionCommerciale.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     DevisId = table.Column<int>(type: "integer", nullable: false),
                     ArticleId = table.Column<int>(type: "integer", nullable: false),
-                    Designation = table.Column<string>(type: "citext", maxLength: 200, nullable: false),
+                    Designation = table.Column<string>(type: "citext", maxLength: 200, nullable: false, collation: "francais"),
                     Quantite = table.Column<int>(type: "integer", nullable: false),
                     PrixUnitaireHT = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     TauxRemise = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
@@ -990,7 +991,7 @@ namespace GestionCommerciale.Migrations
                     AvoirId = table.Column<int>(type: "integer", nullable: false),
                     LigneFactureId = table.Column<int>(type: "integer", nullable: false),
                     ArticleId = table.Column<int>(type: "integer", nullable: false),
-                    Designation = table.Column<string>(type: "citext", maxLength: 250, nullable: false),
+                    Designation = table.Column<string>(type: "citext", maxLength: 250, nullable: false, collation: "francais"),
                     Quantite = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     PrixUnitaireHt = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
                     RemisePourcent = table.Column<decimal>(type: "numeric(5,2)", nullable: false),
