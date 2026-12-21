@@ -3,7 +3,6 @@ using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.SqlServer.Extensions;
 
 namespace GestionCommerciale.Services
 {

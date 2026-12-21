@@ -391,6 +391,21 @@ namespace GestionCommerciale.Data
             });
 
             // ============================================
+            // Décimaux sans précision explicite : SQL Server leur appliquait decimal(18,2) par défaut.
+            // On fige ce comportement pour que PostgreSQL ne crée pas de « numeric » illimité.
+            // ============================================
+            modelBuilder.Entity<BonReception>().Property(b => b.TauxRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<BonReception>().Property(b => b.MontantRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<Facture>().Property(f => f.RemiseGlobalePourcent).HasPrecision(18, 2);
+            modelBuilder.Entity<Fournisseur>().Property(f => f.TauxRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.Quantite).HasPrecision(18, 2);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.RemisePourcent).HasPrecision(18, 2);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.TauxTva).HasPrecision(18, 2);
+            modelBuilder.Entity<ParametresSociete>().Property(p => p.TauxFodec).HasPrecision(18, 2);
+            modelBuilder.Entity<ParametresSociete>().Property(p => p.TauxRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<TauxTva>().Property(t => t.Taux).HasPrecision(18, 2);
+
+            // ============================================
             // PostgreSQL (docs/ETUDE-POSTGRESQL.md, § 2.3 et 2.5). Rien ici ne s'applique aux tests SQLite.
             // ============================================
             if (Database.IsNpgsql())
