@@ -22,16 +22,15 @@ namespace GestionCommerciale.Services
         {
             int exercice = date.Year;
 
-            // UPDLOCK + HOLDLOCK : verrou jusqu'à la fin de la transaction (SQL Server)
+            // PostgreSQL : crée le compteur de l'exercice ou l'incrémente, en une seule instruction. La ligne du compteur reste verrouillée
+            // jusqu'à la fin de la transaction de l'appelant : une demande simultanée attend, puis obtient le numéro suivant.
+            // Prouvé par PostgresVerrousTests (T1).
             var numeros = await _context.Database.SqlQuery<int>($@"
-            MERGE SequencesDocument WITH (UPDLOCK, HOLDLOCK) AS cible
-            USING (SELECT {typeDocument} AS TypeDocument, {exercice} AS Exercice) AS src
-                ON cible.TypeDocument = src.TypeDocument AND cible.Exercice = src.Exercice
-            WHEN MATCHED THEN
-                UPDATE SET DernierNumero = cible.DernierNumero + 1
-            WHEN NOT MATCHED THEN
-                INSERT (TypeDocument, Exercice, DernierNumero) VALUES (src.TypeDocument, src.Exercice, 1)
-            OUTPUT inserted.DernierNumero AS Value;").ToListAsync();
+            INSERT INTO ""SequencesDocument"" (""TypeDocument"", ""Exercice"", ""DernierNumero"")
+            VALUES ({typeDocument}, {exercice}, 1)
+            ON CONFLICT (""TypeDocument"", ""Exercice"")
+                DO UPDATE SET ""DernierNumero"" = ""SequencesDocument"".""DernierNumero"" + 1
+            RETURNING ""DernierNumero"" AS ""Value""").ToListAsync();
 
             return $"{typeDocument}-{exercice}-{numeros.Single():D5}";
         }

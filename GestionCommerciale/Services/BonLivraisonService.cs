@@ -80,19 +80,19 @@ namespace GestionCommerciale.Services
         /// <summary>
         /// VERROU DE COMMANDE (ordre de verrouillage unique : la COMMANDE d'abord, puis ses lignes et les articles). Une transaction seule
         /// ne ferme pas la course sur le contrôle de quantité : en READ COMMITTED, deux sessions lisent le même cumul avant que l'une
-        /// n'insère. UPDLOCK + HOLDLOCK sur la ligne de la commande sérialise les créations, validations et annulations de BL d'une même
+        /// n'insère. SELECT … FOR UPDATE sur la ligne de la commande sérialise les créations, validations et annulations de BL d'une même
         /// commande jusqu'à la fin de la transaction. À poser AVANT toute lecture du cumul ou des lignes.
-        /// SQL Server seulement. Chemin SQLite (tests) : aucun verrou, volontairement : SQLite n'a pas de verrou de ligne ni de hint,
-        /// et nos tests y utilisent une seule connexion ; la course est prouvée uniquement par les tests SQL Server réels.
+        /// PostgreSQL seulement. Chemin SQLite (tests) : aucun verrou, volontairement : SQLite n'a pas de verrou de ligne,
+        /// et nos tests y utilisent une seule connexion ; la course est prouvée par les tests PostgreSQL réels (PostgresVerrousTests, T2).
         /// </summary>
         private async Task VerrouillerCommandeAsync(int commandeId)
         {
-            if (!_context.Database.IsSqlServer()) return;
+            if (!_context.Database.IsNpgsql()) return;
             if (_context.Database.CurrentTransaction == null)
                 throw new InvalidOperationException("Le verrou de commande exige une transaction ouverte (il serait libéré aussitôt).");
 
             _ = await _context.Database
-                .SqlQuery<int>($"SELECT Id AS Value FROM CommandesClient WITH (UPDLOCK, HOLDLOCK) WHERE Id = {commandeId}")
+                .SqlQuery<int>($@"SELECT ""Id"" AS ""Value"" FROM ""CommandesClient"" WHERE ""Id"" = {commandeId} FOR UPDATE")
                 .ToListAsync();
         }
 
