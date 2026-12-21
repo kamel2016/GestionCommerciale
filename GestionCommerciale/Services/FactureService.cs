@@ -9,6 +9,10 @@ namespace GestionCommerciale.Services
 {
     public class FactureService : IFactureService
     {
+        /// <summary>Refus quand aucun paramètre de société n'a été enregistré (S18c : plus de paramètres fictifs créés au démarrage).</summary>
+        public const string MessageParametresNonRenseignes =
+            "Les paramètres de la société ne sont pas encore renseignés : un administrateur doit d'abord les enregistrer (menu Paramètres).";
+
         private readonly ApplicationDbContext _db;
         private readonly INumerotationService _numerotation;
         private readonly TimeProvider _temps;
@@ -63,7 +67,7 @@ namespace GestionCommerciale.Services
             AjouterLignes(facture, bl, remiseParLigne: false);
             facture.BonsLivraison.Add(new FactureBonLivraison { BonLivraisonId = bl.ID });   // lien actif : garde « un BL = une facture » commune à toutes les factures
 
-            var p = await _db.ParametresSociete.FirstAsync();
+            var p = await ParametresAsync();
             Recalculer(facture, p);
             _db.Factures.Add(facture);
             try
@@ -135,7 +139,7 @@ namespace GestionCommerciale.Services
                 });
             }
 
-            var p = await _db.ParametresSociete.FirstAsync();
+            var p = await ParametresAsync();
             Recalculer(facture, p);
             _db.Factures.Add(facture);
             await _db.SaveChangesAsync();
@@ -225,7 +229,7 @@ namespace GestionCommerciale.Services
                 facture.BonsLivraison.Add(new FactureBonLivraison { BonLivraisonId = bl.ID });
             }
 
-            var p = await _db.ParametresSociete.FirstAsync();
+            var p = await ParametresAsync();
             Recalculer(facture, p);
             _db.Factures.Add(facture);
             try
@@ -310,7 +314,7 @@ namespace GestionCommerciale.Services
                 });
             }
 
-            var p = await _db.ParametresSociete.FirstAsync();
+            var p = await ParametresAsync();
             Recalculer(f, p);
             // Force l'écriture de la facture (donc le contrôle de version) même si ses totaux n'ont pas changé : une validation simultanée
             // doit toujours être détectée, sinon des lignes seraient modifiées sous une facture déjà validée.
@@ -449,6 +453,10 @@ namespace GestionCommerciale.Services
 
             f.NetAPayer = f.TotalTtc - f.MontantRetenueSource;
         }
+        /// <summary>Paramètres de la société ; refus avec un message clair s'ils n'ont jamais été enregistrés.</summary>
+        private async Task<ParametresSociete> ParametresAsync()
+            => await _db.ParametresSociete.FirstOrDefaultAsync() ?? throw new InvalidOperationException(MessageParametresNonRenseignes);
+
         public async Task<(bool, string?)> ValiderAsync(int id)
         {
             await using var tx = await _db.Database.BeginTransactionAsync();
@@ -461,7 +469,8 @@ namespace GestionCommerciale.Services
             if (f.Statut != StatutFacture.Brouillon) return (false, "Facture déjà validée.");
             if (!f.Lignes.Any()) return (false, "Facture vide.");
 
-            var p = await _db.ParametresSociete.FirstAsync();
+            var p = await _db.ParametresSociete.FirstOrDefaultAsync();
+            if (p == null) return (false, MessageParametresNonRenseignes);
             Recalculer(f, p);   // sans effet pour un brouillon de règle 1 : ses montants restent ceux enregistrés
 
             // Facture DIRECTE (règle 2, sans bon de livraison) : c'est ELLE qui fait sortir le stock, à la validation. Une facture issue d'un

@@ -49,24 +49,8 @@ builder.Services.AddScoped<IFacturePdfService, FacturePdfService>();
 
 var app = builder.Build();
 
-if (!app.Environment.IsEnvironment("Tests"))   // les tests créent leur base aprés le démarrage
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (!await db.ParametresSociete.AnyAsync())
-    {
-        db.ParametresSociete.Add(new GestionCommerciale.Models.ParametresSociete
-        {
-            // Adapte aux propriétés réelles de ta classe
-            RaisonSociale = "Raison Sociale 1",
-            Adresse = "2 rue des platanes 75013 paris",
-            MatriculeFiscale = "132123654",
-            TimbreFiscal = 1.000m,
-            TauxTVADefaut = 19m
-        });
-        await db.SaveChangesAsync();
-    }
-}
+// Aucun paramètre de société n'est créé au démarrage (S18c) : l'administrateur les saisit dans la page Paramètres. Tant qu'il
+// ne l'a pas fait, la page d'accueil l'en avertit et la facturation est refusée avec un message clair.
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

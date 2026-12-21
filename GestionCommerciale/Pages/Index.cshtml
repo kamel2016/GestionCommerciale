@@ -19,6 +19,23 @@
         <i class="fas fa-chart-line hero-icon"></i>
     </section>
 
+    @if (Model.ParametresNonRenseignes)
+    {
+        <div class="alert alert-warning" role="alert">
+            <strong>Paramètres de la société à renseigner.</strong>
+            La raison sociale, le matricule fiscal et l'adresse qui figurent sur les factures n'ont pas encore été enregistrés :
+            la facturation est bloquée en attendant.
+            @if (User.IsInRole(GestionCommerciale.Securite.Roles.Admin))
+            {
+                <a asp-page="/Parametres/Index" class="alert-link">Renseigner les paramètres</a>
+            }
+            else
+            {
+                <span>Seul un administrateur peut les enregistrer.</span>
+            }
+        </div>
+    }
+
     <!-- Indicateurs -->
     <section class="home-stats">
         <div class="stat-card">

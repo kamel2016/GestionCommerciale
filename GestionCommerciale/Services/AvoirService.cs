@@ -77,7 +77,8 @@ namespace GestionCommerciale.Services
                 });
             }
 
-            var p = await _db.ParametresSociete.FirstAsync();
+            var p = await _db.ParametresSociete.FirstOrDefaultAsync()
+                    ?? throw new InvalidOperationException(FactureService.MessageParametresNonRenseignes);
             avoir.TauxFodec = p.TauxFodec;
             avoir.BaseTvaInclutFodec = p.BaseTvaInclutFodec;
             var totaux = CalculTotaux.CalculerTotaux(avoir.Lignes.Select(l => (l.TotalHt, l.TauxTva, l.SoumiseFodec)),
