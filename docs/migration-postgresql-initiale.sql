@@ -435,7 +435,7 @@ CREATE TABLE "LignesFacture" (
     "FactureId" integer NOT NULL,
     "ArticleId" integer NOT NULL,
     "Designation" citext NOT NULL,
-    "Quantite" numeric(18,2) NOT NULL,
+    "Quantite" numeric(18,3) NOT NULL,
     "PrixUnitaireHt" numeric(18,3) NOT NULL,
     "RemisePourcent" numeric(18,2) NOT NULL,
     "TauxTva" numeric(18,2) NOT NULL,
@@ -480,7 +480,7 @@ CREATE TABLE "BonsReception" (
     "DateCreation" timestamp without time zone NOT NULL,
     "DateModification" timestamp without time zone,
     "TauxRetenueSource" numeric(18,2) NOT NULL,
-    "MontantRetenueSource" numeric(18,2) NOT NULL,
+    "MontantRetenueSource" numeric(18,3) NOT NULL,
     CONSTRAINT "PK_BonsReception" PRIMARY KEY ("Id"),
     CONSTRAINT "FK_BonsReception_CommandesFournisseur_CommandeFournisseurId" FOREIGN KEY ("CommandeFournisseurId") REFERENCES "CommandesFournisseur" ("Id") ON DELETE RESTRICT,
     CONSTRAINT "FK_BonsReception_Fournisseurs_FournisseurId" FOREIGN KEY ("FournisseurId") REFERENCES "Fournisseurs" ("Id") ON DELETE CASCADE
@@ -726,7 +726,7 @@ SELECT setval(
     false);
 
 INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-VALUES ('20261221110310_PostgreSqlInitiale', '9.0.7');
+VALUES ('20261221110952_PostgreSqlInitiale', '9.0.7');
 
 COMMIT;
 

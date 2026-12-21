@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace GestionCommerciale.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261221110310_PostgreSqlInitiale")]
+    [Migration("20261221110952_PostgreSqlInitiale")]
     partial class PostgreSqlInitiale
     {
         /// <inheritdoc />
@@ -348,8 +348,8 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal>("MontantRetenueSource")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
                     b.Property<decimal>("MontantTTC")
                         .HasColumnType("decimal(18,3)");
@@ -1370,8 +1370,8 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("numeric(18,3)");
 
                     b.Property<decimal>("Quantite")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
                     b.Property<decimal>("RemisePourcent")
                         .HasPrecision(18, 2)

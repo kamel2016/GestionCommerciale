@@ -759,7 +759,7 @@ namespace GestionCommerciale.Migrations
                     FactureId = table.Column<int>(type: "integer", nullable: false),
                     ArticleId = table.Column<int>(type: "integer", nullable: false),
                     Designation = table.Column<string>(type: "citext", nullable: false),
-                    Quantite = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    Quantite = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     PrixUnitaireHt = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false),
                     RemisePourcent = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     TauxTva = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
@@ -834,7 +834,7 @@ namespace GestionCommerciale.Migrations
                     DateCreation = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     DateModification = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     TauxRetenueSource = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
-                    MontantRetenueSource = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false)
+                    MontantRetenueSource = table.Column<decimal>(type: "numeric(18,3)", precision: 18, scale: 3, nullable: false)
                 },
                 constraints: table =>
                 {

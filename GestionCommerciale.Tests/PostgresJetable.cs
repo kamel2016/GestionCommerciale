@@ -23,10 +23,20 @@ public sealed class PostgresFactAttribute : FactAttribute
     }
 }
 
+/// <summary>Même règle que <see cref="PostgresFactAttribute"/>, pour un test à plusieurs jeux de données.</summary>
+public sealed class PostgresTheoryAttribute : TheoryAttribute
+{
+    public PostgresTheoryAttribute()
+    {
+        if (Environment.GetEnvironmentVariable(PostgresFactAttribute.VariableActivation) != "1")
+            Skip = new PostgresFactAttribute().Skip;
+    }
+}
+
 /// <summary>
 /// Crée UNE base jetable par classe de tests et la supprime à la fin.
-/// PROVISOIRE (lots 1 à 4) : le schéma est créé par EnsureCreated(), car la migration initiale PostgreSQL n'existe pas encore
-/// (lot 5, à relire avec l'utilisateur avant toute application). Au lot 5, remplacer par Migrate().
+/// Le schéma est créé par la VRAIE migration (Migrate()), la même que celle qui sera appliquée en production :
+/// les tests vérifient donc aussi le script de docs/migration-postgresql-initiale.sql (accord de l'utilisateur du 2026-12-21).
 /// GARDE-FOUS (vérifiés AVANT toute connexion, y compris avant la suppression) :
 ///   1. le serveur doit être local (localhost, 127.0.0.1 ou ::1) : toute autre adresse est refusée ;
 ///   2. le nom de la base doit commencer par « gestioncommerciale_test_ ».
@@ -81,7 +91,7 @@ public sealed class BasePostgresJetableFixture : IDisposable
             ControlerCible(ChaineConnexion);
             _creee = true; // même en cas d'échec : Dispose tentera de supprimer la base jetable
             using var contexte = NouveauContexte();
-            contexte.Database.EnsureCreated();
+            contexte.Database.Migrate();
         }
     }
 

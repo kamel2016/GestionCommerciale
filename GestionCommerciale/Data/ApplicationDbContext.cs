@@ -392,13 +392,14 @@ namespace GestionCommerciale.Data
 
             // ============================================
             // Décimaux sans précision explicite : SQL Server leur appliquait decimal(18,2) par défaut.
-            // On fige ce comportement pour que PostgreSQL ne crée pas de « numeric » illimité.
+            // On fige ce comportement pour que PostgreSQL ne crée pas de « numeric » illimité, sauf deux champs passés à 3 décimales
+            // (décision de l'utilisateur du 2026-12-21 : un montant et une quantité, comme leurs équivalents ailleurs).
             // ============================================
             modelBuilder.Entity<BonReception>().Property(b => b.TauxRetenueSource).HasPrecision(18, 2);
-            modelBuilder.Entity<BonReception>().Property(b => b.MontantRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<BonReception>().Property(b => b.MontantRetenueSource).HasPrecision(18, 3);
             modelBuilder.Entity<Facture>().Property(f => f.RemiseGlobalePourcent).HasPrecision(18, 2);
             modelBuilder.Entity<Fournisseur>().Property(f => f.TauxRetenueSource).HasPrecision(18, 2);
-            modelBuilder.Entity<LigneFacture>().Property(l => l.Quantite).HasPrecision(18, 2);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.Quantite).HasPrecision(18, 3);
             modelBuilder.Entity<LigneFacture>().Property(l => l.RemisePourcent).HasPrecision(18, 2);
             modelBuilder.Entity<LigneFacture>().Property(l => l.TauxTva).HasPrecision(18, 2);
             modelBuilder.Entity<ParametresSociete>().Property(p => p.TauxFodec).HasPrecision(18, 2);
