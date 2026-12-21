@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
@@ -36,7 +36,7 @@ namespace GestionCommerciale.Pages.Factures
         public async Task<IActionResult> OnPostValiderAsync(int id)
         {
             var (ok, erreur) = await _factureService.ValiderAsync(id);
-            if (ok) Message = "Facture validée.";
+            if (ok) Message = "Facture validÃ©e.";
             else Erreur = erreur;
             return RedirectToPage(new { id });
         }
@@ -44,7 +44,7 @@ namespace GestionCommerciale.Pages.Factures
         public async Task<IActionResult> OnPostAnnulerAsync(int id)
         {
             var (ok, erreur) = await _factureService.AnnulerAsync(id);
-            if (ok) Message = "Facture annulée.";
+            if (ok) Message = "Facture annulÃ©e.";
             else Erreur = erreur;
             return RedirectToPage(new { id });
         }

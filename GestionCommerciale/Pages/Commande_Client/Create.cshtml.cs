@@ -1,4 +1,4 @@
-// Pages/Commande_Client/Create.cshtml.cs
+ï»¿// Pages/Commande_Client/Create.cshtml.cs
 
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
@@ -28,7 +28,7 @@ namespace GestionCommerciale.Pages.Commande_Client
         [BindProperty]
         public Models.CommandeClient CommandeClient { get; set; } = new();
 
-        // Lignes envoyées en JSON par le JS (évite les soucis de binding indexé)
+        // Lignes envoyÃ©es en JSON par le JS (Ã©vite les soucis de binding indexÃ©)
         [BindProperty]
         public string LignesJson { get; set; } = "[]";
 
@@ -59,12 +59,12 @@ namespace GestionCommerciale.Pages.Commande_Client
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Le numéro n'est jamais saisi ni posté : il est attribué à l'enregistrement par le service de numérotation (plan a, lot 2).
+            // Le numÃ©ro n'est jamais saisi ni postÃ© : il est attribuÃ© Ã  l'enregistrement par le service de numÃ©rotation (plan a, lot 2).
             ModelState.Remove("CommandeClient.NumeroCommande");
             var lignes = ParseLignes(LignesJson);
 
             if (!lignes.Any())
-                ModelState.AddModelError(string.Empty, "Ajoutez au moins un article à la commande.");
+                ModelState.AddModelError(string.Empty, "Ajoutez au moins un article Ã  la commande.");
 
             if (CommandeClient.ClientId == null)
                 ModelState.AddModelError("CommandeClient.ClientId", "Le client est obligatoire.");
@@ -77,35 +77,35 @@ namespace GestionCommerciale.Pages.Commande_Client
 
             try
             {
-                // Charger les articles réels pour recalculer les montants côté serveur
+                // Charger les articles rÃ©els pour recalculer les montants cÃ´tÃ© serveur
                 var articleIds = lignes.Select(l => l.ArticleId).Distinct().ToList();
                 var articles = await _context.Articles
                     .Where(a => articleIds.Contains(a.ID))
                     .ToDictionaryAsync(a => a.ID);
 
-                // Vérifications
+                // VÃ©rifications
                 foreach (var ligne in lignes)
                 {
                     if (!articles.TryGetValue(ligne.ArticleId, out var article))
                     {
-                        ModelState.AddModelError(string.Empty, "Un des articles sélectionnés est introuvable.");
+                        ModelState.AddModelError(string.Empty, "Un des articles sÃ©lectionnÃ©s est introuvable.");
                         await LoadDataAsync();
                         return Page();
                     }
 
                     if (ligne.Quantite <= 0)
                     {
-                        ModelState.AddModelError(string.Empty, $"Quantité invalide pour « {article.Libelle} ».");
+                        ModelState.AddModelError(string.Empty, $"QuantitÃ© invalide pour Â« {article.Libelle} Â».");
                         await LoadDataAsync();
                         return Page();
                     }
 
-                    // Vérification en LECTURE SEULE (règle A) : le stock physique actuel n'est ni réservé ni modifié par la commande.
+                    // VÃ©rification en LECTURE SEULE (rÃ¨gle A) : le stock physique actuel n'est ni rÃ©servÃ© ni modifiÃ© par la commande.
                     if (article.Quantite < ligne.Quantite)
                     {
                         ModelState.AddModelError(string.Empty,
-                            $"Quantité demandée supérieure au stock physique actuel pour « {article.Libelle} » (stock physique actuel : {article.Quantite}). " +
-                            "Cette vérification ne réserve pas le stock : la sortie n'a lieu qu'à la validation du bon de livraison.");
+                            $"QuantitÃ© demandÃ©e supÃ©rieure au stock physique actuel pour Â« {article.Libelle} Â» (stock physique actuel : {article.Quantite}). " +
+                            "Cette vÃ©rification ne rÃ©serve pas le stock : la sortie n'a lieu qu'Ã  la validation du bon de livraison.");
                         await LoadDataAsync();
                         return Page();
                     }
@@ -126,7 +126,7 @@ namespace GestionCommerciale.Pages.Commande_Client
                 {
                     var article = articles[ligne.ArticleId];
 
-                    // Prix de vente et taux de TVA de l'article COPIÉS sur la ligne : ils sont figés (le prix posté par le navigateur est ignoré).
+                    // Prix de vente et taux de TVA de l'article COPIÃ‰S sur la ligne : ils sont figÃ©s (le prix postÃ© par le navigateur est ignorÃ©).
                     commande.LignesCommande.Add(new LigneCommandeClient
                     {
                         ArticleId = article.ID,
@@ -134,27 +134,27 @@ namespace GestionCommerciale.Pages.Commande_Client
                         PrixUnitaire = article.PrixVenteHT,
                         TauxTVA = article.TauxTVA
                     });
-                    // Aucune écriture sur le stock : seul le bon de livraison validé fait sortir le stock (S7).
+                    // Aucune Ã©criture sur le stock : seul le bon de livraison validÃ© fait sortir le stock (S7).
                 }
 
-                // Règle de calcul unique (Helpers/CalculTotaux) : MontantLigne de chaque ligne, puis totaux au millime.
+                // RÃ¨gle de calcul unique (Helpers/CalculTotaux) : MontantLigne de chaque ligne, puis totaux au millime.
                 commande.RecalculerTotaux();
 
-                // Numéro attribué ICI, dans la même transaction que la commande : annulé avec elle si l'enregistrement échoue (pas de trou).
+                // NumÃ©ro attribuÃ© ICI, dans la mÃªme transaction que la commande : annulÃ© avec elle si l'enregistrement Ã©choue (pas de trou).
                 await using var transaction = await _context.Database.BeginTransactionAsync();
                 commande.NumeroCommande = await _numerotation.ProchainNumeroAsync("CC", DateTime.Today);
                 _context.CommandesClient.Add(commande);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-                TempData["Success"] = $"Commande {commande.NumeroCommande} créée avec succès.";
+                TempData["Success"] = $"Commande {commande.NumeroCommande} crÃ©Ã©e avec succÃ¨s.";
                 return RedirectToPage("Index");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erreur lors de la création de la commande client");
+                _logger.LogError(ex, "Erreur lors de la crÃ©ation de la commande client");
                 ModelState.AddModelError(string.Empty, Helpers.ErreursSql.EstInterblocage(ex)
-                    ? Helpers.ErreursSql.MessageInterblocage                                  // victime d'un interblocage (1205) : rien n'est enregistré
+                    ? Helpers.ErreursSql.MessageInterblocage                                  // victime d'un interblocage (1205) : rien n'est enregistrÃ©
                     : "Une erreur est survenue lors de l'enregistrement.");
                 await LoadDataAsync();
                 return Page();

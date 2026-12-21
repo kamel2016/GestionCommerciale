@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using GestionCommerciale.Models.Enums;
 using GestionCommerciale.Services.Interface;
@@ -24,7 +24,7 @@ namespace GestionCommerciale.Pages.Factures
         public Facture Facture { get; set; } = null!;
         public List<Reglement> Reglements { get; set; } = new();
 
-        /// <summary>Vrai quand le dernier envoi a dépassé le seuil d'alerte espèces : la page affiche la case de confirmation.</summary>
+        /// <summary>Vrai quand le dernier envoi a dÃ©passÃ© le seuil d'alerte espÃ¨ces : la page affiche la case de confirmation.</summary>
         public bool ConfirmationEspecesRequise { get; set; }
 
         [BindProperty]
@@ -36,7 +36,7 @@ namespace GestionCommerciale.Pages.Factures
 
             Nouveau.FactureId = id;
             Nouveau.DateReglement = DateTime.Today;
-            // Suggestion MODIFIABLE : la retenue encore attendue d'après la facture, le reste étant à encaisser. Le montant du certificat prime.
+            // Suggestion MODIFIABLE : la retenue encore attendue d'aprÃ¨s la facture, le reste Ã©tant Ã  encaisser. Le montant du certificat prime.
             var reste = Facture.ResteAPayer;
             var retenue = Facture.RetenueSourceApplicable
                 ? Math.Min(Math.Max(0m, Facture.MontantRetenueSource - Facture.RetenueRecue), reste)
@@ -58,7 +58,7 @@ namespace GestionCommerciale.Pages.Factures
             try
             {
                 await _service.AjouterAsync(Nouveau);
-                TempData["Success"] = "Règlement enregistré.";
+                TempData["Success"] = "RÃ¨glement enregistrÃ©.";
                 return RedirectToPage(new { id });
             }
             catch (ConfirmationEspecesRequiseException ex)
@@ -79,7 +79,7 @@ namespace GestionCommerciale.Pages.Factures
             try
             {
                 await _service.DeclarerImpayeAsync(reglementId, motif);
-                TempData["Success"] = "Règlement déclaré impayé : la créance est rouverte.";
+                TempData["Success"] = "RÃ¨glement dÃ©clarÃ© impayÃ© : la crÃ©ance est rouverte.";
             }
             catch (InvalidOperationException ex)
             {
@@ -93,7 +93,7 @@ namespace GestionCommerciale.Pages.Factures
             try
             {
                 await _service.AnnulerAsync(reglementId, motif);
-                TempData["Success"] = "Règlement annulé : la facture a été recalculée.";
+                TempData["Success"] = "RÃ¨glement annulÃ© : la facture a Ã©tÃ© recalculÃ©e.";
             }
             catch (InvalidOperationException ex)
             {

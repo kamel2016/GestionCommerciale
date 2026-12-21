@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.ViewModel;
@@ -65,7 +65,7 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
 
             if (!LignesCommande.Any())
             {
-                ModelState.AddModelError("", "Veuillez ajouter au moins un article à la commande.");
+                ModelState.AddModelError("", "Veuillez ajouter au moins un article Ã  la commande.");
                 await LoadDataAsync();
                 return Page();
             }
@@ -77,7 +77,7 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
             if (commandeDb == null)
                 return NotFound();
 
-            // Mise à jour des champs d'en-tête
+            // Mise Ã  jour des champs d'en-tÃªte
             commandeDb.DateCommande = CommandeFournisseur.DateCommande;
             commandeDb.DateLivraisonPrevue = CommandeFournisseur.DateLivraisonPrevue;
             commandeDb.FournisseurId = CommandeFournisseur.FournisseurId;
@@ -111,7 +111,7 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
                 throw;
             }
 
-            TempData["Success"] = "Commande fournisseur modifiée avec succès !";
+            TempData["Success"] = "Commande fournisseur modifiÃ©e avec succÃ¨s !";
             return RedirectToPage("./Index");
         }
 

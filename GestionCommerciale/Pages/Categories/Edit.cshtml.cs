@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+ï»¿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -46,22 +46,22 @@ namespace GestionCommerciale.Pages.Categories
             Category.Code = (Category.Code ?? string.Empty).Trim().ToUpperInvariant();
             Category.Name = (Category.Name ?? string.Empty).Trim();
 
-            // Unicité du code (hors catégorie courante)
+            // UnicitÃ© du code (hors catÃ©gorie courante)
             if (await _context.Categories.AnyAsync(c => c.Code == Category.Code && c.Id != Category.Id))
             {
-                ModelState.AddModelError("Category.Code", "Ce code est déjà utilisé par une autre catégorie.");
+                ModelState.AddModelError("Category.Code", "Ce code est dÃ©jÃ  utilisÃ© par une autre catÃ©gorie.");
             }
 
-            // Anti-cycle : une catégorie ne peut pas être son propre parent, ni le parent d'un de ses descendants
+            // Anti-cycle : une catÃ©gorie ne peut pas Ãªtre son propre parent, ni le parent d'un de ses descendants
             if (Category.ParentCategoryId.HasValue)
             {
                 if (Category.ParentCategoryId == Category.Id)
                 {
-                    ModelState.AddModelError("Category.ParentCategoryId", "Une catégorie ne peut pas être sa propre parente.");
+                    ModelState.AddModelError("Category.ParentCategoryId", "Une catÃ©gorie ne peut pas Ãªtre sa propre parente.");
                 }
                 else if (await IsDescendantAsync(Category.Id, Category.ParentCategoryId.Value))
                 {
-                    ModelState.AddModelError("Category.ParentCategoryId", "Cette catégorie parente est une sous-catégorie de la catégorie courante (cycle interdit).");
+                    ModelState.AddModelError("Category.ParentCategoryId", "Cette catÃ©gorie parente est une sous-catÃ©gorie de la catÃ©gorie courante (cycle interdit).");
                 }
             }
 
@@ -74,7 +74,7 @@ namespace GestionCommerciale.Pages.Categories
             var existing = await _context.Categories.FirstOrDefaultAsync(c => c.Id == Category.Id);
             if (existing == null) return NotFound();
 
-            // Mise à jour champ par champ (évite l'écrasement de CreatedAt / CreatedBy)
+            // Mise Ã  jour champ par champ (Ã©vite l'Ã©crasement de CreatedAt / CreatedBy)
             existing.Code = Category.Code;
             existing.Name = Category.Name;
             existing.Description = Category.Description;
@@ -92,13 +92,13 @@ namespace GestionCommerciale.Pages.Categories
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Erreur lors de la modification de la catégorie {Id}", Category.Id);
+                _logger.LogError(ex, "Erreur lors de la modification de la catÃ©gorie {Id}", Category.Id);
                 ModelState.AddModelError(string.Empty, "Impossible d'enregistrer les modifications.");
                 await LoadDataAsync(Category.Id);
                 return Page();
             }
 
-            TempData["SuccessMessage"] = $"La catégorie '{existing.Name}' a été modifiée avec succès.";
+            TempData["SuccessMessage"] = $"La catÃ©gorie '{existing.Name}' a Ã©tÃ© modifiÃ©e avec succÃ¨s.";
             return RedirectToPage("./Index");
         }
 
@@ -122,7 +122,7 @@ namespace GestionCommerciale.Pages.Categories
 
         private async Task LoadDataAsync(int categoryId)
         {
-            // On exclut la catégorie elle-même de la liste des parents possibles
+            // On exclut la catÃ©gorie elle-mÃªme de la liste des parents possibles
             var categories = await _context.Categories
                 .AsNoTracking()
                 .Where(c => c.IsActive && c.Id != categoryId)

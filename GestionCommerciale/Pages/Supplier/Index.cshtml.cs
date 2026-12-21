@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -29,7 +29,7 @@ namespace GestionCommerciale.Pages.Suppliers
         [BindProperty(SupportsGet = true, Name = "page")] public int CurrentPage { get; set; } = 1;
         [BindProperty(SupportsGet = true, Name = "pageSize")] public int PageSize { get; set; } = 10;
 
-        // ---------- Résultats ----------
+        // ---------- RÃ©sultats ----------
         public List<FournisseurListItem> Fournisseurs { get; set; } = new();
         public int TotalCount { get; set; }
         public int TotalPages { get; set; }
@@ -100,7 +100,7 @@ namespace GestionCommerciale.Pages.Suppliers
             f.DateModification = DateTime.Now;
             await _db.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Fournisseur « {f.Nom} » " + (f.EstActif ? "activé." : "désactivé.");
+            TempData["SuccessMessage"] = $"Fournisseur Â« {f.Nom} Â» " + (f.EstActif ? "activÃ©." : "dÃ©sactivÃ©.");
             return RedirectToCurrent();
         }
 
@@ -123,26 +123,26 @@ namespace GestionCommerciale.Pages.Suppliers
                 if (f.Articles.Any())
                 {
                     TempData["ErrorMessage"] =
-                        $"Suppression impossible : {f.Articles.Count} article(s) sont liés à « {f.Nom} ».";
+                        $"Suppression impossible : {f.Articles.Count} article(s) sont liÃ©s Ã  Â« {f.Nom} Â».";
                     return RedirectToCurrent();
                 }
 
                 if (f.CommandesFournisseur.Any())
                 {
                     TempData["ErrorMessage"] =
-                        $"Suppression impossible : {f.CommandesFournisseur.Count} commande(s) sont liées à « {f.Nom} ». Désactivez-le plutôt.";
+                        $"Suppression impossible : {f.CommandesFournisseur.Count} commande(s) sont liÃ©es Ã  Â« {f.Nom} Â». DÃ©sactivez-le plutÃ´t.";
                     return RedirectToCurrent();
                 }
 
                 _db.Fournisseurs.Remove(f);
                 await _db.SaveChangesAsync();
 
-                TempData["SuccessMessage"] = $"Fournisseur « {f.Nom} » supprimé.";
+                TempData["SuccessMessage"] = $"Fournisseur Â« {f.Nom} Â» supprimÃ©.";
             }
             catch (DbUpdateException ex)
             {
                 _logger.LogError(ex, "Erreur de suppression du fournisseur {Id}", id);
-                TempData["ErrorMessage"] = "Suppression impossible : le fournisseur est référencé ailleurs.";
+                TempData["ErrorMessage"] = "Suppression impossible : le fournisseur est rÃ©fÃ©rencÃ© ailleurs.";
             }
 
             return RedirectToCurrent();

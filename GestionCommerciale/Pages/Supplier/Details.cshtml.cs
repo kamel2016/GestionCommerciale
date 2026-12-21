@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+Ôªøusing Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
@@ -36,7 +36,7 @@ namespace GestionCommerciale.Pages.Suppliers
         {
             "create" => "Nouveau Fournisseur",
             "edit" => "Modifier le Fournisseur",
-            _ => "DÈtails du Fournisseur"
+            _ => "D√©tails du Fournisseur"
         };
 
         public string FormAction => Mode switch
@@ -104,14 +104,14 @@ namespace GestionCommerciale.Pages.Suppliers
 
                 if (await CheckCodeSupplierExists(Supplier.CodeFournisseur))
                 {
-                    ModelState.AddModelError("Supplier.CodeFournisseur", "Ce code fournisseur existe dÈj‡.");
+                    ModelState.AddModelError("Supplier.CodeFournisseur", "Ce code fournisseur existe d√©j√†.");
                     Supplier.IsEditMode = true;
                     return Page();
                 }
 
                 if (!string.IsNullOrEmpty(Supplier.Email) && await CheckEmailExists(Supplier.Email))
                 {
-                    ModelState.AddModelError("Supplier.Email", "Cette adresse email est dÈj‡ utilisÈe.");
+                    ModelState.AddModelError("Supplier.Email", "Cette adresse email est d√©j√† utilis√©e.");
                     Supplier.IsEditMode = true;
                     return Page();
                 }
@@ -119,14 +119,14 @@ namespace GestionCommerciale.Pages.Suppliers
                 PrepareSupplierForCreation();
                 var supplierId = await CreateSupplierSimulation(Supplier);
 
-                _logger.LogInformation($"Nouveau fournisseur crÈÈ avec l'ID {supplierId}");
-                TempData["SuccessMessage"] = $"Le fournisseur {Supplier.RaisonSociale} a ÈtÈ crÈÈ avec succËs.";
+                _logger.LogInformation($"Nouveau fournisseur cr√©√© avec l'ID {supplierId}");
+                TempData["SuccessMessage"] = $"Le fournisseur {Supplier.RaisonSociale} a √©t√© cr√©√© avec succ√®s.";
                 return RedirectToPage("./SupplierDetails", new { id = supplierId, mode = "view" });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erreur lors de la crÈation du fournisseur");
-                ModelState.AddModelError("", "Erreur lors de la crÈation du fournisseur: " + ex.Message);
+                _logger.LogError(ex, "Erreur lors de la cr√©ation du fournisseur");
+                ModelState.AddModelError("", "Erreur lors de la cr√©ation du fournisseur: " + ex.Message);
                 Supplier.IsEditMode = true;
                 return Page();
             }
@@ -156,7 +156,7 @@ namespace GestionCommerciale.Pages.Suppliers
                 if (Supplier.CodeFournisseur != originalSupplier.CodeFournisseur &&
                     await CheckCodeSupplierExists(Supplier.CodeFournisseur))
                 {
-                    ModelState.AddModelError("Supplier.CodeFournisseur", "Ce code fournisseur existe dÈj‡.");
+                    ModelState.AddModelError("Supplier.CodeFournisseur", "Ce code fournisseur existe d√©j√†.");
                     Supplier.IsEditMode = true;
                     return Page();
                 }
@@ -165,7 +165,7 @@ namespace GestionCommerciale.Pages.Suppliers
                     Supplier.Email != originalSupplier.Email &&
                     await CheckEmailExists(Supplier.Email))
                 {
-                    ModelState.AddModelError("Supplier.Email", "Cette adresse email est dÈj‡ utilisÈe.");
+                    ModelState.AddModelError("Supplier.Email", "Cette adresse email est d√©j√† utilis√©e.");
                     Supplier.IsEditMode = true;
                     return Page();
                 }
@@ -174,8 +174,8 @@ namespace GestionCommerciale.Pages.Suppliers
                 var changes = DetectChanges(originalSupplier, Supplier);
                 await UpdateSupplierSimulation(Supplier, changes);
 
-                _logger.LogInformation($"Fournisseur {Id} modifiÈ avec {changes.Count} changement(s)");
-                TempData["SuccessMessage"] = $"Le fournisseur {Supplier.RaisonSociale} a ÈtÈ modifiÈ avec succËs.";
+                _logger.LogInformation($"Fournisseur {Id} modifi√© avec {changes.Count} changement(s)");
+                TempData["SuccessMessage"] = $"Le fournisseur {Supplier.RaisonSociale} a √©t√© modifi√© avec succ√®s.";
                 return RedirectToPage("./SupplierDetails", new { id = Id, mode = "view" });
             }
             catch (Exception ex)
@@ -201,8 +201,8 @@ namespace GestionCommerciale.Pages.Suppliers
                 }
 
                 await DeleteSupplierSimulation(Id.Value);
-                _logger.LogInformation($"Fournisseur {Id} ({supplier.RaisonSociale}) supprimÈ");
-                TempData["SuccessMessage"] = $"Le fournisseur {supplier.RaisonSociale} a ÈtÈ supprimÈ avec succËs.";
+                _logger.LogInformation($"Fournisseur {Id} ({supplier.RaisonSociale}) supprim√©");
+                TempData["SuccessMessage"] = $"Le fournisseur {supplier.RaisonSociale} a √©t√© supprim√© avec succ√®s.";
                 return RedirectToPage("./Index");
             }
             catch (Exception ex)
@@ -213,7 +213,7 @@ namespace GestionCommerciale.Pages.Suppliers
             }
         }
 
-        // MÈthodes de simulation
+        // M√©thodes de simulation
         private async Task<SupplierDetailsViewModel?> LoadSupplierAsync(int supplierId)
         {
             await Task.Delay(150);
@@ -234,9 +234,9 @@ namespace GestionCommerciale.Pages.Suppliers
                     CodePostal = "75001",
                     Ville = "Paris",
                     Pays = "France",
-                    Zone = "Œle-de-France",
+                    Zone = "√éle-de-France",
                     TypeFournisseur = "Distributeur",
-                    TypeCategorie = "MatÈriel Informatique",
+                    TypeCategorie = "Mat√©riel Informatique",
                     ConditionPaiement = "30 jours fin de mois",
                     DelaiLivraison = 3,
                     RemiseNegociee = 12.5m,
@@ -249,7 +249,7 @@ namespace GestionCommerciale.Pages.Suppliers
                     Banque = "BNP Paribas Entreprises",
                     Iban = "FR7630001007941234567890185",
                     Bic = "BNPAFRPPXXX",
-                    Commentaires = "Fournisseur principal pour le matÈriel informatique.\nExcellente rÈactivitÈ et qualitÈ de service.",
+                    Commentaires = "Fournisseur principal pour le mat√©riel informatique.\nExcellente r√©activit√© et qualit√© de service.",
                     DateCreation = DateTime.Now.AddMonths(-12),
                     DateModification = DateTime.Now.AddDays(-3),
                     IsActive = true
@@ -266,7 +266,7 @@ namespace GestionCommerciale.Pages.Suppliers
                     CodePostal = "69001",
                     Ville = "Lyon",
                     Pays = "France",
-                    Zone = "RhÙne-Alpes",
+                    Zone = "Rh√¥ne-Alpes",
                     TypeFournisseur = "Grossiste",
                     TypeCategorie = "Fournitures Bureau",
                     ConditionPaiement = "45 jours net",
@@ -311,7 +311,7 @@ namespace GestionCommerciale.Pages.Suppliers
             if (string.IsNullOrWhiteSpace(Supplier.CodeFournisseur))
                 ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur est obligatoire.");
             else if (Supplier.CodeFournisseur.Length < 3)
-                ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur doit contenir au moins 3 caractËres.");
+                ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur doit contenir au moins 3 caract√®res.");
 
             if (string.IsNullOrWhiteSpace(Supplier.RaisonSociale))
                 ModelState.AddModelError("Supplier.RaisonSociale", "La raison sociale est obligatoire.");
@@ -337,9 +337,9 @@ namespace GestionCommerciale.Pages.Suppliers
         {
             Zones = new List<SelectListItem>
             {
-                new() { Text = "SÈlectionner une zone...", Value = "" },
-                new() { Text = "Œle-de-France", Value = "Œle-de-France" },
-                new() { Text = "RhÙne-Alpes", Value = "RhÙne-Alpes" },
+                new() { Text = "S√©lectionner une zone...", Value = "" },
+                new() { Text = "√éle-de-France", Value = "√éle-de-France" },
+                new() { Text = "Rh√¥ne-Alpes", Value = "Rh√¥ne-Alpes" },
                 new() { Text = "PACA", Value = "PACA" },
                 new() { Text = "Nord-Pas-de-Calais", Value = "Nord-Pas-de-Calais" },
                 new() { Text = "Aquitaine", Value = "Aquitaine" },
@@ -348,8 +348,8 @@ namespace GestionCommerciale.Pages.Suppliers
 
             TypesCategorie = new List<SelectListItem>
             {
-                new() { Text = "SÈlectionner...", Value = "" },
-                new() { Text = "MatÈriel Informatique", Value = "MatÈriel Informatique" },
+                new() { Text = "S√©lectionner...", Value = "" },
+                new() { Text = "Mat√©riel Informatique", Value = "Mat√©riel Informatique" },
                 new() { Text = "Fournitures Bureau", Value = "Fournitures Bureau" },
                 new() { Text = "Maintenance", Value = "Maintenance" },
                 new() { Text = "Consommables", Value = "Consommables" },
@@ -359,18 +359,18 @@ namespace GestionCommerciale.Pages.Suppliers
 
             TypesFournisseur = new List<SelectListItem>
             {
-                new() { Text = "SÈlectionner...", Value = "" },
+                new() { Text = "S√©lectionner...", Value = "" },
                 new() { Text = "Fabricant", Value = "Fabricant" },
                 new() { Text = "Distributeur", Value = "Distributeur" },
                 new() { Text = "Grossiste", Value = "Grossiste" },
-                new() { Text = "DÈtaillant", Value = "DÈtaillant" },
+                new() { Text = "D√©taillant", Value = "D√©taillant" },
                 new() { Text = "Prestataire de services", Value = "Prestataire de services" },
                 new() { Text = "Sous-traitant", Value = "Sous-traitant" }
             };
 
             ConditionsPaiement = new List<SelectListItem>
             {
-                new() { Text = "SÈlectionner...", Value = "" },
+                new() { Text = "S√©lectionner...", Value = "" },
                 new() { Text = "Comptant", Value = "Comptant" },
                 new() { Text = "30 jours net", Value = "30 jours net" },
                 new() { Text = "30 jours fin de mois", Value = "30 jours fin de mois" },
@@ -430,7 +430,7 @@ namespace GestionCommerciale.Pages.Suppliers
                     IsActive = true
                 };
                 Supplier.CodeFournisseur = GenerateSupplierCode();
-                TempData["InfoMessage"] = "Fournisseur dupliquÈ. Veuillez modifier les informations nÈcessaires.";
+                TempData["InfoMessage"] = "Fournisseur dupliqu√©. Veuillez modifier les informations n√©cessaires.";
             }
             else
             {
@@ -487,7 +487,7 @@ namespace GestionCommerciale.Pages.Suppliers
         {
             await Task.Delay(200);
             var supplierId = new Random().Next(1000, 9999);
-            _logger.LogInformation($"Fournisseur crÈÈ - ID: {supplierId}, Code: {supplier.CodeFournisseur}");
+            _logger.LogInformation($"Fournisseur cr√©√© - ID: {supplierId}, Code: {supplier.CodeFournisseur}");
             return supplierId;
         }
 
@@ -503,7 +503,7 @@ namespace GestionCommerciale.Pages.Suppliers
         private async Task DeleteSupplierSimulation(int supplierId)
         {
             await Task.Delay(150);
-            _logger.LogInformation($"Fournisseur {supplierId} marquÈ comme supprimÈ");
+            _logger.LogInformation($"Fournisseur {supplierId} marqu√© comme supprim√©");
         }
 
         private Dictionary<string, (object?, object?)> DetectChanges(SupplierDetailsViewModel original, SupplierDetailsViewModel modified)

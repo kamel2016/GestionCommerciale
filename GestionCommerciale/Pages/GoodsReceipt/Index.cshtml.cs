@@ -1,4 +1,4 @@
-// Pages/GoodsReceipt/Index.cshtml.cs
+ï»¿// Pages/GoodsReceipt/Index.cshtml.cs
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.ViewModel;
@@ -95,8 +95,8 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erreur lors du chargement des bons de réception");
-                TempData["ErrorMessage"] = "Erreur lors du chargement des données.";
+                _logger.LogError(ex, "Erreur lors du chargement des bons de rÃ©ception");
+                TempData["ErrorMessage"] = "Erreur lors du chargement des donnÃ©es.";
                 return Page();
             }
         }

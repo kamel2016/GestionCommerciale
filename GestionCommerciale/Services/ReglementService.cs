@@ -1,4 +1,5 @@
-﻿using GestionCommerciale.Data;
+﻿using GestionCommerciale.Helpers;
+using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Models.Enums;
@@ -68,7 +69,7 @@ namespace GestionCommerciale.Services
                 throw new InvalidOperationException("Cette facture est déjà entièrement réglée.");
             if (total > reste)
                 throw new InvalidOperationException(
-                    $"Le règlement (encaissé + retenue à la source = {total:N3} DT) dépasse le reste à payer ({reste:N3} DT).");
+                    $"Le règlement (encaissé + retenue à la source = {FormatMontants.Dinars(total)} DT) dépasse le reste à payer ({FormatMontants.Dinars(reste)} DT).");
 
             if (reglement.Mode == ModeReglement.Especes && reglement.Montant > 0 && !reglement.DepassementEspecesConfirme)
             {
@@ -82,7 +83,7 @@ namespace GestionCommerciale.Services
                     var cumul = dejaEnEspeces + reglement.Montant;
                     if (cumul > seuil)
                         throw new ConfirmationEspecesRequiseException(
-                            $"Le cumul des règlements en espèces de cette facture ({cumul:N3} DT) dépasse le seuil d'alerte de {seuil:N3} DT. " +
+                            $"Le cumul des règlements en espèces de cette facture ({FormatMontants.Dinars(cumul)} DT) dépasse le seuil d'alerte de {FormatMontants.Dinars(seuil)} DT. " +
                             "Cochez la confirmation pour l'enregistrer malgré tout.");
                 }
             }

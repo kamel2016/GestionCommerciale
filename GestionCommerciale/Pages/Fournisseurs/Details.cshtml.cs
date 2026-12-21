@@ -1,4 +1,4 @@
-using GestionCommerciale.Models;
+Ôªøusing GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -56,10 +56,10 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 return Page();
             }
 
-            // VÈrifier si l'email existe dÈj‡ (sauf pour le client actuel)
+            // V√©rifier si l'email existe d√©j√† (sauf pour le client actuel)
             //if (await _context.Clients.AnyAsync(c => c.Email == Client.Email && c.Id != Client.Id))
             //{
-            //    ModelState.AddModelError("Client.Email", "Un client avec cet email existe dÈj‡.");
+            //    ModelState.AddModelError("Client.Email", "Un client avec cet email existe d√©j√†.");
             //    return Page();
             //}
 

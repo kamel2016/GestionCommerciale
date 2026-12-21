@@ -1,4 +1,4 @@
-// Pages/Commande_Client/Edit.cshtml.cs
+ï»¿// Pages/Commande_Client/Edit.cshtml.cs
 
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
@@ -26,7 +26,7 @@ namespace GestionCommerciale.Pages.Commande_Client
         [BindProperty]
         public CommandeInput Input { get; set; } = new();
 
-        // Lignes envoyées en JSON par le JS
+        // Lignes envoyÃ©es en JSON par le JS
         [BindProperty]
         public string LignesJson { get; set; } = "[]";
 
@@ -35,7 +35,7 @@ namespace GestionCommerciale.Pages.Commande_Client
         public List<LigneDto> LignesExistantes { get; set; } = new();
         public List<string> ModesPaiement { get; set; } = new()
         {
-            "Espèces", "Chèque", "Virement", "Carte bancaire", "Prélèvement"
+            "EspÃ¨ces", "ChÃ¨que", "Virement", "Carte bancaire", "PrÃ©lÃ¨vement"
         };
 
         public class CommandeInput
@@ -114,7 +114,7 @@ namespace GestionCommerciale.Pages.Commande_Client
                 ArticleNom = l.Article?.Libelle ?? string.Empty,
                 Quantite = l.Quantite,
                 PrixUnitaire = l.PrixUnitaire,
-                TauxTVA = l.TauxTVA,   // taux figé sur la ligne (et non le taux actuel de l'article)
+                TauxTVA = l.TauxTVA,   // taux figÃ© sur la ligne (et non le taux actuel de l'article)
                 MontantLigne = l.PrixUnitaire * l.Quantite
             }).ToList();
 
@@ -130,7 +130,7 @@ namespace GestionCommerciale.Pages.Commande_Client
 
             if (!lignes.Any())
             {
-                ModelState.AddModelError(string.Empty, "Ajoutez au moins un article à la commande.");
+                ModelState.AddModelError(string.Empty, "Ajoutez au moins un article Ã  la commande.");
             }
 
             if (!ModelState.IsValid)
@@ -160,21 +160,21 @@ namespace GestionCommerciale.Pages.Commande_Client
                     return Page();
                 }
 
-                // 1. La commande ne touche JAMAIS au stock (S7). Une commande déjà liée à un bon de livraison garde ses lignes :
-                //    le lien ligne de BL -> ligne de commande et QuantiteLivree en dépendent (les recréer les perdrait).
+                // 1. La commande ne touche JAMAIS au stock (S7). Une commande dÃ©jÃ  liÃ©e Ã  un bon de livraison garde ses lignes :
+                //    le lien ligne de BL -> ligne de commande et QuantiteLivree en dÃ©pendent (les recrÃ©er les perdrait).
                 var anciennesLignes = commande.LignesCommande.ToList();
                 var lignesModifiees = !MemesLignes(anciennesLignes, lignes);
                 if (lignesModifiees && await _context.BonsLivraison.AnyAsync(b => b.CommandeClientId == commande.Id))
                 {
                     ModelState.AddModelError(string.Empty,
-                        "Cette commande est déjà liée à un bon de livraison : ses lignes ne peuvent plus être modifiées. " +
-                        "Vous pouvez modifier l'en-tête (dates, statut, commentaire).");
+                        "Cette commande est dÃ©jÃ  liÃ©e Ã  un bon de livraison : ses lignes ne peuvent plus Ãªtre modifiÃ©es. " +
+                        "Vous pouvez modifier l'en-tÃªte (dates, statut, commentaire).");
                     LignesExistantes = lignes;
                     await LoadDataAsync();
                     return Page();
                 }
 
-                // 2. Charger les articles et, si les lignes changent, vérifier le stock physique actuel (lecture seule, sans réservation)
+                // 2. Charger les articles et, si les lignes changent, vÃ©rifier le stock physique actuel (lecture seule, sans rÃ©servation)
                 var nouvellesIds = lignes.Select(l => l.ArticleId).Distinct().ToList();
                 var articles = await _context.Articles
                     .Where(a => nouvellesIds.Contains(a.ID))
@@ -184,7 +184,7 @@ namespace GestionCommerciale.Pages.Commande_Client
                 {
                     if (!articles.TryGetValue(l.ArticleId, out var article))
                     {
-                        ModelState.AddModelError(string.Empty, "Un article sélectionné est introuvable.");
+                        ModelState.AddModelError(string.Empty, "Un article sÃ©lectionnÃ© est introuvable.");
                         LignesExistantes = lignes;
                         await LoadDataAsync();
                         return Page();
@@ -193,15 +193,15 @@ namespace GestionCommerciale.Pages.Commande_Client
                     if (lignesModifiees && article.Quantite < l.Quantite)
                     {
                         ModelState.AddModelError(string.Empty,
-                            $"Quantité demandée supérieure au stock physique actuel pour « {article.Libelle} » (stock physique actuel : {article.Quantite}). " +
-                            "Cette vérification ne réserve pas le stock : la sortie n'a lieu qu'à la validation du bon de livraison.");
+                            $"QuantitÃ© demandÃ©e supÃ©rieure au stock physique actuel pour Â« {article.Libelle} Â» (stock physique actuel : {article.Quantite}). " +
+                            "Cette vÃ©rification ne rÃ©serve pas le stock : la sortie n'a lieu qu'Ã  la validation du bon de livraison.");
                         LignesExistantes = lignes;
                         await LoadDataAsync();
                         return Page();
                     }
                 }
 
-                // 3. Remplacer les lignes et recalculer les montants, seulement si les lignes ont changé (aucune écriture sur le stock)
+                // 3. Remplacer les lignes et recalculer les montants, seulement si les lignes ont changÃ© (aucune Ã©criture sur le stock)
                 if (lignesModifiees)
                 {
                     _context.LignesCommandeClient.RemoveRange(anciennesLignes);
@@ -212,7 +212,7 @@ namespace GestionCommerciale.Pages.Commande_Client
                     {
                         var article = articles[l.ArticleId];
 
-                        // Prix et TVA figés : un article déjà présent dans la commande garde le prix de vente et le taux d'origine ;
+                        // Prix et TVA figÃ©s : un article dÃ©jÃ  prÃ©sent dans la commande garde le prix de vente et le taux d'origine ;
                         // un article nouveau prend le prix de vente et le taux ACTUELS de l'article (jamais PrixAchatHT).
                         var existante = anciennesLignes.FirstOrDefault(x => x.ArticleId == article.ID);
                         commande.LignesCommande.Add(new LigneCommandeClient
@@ -224,11 +224,11 @@ namespace GestionCommerciale.Pages.Commande_Client
                         });
                     }
 
-                    // Règle de calcul unique (Helpers/CalculTotaux) : MontantLigne de chaque ligne, puis totaux au millime.
+                    // RÃ¨gle de calcul unique (Helpers/CalculTotaux) : MontantLigne de chaque ligne, puis totaux au millime.
                     commande.RecalculerTotaux();
                 }
 
-                // 4. Mettre à jour l'entête
+                // 4. Mettre Ã  jour l'entÃªte
                 commande.ClientId = client.Id;
                 commande.DateCommande = Input.DateCommande;
                 commande.DateLivraison = Input.DateLivraison;
@@ -238,12 +238,12 @@ namespace GestionCommerciale.Pages.Commande_Client
 
                 await _context.SaveChangesAsync();
 
-                TempData["Success"] = $"Commande {commande.NumeroCommande} modifiée avec succès.";
+                TempData["Success"] = $"Commande {commande.NumeroCommande} modifiÃ©e avec succÃ¨s.";
                 return RedirectToPage("Index");
             }
             catch (DbUpdateConcurrencyException)
             {
-                ModelState.AddModelError(string.Empty, "La commande a été modifiée par un autre utilisateur. Rechargez la page.");
+                ModelState.AddModelError(string.Empty, "La commande a Ã©tÃ© modifiÃ©e par un autre utilisateur. Rechargez la page.");
                 LignesExistantes = lignes;
                 await LoadDataAsync();
                 return Page();
@@ -258,7 +258,7 @@ namespace GestionCommerciale.Pages.Commande_Client
             }
         }
 
-        /// <summary>Vrai si les lignes saisies sont les mêmes que celles enregistrées (mêmes articles, mêmes quantités totales par article).</summary>
+        /// <summary>Vrai si les lignes saisies sont les mÃªmes que celles enregistrÃ©es (mÃªmes articles, mÃªmes quantitÃ©s totales par article).</summary>
         private static bool MemesLignes(IEnumerable<LigneCommandeClient> existantes, IEnumerable<LigneDto> saisies)
         {
             var a = existantes.GroupBy(l => l.ArticleId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantite));

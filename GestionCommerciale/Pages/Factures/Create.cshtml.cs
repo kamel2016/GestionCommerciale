@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -18,7 +18,7 @@ namespace GestionCommerciale.Pages.Factures
             _factureService = factureService;
         }
 
-        // Pré-sélection depuis la page du BL : /Factures/Create?blId=5
+        // PrÃ©-sÃ©lection depuis la page du BL : /Factures/Create?blId=5
         [BindProperty(SupportsGet = true)]
         public int? BlId { get; set; }
 
@@ -55,7 +55,7 @@ namespace GestionCommerciale.Pages.Factures
 
         private async Task ChargerBonsLivraison()
         {
-            // BL pas encore facturés (aucune facture non annulée liée)
+            // BL pas encore facturÃ©s (aucune facture non annulÃ©e liÃ©e)
             var dejaFactures = _db.Factures
                 .Where(f => f.BonLivraisonId != null && f.Statut != Enums.StatutFacture.Annulee)
                 .Select(f => f.BonLivraisonId!.Value);
@@ -70,8 +70,8 @@ namespace GestionCommerciale.Pages.Factures
             BonsLivraison = bls.Select(b => new SelectListItem
             {
                 Value = b.ID.ToString(),
-                // Adapte b.Client.Nom et b.Numero à tes propriétés réelles
-                Text = $"BL n° {b.ID} - {b.Client?.Nom}"
+                // Adapte b.Client.Nom et b.Numero Ã  tes propriÃ©tÃ©s rÃ©elles
+                Text = $"BL nÂ° {b.ID} - {b.Client?.Nom}"
             }).ToList();
         }
     }

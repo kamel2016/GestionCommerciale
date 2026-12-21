@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+ï»¿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using GestionCommerciale.Data;
@@ -67,7 +67,7 @@ namespace GestionCommerciale.Pages.Categories
                 .Take(PageSize)
                 .ToListAsync();
 
-            // Compteurs d'articles et de sous-catégories sans charger les collections complètes
+            // Compteurs d'articles et de sous-catÃ©gories sans charger les collections complÃ¨tes
             var ids = Categories.Select(c => c.Id).ToList();
 
             var articleCounts = await _context.Articles
@@ -92,13 +92,13 @@ namespace GestionCommerciale.Pages.Categories
         public Dictionary<int, int> ArticleCounts { get; set; } = new();
         public Dictionary<int, int> SubCategoryCounts { get; set; } = new();
 
-        // ----- Activer / désactiver -----
+        // ----- Activer / dÃ©sactiver -----
         public async Task<IActionResult> OnPostToggleStatusAsync(int id)
         {
             var category = await _context.Categories.FindAsync(id);
             if (category == null)
             {
-                TempData["ErrorMessage"] = "Catégorie introuvable.";
+                TempData["ErrorMessage"] = "CatÃ©gorie introuvable.";
                 return RedirectToPage();
             }
 
@@ -108,7 +108,7 @@ namespace GestionCommerciale.Pages.Categories
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] =
-                $"La catégorie '{category.Name}' a été {(category.IsActive ? "activée" : "désactivée")}.";
+                $"La catÃ©gorie '{category.Name}' a Ã©tÃ© {(category.IsActive ? "activÃ©e" : "dÃ©sactivÃ©e")}.";
             return RedirectToPage(new { SearchTerm, StatusFilter, p = PageNumber });
         }
 
@@ -118,21 +118,21 @@ namespace GestionCommerciale.Pages.Categories
             var category = await _context.Categories.FindAsync(id);
             if (category == null)
             {
-                TempData["ErrorMessage"] = "Catégorie introuvable.";
+                TempData["ErrorMessage"] = "CatÃ©gorie introuvable.";
                 return RedirectToPage();
             }
 
             if (await _context.Articles.AnyAsync(a => a.CategoryId == id))
             {
                 TempData["ErrorMessage"] =
-                    $"Impossible de supprimer '{category.Name}' : des articles y sont rattachés.";
+                    $"Impossible de supprimer '{category.Name}' : des articles y sont rattachÃ©s.";
                 return RedirectToPage();
             }
 
             if (await _context.Categories.AnyAsync(c => c.ParentCategoryId == id))
             {
                 TempData["ErrorMessage"] =
-                    $"Impossible de supprimer '{category.Name}' : elle contient des sous-catégories.";
+                    $"Impossible de supprimer '{category.Name}' : elle contient des sous-catÃ©gories.";
                 return RedirectToPage();
             }
 
@@ -141,12 +141,12 @@ namespace GestionCommerciale.Pages.Categories
             try
             {
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = $"La catégorie '{category.Name}' a été supprimée.";
+                TempData["SuccessMessage"] = $"La catÃ©gorie '{category.Name}' a Ã©tÃ© supprimÃ©e.";
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Erreur lors de la suppression de la catégorie {Id}", id);
-                TempData["ErrorMessage"] = "Erreur lors de la suppression de la catégorie.";
+                _logger.LogError(ex, "Erreur lors de la suppression de la catÃ©gorie {Id}", id);
+                TempData["ErrorMessage"] = "Erreur lors de la suppression de la catÃ©gorie.";
             }
 
             return RedirectToPage();

@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -38,10 +38,10 @@ namespace GestionCommerciale.Pages.Parametres
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // LogoPath n'est pas saisi dans le formulaire : on l'ignore à la validation
+            // LogoPath n'est pas saisi dans le formulaire : on l'ignore Ã  la validation
             ModelState.Remove("Parametres.LogoPath");
 
-            // S18c : mentions obligatoires des factures (contrôle applicatif, pas de contrainte en base)
+            // S18c : mentions obligatoires des factures (contrÃ´le applicatif, pas de contrainte en base)
             Parametres.MatriculeFiscale = MatriculeFiscal.Normaliser(Parametres.MatriculeFiscale);
             if (string.IsNullOrWhiteSpace(Parametres.MatriculeFiscale))
                 ModelState.AddModelError("Parametres.MatriculeFiscale", "Le matricule fiscal est obligatoire.");
@@ -88,12 +88,12 @@ namespace GestionCommerciale.Pages.Parametres
 
                 if (!autorises.Contains(ext))
                 {
-                    ModelState.AddModelError("LogoFile", "Format non supporté (PNG ou JPG uniquement).");
+                    ModelState.AddModelError("LogoFile", "Format non supportÃ© (PNG ou JPG uniquement).");
                     return Page();
                 }
                 if (LogoFile.Length > 2 * 1024 * 1024)
                 {
-                    ModelState.AddModelError("LogoFile", "Le logo ne doit pas dépasser 2 Mo.");
+                    ModelState.AddModelError("LogoFile", "Le logo ne doit pas dÃ©passer 2 Mo.");
                     return Page();
                 }
 
@@ -114,7 +114,7 @@ namespace GestionCommerciale.Pages.Parametres
             }
 
             await _db.SaveChangesAsync();
-            Message = "Paramètres enregistrés avec succès.";
+            Message = "ParamÃ¨tres enregistrÃ©s avec succÃ¨s.";
             return RedirectToPage();
         }
 

@@ -1,4 +1,5 @@
-﻿﻿using GestionCommerciale.Data;
+﻿using GestionCommerciale.Helpers;
+using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 
 /// <summary>
@@ -55,7 +56,7 @@ public class StockService : IStockService
             return ResultatStock.Echec("Le motif ne doit pas dépasser 250 caractères.");
 
         if (Math.Abs((long)quantite) > QuantiteMaximaleParMouvement)
-            return ResultatStock.Echec($"La quantité ne doit pas dépasser {QuantiteMaximaleParMouvement:N0} par mouvement.");
+            return ResultatStock.Echec($"La quantité ne doit pas dépasser {FormatMontants.Entier(QuantiteMaximaleParMouvement)} par mouvement.");
 
         if (quantite <= 0)
             return ResultatStock.Echec("La quantité doit être supérieure à zéro.");

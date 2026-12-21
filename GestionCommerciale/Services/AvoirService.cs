@@ -106,7 +106,7 @@ namespace GestionCommerciale.Services
 
             var reste = facture.TotalTtc - facture.TotalAvoirs - facture.MontantRegle - facture.RetenueRecue;
             if (avoir.TotalTtc > reste)
-                return (false, $"L'avoir ({avoir.TotalTtc:N3} DT) dépasse le reste à payer de la facture ({Math.Max(0, reste):N3} DT). " +
+                return (false, $"L'avoir ({FormatMontants.Dinars(avoir.TotalTtc)} DT) dépasse le reste à payer de la facture ({FormatMontants.Dinars(Math.Max(0, reste))} DT). " +
                                "Le remboursement ou le crédit client d'une facture déjà réglée n'est pas encore géré : rien n'a été enregistré.");
 
             // Les quantités sont REVÉRIFIÉES ici : deux brouillons créés au même instant ont pu passer chacun le contrôle. Deux validations de la
