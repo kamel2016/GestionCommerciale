@@ -103,9 +103,9 @@ public class ClientServiceModificationTests : IDisposable
     [Fact]
     public async Task Modifier_accepte_de_garder_son_propre_email_et_matricule()
     {
-        var client = await CreerAsync("A", "a@test.com", "1234567A");
+        var client = await CreerAsync("A", "a@test.com", "1234567A/P/M/000");
 
-        var saisie = new Client { Nom = "A bis", Email = "A@TEST.com", MatriculeFiscale = " 1234567a " };
+        var saisie = new Client { Nom = "A bis", Email = "A@TEST.com", MatriculeFiscale = " 1234567a/p/m/000 " };
 
         Assert.True((await _service.ModifierAsync(client.Id, saisie)).Succes);
     }

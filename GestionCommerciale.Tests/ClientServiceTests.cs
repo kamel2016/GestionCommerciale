@@ -193,11 +193,12 @@ public class ClientServiceTests : IDisposable
 
     // Choix assumé : le service nettoie avec Trim() COMPLET (espaces, retours à la ligne, tabulations)
     // AVANT la validation. Un matricule collé avec un retour à la ligne final est donc enregistré
-    // nettoyé, sans erreur. (ClientValidation seul, lui, refuse "1234567A\n" : voir ClientValidationTests.)
+    // nettoyé, sans erreur. (ClientValidation seul, lui, refuse "1234567A/P/M/000\n" : voir ClientValidationTests.)
+    // S18d : le matricule est aussi enregistré en majuscules.
     [Theory]
-    [InlineData("ABC\n", "ABC")]
-    [InlineData("1234567A\n", "1234567A")]
-    [InlineData("  1234567A/P/M/000\r\n", "1234567A/P/M/000")]
+    [InlineData("1234567A/P/M/000\n", "1234567A/P/M/000")]
+    [InlineData("1234567apm000\t", "1234567APM000")]
+    [InlineData("  1234567a/p/m/000\r\n", "1234567A/P/M/000")]
     public async Task Un_matricule_avec_retour_a_la_ligne_est_enregistre_nettoye_sans_erreur(string saisi, string attendu)
     {
         var service = new ClientService(_db);

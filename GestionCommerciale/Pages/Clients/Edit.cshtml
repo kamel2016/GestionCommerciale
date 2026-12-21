@@ -141,7 +141,7 @@
 
             <div class="clients-form-group">
                 <label asp-for="Client.MatriculeFiscale">Matricule fiscal</label>
-                <input asp-for="Client.MatriculeFiscale" type="text" />
+                <input asp-for="Client.MatriculeFiscale" type="text" placeholder="Ex : 1234567A/P/M/000" title="7 chiffres, 3 lettres, 3 chiffres ; « / » ou espaces facultatifs" />
                 <span asp-validation-for="Client.MatriculeFiscale" class="clients-form-error"></span>
             </div>
 

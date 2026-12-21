@@ -14,7 +14,7 @@ namespace GestionCommerciale.Models
             "Le matricule fiscal doit comporter 7 chiffres, 3 lettres et 3 chiffres (exemple : 1234567/A/B/M/000).";
 
         private static readonly Regex Format = new(
-            @"^\d{7}[/ ]?[A-Z][/ ]?[A-Z][/ ]?[A-Z][/ ]?\d{3}$",
+            @"^\d{7}[/ ]?[A-Z][/ ]?[A-Z][/ ]?[A-Z][/ ]?\d{3}\z",
             RegexOptions.CultureInvariant);
 
         /// <summary>Forme enregistrée : espaces de début et de fin retirés, lettres en majuscules ; séparateurs conservés tels que saisis.</summary>

@@ -21,7 +21,7 @@ public class FactureDirectePageTests : ArticleTestBase
         var (_, _, _, article) = await PreparerAsync();
         var page = Page();
         page.NouveauNom = "  Ali Ben Salah ";
-        page.NouveauMatricule = "1234567/A/M/000";
+        page.NouveauMatricule = "1234567A/A/M/000";
         page.NouvelleAdresse = "12 rue de Tunis";
         page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
 
@@ -30,7 +30,7 @@ public class FactureDirectePageTests : ArticleTestBase
         Assert.IsType<RedirectToPageResult>(resultat);
         using var lecture = AutreSession();
         var client = await lecture.Clients.AsNoTracking().SingleAsync(c => c.Nom == "Ali Ben Salah");
-        Assert.Equal((ModeFacturation.Passager, true, "1234567/A/M/000", "12 rue de Tunis"), (client.ModeFacturation, client.EstActif, client.MatriculeFiscale, client.Adresse));
+        Assert.Equal((ModeFacturation.Passager, true, "1234567A/A/M/000", "12 rue de Tunis"), (client.ModeFacturation, client.EstActif, client.MatriculeFiscale, client.Adresse));
         Assert.Matches(@"^CLI-\d{5}$", client.Code);
         Assert.Equal(client.Id, (await lecture.Factures.AsNoTracking().SingleAsync()).ClientId);
     }
@@ -77,12 +77,12 @@ public class FactureDirectePageTests : ArticleTestBase
     public async Task Un_matricule_deja_connu_est_refuse_et_rien_n_est_cree()
     {
         var (_, _, _, article) = await PreparerAsync();
-        Db.Clients.Add(new Client { Code = "CLI-X1", Nom = "Déjà là", MatriculeFiscale = "9999999/A/M/000" });
+        Db.Clients.Add(new Client { Code = "CLI-X1", Nom = "Déjà là", MatriculeFiscale = "9999999A/A/M/000" });
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
         var page = Page();
         page.NouveauNom = "Doublon";
-        page.NouveauMatricule = "9999999/A/M/000";
+        page.NouveauMatricule = "9999999A/A/M/000";
         page.Lignes = new() { new() { ArticleId = article, Quantite = 1 } };
 
         Assert.IsType<PageResult>(await page.OnPostAsync());

@@ -273,7 +273,7 @@ namespace GestionCommerciale.Services
             client.Nom = (client.Nom ?? string.Empty).Trim();
             client.Prenom = NettoyerFacultatif(client.Prenom);
             client.Email = NettoyerFacultatif(client.Email);
-            client.MatriculeFiscale = NettoyerFacultatif(client.MatriculeFiscale);
+            client.MatriculeFiscale = NettoyerFacultatif(client.MatriculeFiscale)?.ToUpperInvariant();   // S18d : majuscules
             client.Telephone = NettoyerFacultatif(client.Telephone);
             client.Mobile = NettoyerFacultatif(client.Mobile);
             client.Adresse = NettoyerFacultatif(client.Adresse);

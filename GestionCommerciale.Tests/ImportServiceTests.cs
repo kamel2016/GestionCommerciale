@@ -121,10 +121,10 @@ public class ImportServiceTests : ArticleTestBase
     {
         var fichier = ClasseurDeTest.Creer(
             new object?[] { "Nom", "ModeFacturation", "TypeClient", "MatriculeFiscale", "PlafondCredit", "DelaiPaiement" },
-            new object?[] { "Alpha", "En compte", "Société", "111/A", "1 000,5", 30 },
+            new object?[] { "Alpha", "En compte", "Société", "1111111A/A/M/000", "1 000,5", 30 },
             new object?[] { "Beta", "Passager", null, null, null, null },
             new object?[] { "ALPHA ", "Passager", null, null, null, null },
-            new object?[] { "Gamma", "Passager", null, "111/a", null, null });
+            new object?[] { "Gamma", "Passager", null, "1111111a/a/m/000", null, null });
 
         var r = await ClasseurDeTest.Service(Db).ImporterAsync(TypeImport.Clients, fichier, false);
 

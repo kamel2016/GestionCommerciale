@@ -9,20 +9,18 @@ namespace GestionCommerciale.Helpers
     /// </summary>
     public static class ClientValidation
     {
-        // Matricule fiscal : validation SOUPLE (décision du 2026-11-16).
-        // Chiffres, lettres et "/" seulement, 20 caractères maximum, sans contrôle de la clé.
-        // À resserrer plus tard avec l'avis du comptable.
-        private static readonly Regex MatriculeRegex = new(@"^[A-Za-z0-9/]{1,20}\z", RegexOptions.Compiled);
-
         // Code postal tunisien : 4 chiffres.
         private static readonly Regex CodePostalRegex = new(@"^[0-9]{4}\z", RegexOptions.Compiled);
 
         public static string? ValiderMatriculeFiscale(string? valeur)
         {
-            if (string.IsNullOrWhiteSpace(valeur)) return null; // champ facultatif
-            return MatriculeRegex.IsMatch(valeur.Trim(' '))
-                ? null
-                : "Le matricule fiscal ne peut contenir que des chiffres, des lettres et « / » (20 caractères maximum).";
+            // S18d (décision de l'utilisateur du 2026-12-21) : même règle que le matricule de la société,
+            // voir Models/MatriculeFiscal.cs. Remplace la règle souple du 2026-11-16. Le champ reste facultatif.
+            if (string.IsNullOrWhiteSpace(valeur)) return null;
+            var v = valeur.Trim(' ');
+            // Seuls les espaces sont tolérés autour : un retour à la ligne ou une tabulation est refusé ici
+            // (le service, lui, nettoie avant de valider : voir ClientService.Normaliser).
+            return v == v.Trim() && MatriculeFiscal.EstValide(v) ? null : MatriculeFiscal.MessageFormatInvalide;
         }
 
         public static string? ValiderCodePostal(string? valeur)

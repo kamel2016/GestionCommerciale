@@ -10,8 +10,9 @@ public class ClientValidationTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("1234567A/P/M/000")]
-    [InlineData("1234567A")]
-    [InlineData(" 1234567A ")]
+    [InlineData(" 1234567A/P/M/000 ")]
+    [InlineData("1234567apm000")]
+    [InlineData("1234567 A P M 000")]
     public void Matricule_valide_ou_vide_est_accepte(string? valeur)
         => Assert.Null(ClientValidation.ValiderMatriculeFiscale(valeur));
 
@@ -21,8 +22,16 @@ public class ClientValidationTests
     [InlineData("12345678901234567890X")] // 21 caractères
     [InlineData("é123")]
     [InlineData("1234567A\n")] // retour à la ligne final : refusé
+    [InlineData("1234567A/P/M/000\n")] // idem avec un matricule bien formé
+    [InlineData("1234567A")]           // S18d : accepté par l'ancienne règle souple, refusé désormais
+    [InlineData("1234567A/P/000")]     // 2 lettres
+    [InlineData("111/A")]
     public void Matricule_invalide_est_refuse(string valeur)
         => Assert.NotNull(ClientValidation.ValiderMatriculeFiscale(valeur));
+
+    [Fact]
+    public void S18d_le_matricule_client_suit_la_meme_regle_et_le_meme_message_que_celui_de_la_societe()
+        => Assert.Equal(MatriculeFiscal.MessageFormatInvalide, ClientValidation.ValiderMatriculeFiscale("1234567A"));
 
     [Theory]
     [InlineData(null)]
