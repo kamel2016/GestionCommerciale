@@ -10,7 +10,7 @@ namespace GestionCommerciale.Tests;
 /// Lot 1 du plan a) : la facture se numérote avec le service unique (INumerotationService), à la validation seulement, avec la date de
 /// validation (décision du 2026-12-06 : date de facture = date de validation, exercice = année de cette date), et ne consomme aucun
 /// numéro si la validation est refusée ou échoue. Sous SQLite : un faux service de numérotation enregistre les appels ; le vrai service
-/// (MERGE verrouillé, SQL Server seulement) est prouvé dans SqlServerFactureNumerotationTests.
+/// (INSERT … ON CONFLICT, PostgreSQL seulement) est prouvé dans PostgresFactureNumerotationTests.
 /// </summary>
 public class FactureNumerotationTests : ArticleTestBase
 {
@@ -178,7 +178,7 @@ public class FactureNumerotationTests : ArticleTestBase
         Assert.False(ok);
         Assert.Contains("déjà", erreur);                                               // message clair
         // Sous SQLite il n'y a qu'UNE connexion : la transaction annulée emporte aussi la modification simulée de « l'autre session ».
-        // Le fait qu'une validation perdante ne consomme aucun numéro est prouvé sur SQL Server (SqlServerFactureNumerotationTests).
+        // Le fait qu'une validation perdante ne consomme aucun numéro est prouvé sur PostgreSQL (PostgresFactureNumerotationTests).
         Db.ChangeTracker.Clear();
         var relue = await Db.Factures.AsNoTracking().SingleAsync(f => f.Id == id);
         Assert.Equal(StatutFacture.Brouillon, relue.Statut);

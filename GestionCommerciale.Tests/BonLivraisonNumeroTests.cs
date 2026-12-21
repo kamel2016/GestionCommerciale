@@ -11,7 +11,7 @@ namespace GestionCommerciale.Tests;
 /// séquences) ne doit plus faire échouer la création. CreerBrouillonAsync saute les numéros déjà pris (limite de 50 essais, message clair),
 /// valide le compteur AVEC le BL (même transaction), n'enregistre rien en cas d'échec, et traduit un doublon de numéro détecté à
 /// l'enregistrement (course) en message clair au lieu d'une exception. Sous SQLite, le compteur est simulé par une vraie ligne de
-/// SequencesDocument écrite dans la transaction du service ; le vrai MERGE n'est prouvé que sur SQL Server (SqlServerBonLivraisonTests).
+/// SequencesDocument écrite dans la transaction du service ; le vrai INSERT … ON CONFLICT n'est prouvé que sur PostgreSQL (PostgresBonLivraisonTests).
 /// </summary>
 public class BonLivraisonNumeroTests : ArticleTestBase
 {

@@ -10,7 +10,7 @@ namespace GestionCommerciale.Tests;
 /// S10b : création d'un BL côté serveur (CreerBrouillonAsync) : client dérivé de la commande (jamais posté), statuts de commande
 /// autorisés (Confirmée, En préparation, Expédiée), contrôle de quantité (cumul des lignes de BL NON ANNULÉS, brouillons inclus,
 /// une seule source : jamais QuantiteLivree), une ligne de commande une seule fois par BL, même contrôle à la validation, et
-/// facturation refusée si le client du BL n'est pas celui de la commande. Sous SQLite : ne prouve pas la concurrence (voir SqlServerBonLivraisonTests).
+/// facturation refusée si le client du BL n'est pas celui de la commande. Sous SQLite : ne prouve pas la concurrence (voir PostgresBonLivraisonTests).
 /// </summary>
 public class BonLivraisonCreationTests : ArticleTestBase
 {

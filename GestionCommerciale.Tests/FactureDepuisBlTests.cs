@@ -10,7 +10,7 @@ namespace GestionCommerciale.Tests;
 /// S10 : la facture est créée depuis les lignes du BL, avec le prix, la TVA et la remise de la LIGNE DE COMMANDE liée (figés), jamais
 /// ceux de l'article du jour ; montants par CalculTotaux (un seul mode d'arrondi) ; FODEC seulement sur les articles marqués ; timbre une
 /// fois par facture ; contrôles (BL validé, non déjà facturé, lignes liées). Toutes les valeurs attendues sont calculées à la main.
-/// Sous SQLite : ne prouve pas le comportement de SQL Server (voir SqlServerFactureDecimalTests pour les colonnes).
+/// Sous SQLite : ne prouve pas le comportement de PostgreSQL (voir PostgresFactureTests pour les colonnes).
 /// </summary>
 public class FactureDepuisBlTests : ArticleTestBase
 {

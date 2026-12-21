@@ -15,7 +15,7 @@ namespace GestionCommerciale.Tests;
 /// <summary>
 /// S4 étape 4 : index unique filtré sur Articles.CodeBarre ([CodeBarre] IS NOT NULL) et détection de IX_Articles_CodeBarre.
 /// SQLite (clés étrangères actives) : l'index vient du modèle (EnsureCreated). Le comportement sur SQL Server réel est
-/// vérifié par les tests S6 (SqlServerCodeBarreTests), activés par GC_TESTS_SQLSERVER=1.
+/// vérifié par les tests S6 (PostgresCodeBarreTests), activés par GC_TESTS_POSTGRES=1.
 /// </summary>
 public class ArticleCodeBarreIndexTests : ArticleTestBase
 {

@@ -22,7 +22,7 @@ namespace GestionCommerciale.Tests;
 /// (INumerotationService), à l'ENREGISTREMENT seulement (jamais à l'ouverture du formulaire), dans une transaction (annulée avec elle :
 /// aucun numéro consommé si l'enregistrement échoue), au format TYPE-AAAA-NNNNN. Le numéro posté par le navigateur est ignoré.
 /// Sous SQLite : un service de test incrémente une VRAIE ligne de SequencesDocument dans la transaction courante (par SQL direct, sans
-/// SaveChanges) ; le vrai service (MERGE verrouillé) est prouvé sur SQL Server dans SqlServerNumerotationDocumentsTests.
+/// SaveChanges) ; le vrai service (INSERT … ON CONFLICT) est prouvé sur PostgreSQL dans PostgresNumerotationDocumentsTests.
 /// </summary>
 public class NumerotationDocumentsTests : ArticleTestBase
 {

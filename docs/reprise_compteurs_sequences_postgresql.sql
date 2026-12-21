@@ -1,5 +1,5 @@
 -- Reprise des compteurs de numerotation (table "SequencesDocument") - version PostgreSQL.
--- Meme regle que docs/reprise_compteurs_sequences.sql (version SQL Server, gardee tant que SQL Server est en service).
+-- Meme regle que l'ancienne version SQL Server (docs/archives/tests-sqlserver/reprise_compteurs_sequences_sqlserver.sql).
 -- A REJOUER AVANT TOUT DEPLOIEMENT sur une base existante (voir la section "Procedures" de docs/ROADMAP.md).
 --
 -- Pour chaque type de document et chaque exercice :
