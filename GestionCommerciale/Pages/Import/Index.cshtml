@@ -1,0 +1,77 @@
+@page
+@model GestionCommerciale.Pages.Import.IndexModel
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = "Import Excel";
+}
+
+<h2>Import Excel</h2>
+<p class="text-muted">
+    1. Téléchargez le modèle et copiez-y vos données (ne changez pas les titres des colonnes).
+    2. Cliquez sur « Simuler » : rien n'est enregistré.
+    3. Choisissez de nouveau le fichier et cliquez sur « Importer ».
+</p>
+
+<div class="mb-3">
+    Modèles :
+    @foreach (var t in Enum.GetValues<TypeImport>())
+    {
+        <a class="btn btn-sm btn-outline-secondary me-1" asp-page-handler="Modele" asp-route-Type="@t">@t</a>
+    }
+</div>
+
+@if (Model.Erreur != null)
+{
+    <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+<form method="post" enctype="multipart/form-data" class="row g-2 mb-4">
+    <div class="col-md-3">
+        <select asp-for="Type" class="form-select">
+            @foreach (var t in Enum.GetValues<TypeImport>()) { <option value="@t" selected="@(t == Model.Type)">@t</option> }
+        </select>
+    </div>
+    <div class="col-md-5"><input type="file" name="fichier" accept=".xlsx" required class="form-control" /></div>
+    <div class="col-auto">
+        <button class="btn btn-outline-primary" asp-page-handler="Simuler">Simuler</button>
+        <button class="btn btn-primary" asp-page-handler="Importer" onclick="return confirm('Enregistrer réellement ces données ?');">Importer</button>
+    </div>
+</form>
+
+@if (Model.Resultat is { } r)
+{
+    if (r.ErreurFichier != null)
+    {
+        <div class="alert alert-danger">@r.ErreurFichier</div>
+    }
+    else if (!r.Reussi)
+    {
+        <div class="alert alert-danger"><strong>Rien n'a été enregistré</strong> : @r.Erreurs ligne(s) en erreur. Corrigez le fichier puis recommencez.</div>
+    }
+    else if (r.Simulation)
+    {
+        <div class="alert alert-info"><strong>Simulation, rien n'est enregistré</strong> : @r.Crees à créer, @r.Ignores ignoré(s).</div>
+    }
+    else
+    {
+        <div class="alert alert-success">Import terminé : @r.Crees créé(s), @r.Ignores ignoré(s).</div>
+    }
+
+    if (r.Lignes.Count > 0)
+    {
+        <table class="table table-sm">
+            <thead class="table-light"><tr><th>Ligne</th><th>Référence ou nom</th><th>Résultat</th><th>Message</th></tr></thead>
+            <tbody>
+                @foreach (var l in r.Lignes.OrderByDescending(l => l.Statut == StatutLigne.Erreur).ThenBy(l => l.Numero))
+                {
+                    <tr class="@(l.Statut == StatutLigne.Erreur ? "table-danger" : l.Statut == StatutLigne.Ignore ? "table-warning" : "")">
+                        <td>@l.Numero</td>
+                        <td>@l.Libelle</td>
+                        <td>@(l.Statut == StatutLigne.Erreur ? "Erreur" : l.Statut == StatutLigne.Ignore ? "Ignorée" : r.Simulation || !r.Reussi ? "Serait créée" : "Créée")</td>
+                        <td>@(r.Simulation || !r.Reussi ? (l.Statut == StatutLigne.Cree ? "" : l.Message) : l.Message)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}

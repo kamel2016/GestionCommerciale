@@ -1,0 +1,74 @@
+@page
+@model GestionCommerciale.Pages.Factures.EcheancierModel
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = "Échéancier";
+}
+
+<h2>Échéancier</h2>
+<p class="text-muted">
+    Factures validées dont il reste un montant à payer (total TTC moins l'encaissé moins la retenue à la source reçue), au @Model.Aujourdhui.ToString("dd/MM/yyyy").
+    Une facture est en retard quand son échéance est strictement passée.
+</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <select asp-for="ClientId" asp-items="Model.Clients" class="form-select">
+            <option value="">-- Tous les clients --</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Filtrer</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Retour aux factures</a>
+    </div>
+</form>
+
+<div class="row g-3 mb-3">
+    @foreach (var t in Enum.GetValues<TrancheRetard>())
+    {
+        <div class="col">
+            <div class="card @(t == TrancheRetard.NonEchue ? "" : "border-warning")">
+                <div class="card-body py-2">
+                    <div class="text-muted small">@EcheancierModel.Libelle(t)</div>
+                    <div class="fw-bold">@Model.Resultat.TotalParTranche[t].ToString("N3") DT</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<div class="mb-3">
+    <strong>Total en retard : <span class="text-danger">@Model.Resultat.TotalEnRetard.ToString("N3") DT</span></strong>
+    &nbsp;|&nbsp; Total restant dû : <strong>@Model.Resultat.TotalReste.ToString("N3") DT</strong>
+</div>
+
+<table class="table table-sm table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Facture</th><th>Client</th><th>Échéance</th><th class="text-end">Retard (jours)</th>
+            <th class="text-end">TTC</th><th class="text-end">Avoirs</th><th class="text-end">Encaissé</th><th class="text-end">Retenue reçue</th><th class="text-end">Reste dû</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Resultat.Lignes.Any())
+        {
+            <tr><td colspan="10" class="text-center text-muted py-3">Aucune facture à encaisser.</td></tr>
+        }
+        @foreach (var l in Model.Resultat.Lignes)
+        {
+            <tr class="@(l.JoursRetard > 0 ? "table-warning" : "")">
+                <td>@l.Numero</td>
+                <td>@l.ClientNom</td>
+                <td>@(l.DateEcheance?.ToString("dd/MM/yyyy") ?? "—")</td>
+                <td class="text-end">@(l.JoursRetard > 0 ? l.JoursRetard.ToString() : "")</td>
+                <td class="text-end">@l.TotalTtc.ToString("N3")</td>
+                <td class="text-end">@l.TotalAvoirs.ToString("N3")</td>
+                <td class="text-end">@l.Regle.ToString("N3")</td>
+                <td class="text-end">@l.RetenueRecue.ToString("N3")</td>
+                <td class="text-end fw-bold">@l.Reste.ToString("N3")</td>
+                <td class="text-end">
+                    <a asp-page="Reglements" asp-route-id="@l.FactureId" class="btn btn-sm btn-outline-success">Règlements</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

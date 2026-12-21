@@ -1,0 +1,53 @@
+# Intégration continue (S18b, lot 6). Deux tâches indépendantes :
+#  - tests-postgresql : les tests sur un vrai PostgreSQL 16 (base jetable créée par la migration). Doit être verte.
+#  - suite-complete   : toute la suite (SQLite). Elle restera rouge tant que les 12 échecs connus d'encodage (fichiers en
+#                       cp1252) et de culture (format « 715,000 ») ne sont pas corrigés : c'est le sprint S18 de docs/ROADMAP.md.
+# Le mot de passe ci-dessous n'est pas un secret : il ne protège qu'un conteneur de test détruit à la fin de la tâche.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests-postgresql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gc_test
+          POSTGRES_PASSWORD: gc_test_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gc_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      GC_TESTS_POSTGRES: "1"
+      GC_TEST_POSTGRES_HOST: localhost
+      GC_TEST_POSTGRES_USER: gc_test
+      GC_TEST_POSTGRES_PASSWORD: gc_test_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet restore GestionCommerciale.sln
+      - run: dotnet build GestionCommerciale.sln --no-restore
+      - name: Tests PostgreSQL
+        run: dotnet test GestionCommerciale.Tests --no-build --filter "Category=Postgres"
+
+  suite-complete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet restore GestionCommerciale.sln
+      - run: dotnet build GestionCommerciale.sln --no-restore
+      - name: Suite complète (SQLite)
+        run: dotnet test GestionCommerciale.Tests --no-build

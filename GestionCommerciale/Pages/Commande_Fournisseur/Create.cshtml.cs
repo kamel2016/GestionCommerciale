@@ -1,6 +1,7 @@
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
+using GestionCommerciale.Services.Interface;
 using GestionCommerciale.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -12,10 +13,12 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
     public class CreateModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly INumerotationService _numerotation;
 
-        public CreateModel(ApplicationDbContext context)
+        public CreateModel(ApplicationDbContext context, INumerotationService numerotation)
         {
             _context = context;
+            _numerotation = numerotation;
         }
 
         [BindProperty]
@@ -31,7 +34,6 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
         {
             CommandeFournisseur = new CommandeFournisseur
             {
-                NumeroCommande = await GenerateNumeroCommandeAsync(),
                 DateCommande = DateTime.Now,
                 Statut = StatutCommande.EnAttente
             };
@@ -46,6 +48,8 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
             ModelState.Remove("CommandeFournisseur.Fournisseur");
             ModelState.Remove("CommandeFournisseur.LignesCommande");
             ModelState.Remove("CommandeFournisseur.BonsReception");
+            // Le numéro n'est jamais saisi ni posté : il est attribué à l'enregistrement par le service de numérotation (plan a, lot 2).
+            ModelState.Remove("CommandeFournisseur.NumeroCommande");
 
             if (!ModelState.IsValid)
             {
@@ -73,8 +77,24 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
                 MontantLigne = l.MontantLigne
             }).ToList();
 
-            _context.CommandesFournisseur.Add(CommandeFournisseur);
-            await _context.SaveChangesAsync();
+            // Numéro attribué ICI (le numéro posté par le navigateur est ignoré), dans la même transaction que la commande :
+            // annulé avec elle si l'enregistrement échoue (pas de trou).
+            try
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                CommandeFournisseur.NumeroCommande = await _numerotation.ProchainNumeroAsync("CF", DateTime.Today);
+                _context.CommandesFournisseur.Add(CommandeFournisseur);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex) when (Helpers.ErreursSql.EstInterblocage(ex))
+            {
+                // Victime d'un interblocage SQL Server (1205) : la transaction est annulée (rien n'est enregistré, le numéro est rendu).
+                _context.ChangeTracker.Clear();
+                ModelState.AddModelError(string.Empty, Helpers.ErreursSql.MessageInterblocage);
+                await LoadDataAsync();
+                return Page();
+            }
 
             TempData["Success"] = "Commande fournisseur créée avec succès !";
             return RedirectToPage("./Index");
@@ -94,14 +114,5 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
                 .ToListAsync();
         }
 
-        private async Task<string> GenerateNumeroCommandeAsync()
-        {
-            var last = await _context.CommandesFournisseur
-                .OrderByDescending(c => c.Id)
-                .FirstOrDefaultAsync();
-
-            int next = (last?.Id ?? 0) + 1;
-            return $"CF{DateTime.Now.Year}{next:D6}";
-        }
     }
 }

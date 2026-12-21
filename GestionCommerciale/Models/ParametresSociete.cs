@@ -1,65 +1,43 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GestionCommerciale.Models
 {
     public class ParametresSociete
     {
-        [Key]
-        public int Id { get; set; }
+        public int ID { get; set; }
 
         // ============================================
-        // IDENTITÉ SOCIÉTÉ
+        // IDENTITÉ DE LA SOCIÉTÉ
         // ============================================
 
-        [Required]
-        [StringLength(200)]
+        [Required, StringLength(150)]
         [Display(Name = "Raison sociale")]
         public string RaisonSociale { get; set; } = string.Empty;
 
-        [StringLength(20)]
-        [Display(Name = "Matricule Fiscale")]
+        [StringLength(50)]
+        [Display(Name = "Matricule fiscale")]
         public string? MatriculeFiscale { get; set; }
 
         [StringLength(50)]
         [Display(Name = "Registre de commerce")]
         public string? RegistreCommerce { get; set; }
 
-        // ============================================
-        // CONTACT
-        // ============================================
-
-        [StringLength(500)]
+        [StringLength(250)]
         [Display(Name = "Adresse")]
         public string? Adresse { get; set; }
-
-        [StringLength(100)]
-        [Display(Name = "Ville")]
-        public string? Ville { get; set; }
-
-        [StringLength(10)]
-        [Display(Name = "Code Postal")]
-        public string? CodePostal { get; set; }
-
-        [StringLength(50)]
-        [Display(Name = "Gouvernorat")]
-        public string? Gouvernorat { get; set; }
 
         [StringLength(20)]
         [Display(Name = "Téléphone")]
         public string? Telephone { get; set; }
 
-        [StringLength(20)]
-        [Display(Name = "Fax")]
-        public string? Fax { get; set; }
-
-        [EmailAddress]
-        [StringLength(255)]
+        [EmailAddress, StringLength(100)]
         [Display(Name = "Email")]
         public string? Email { get; set; }
 
-        [StringLength(100)]
-        [Display(Name = "Site web")]
-        public string? SiteWeb { get; set; }
+        [StringLength(250)]
+        [Display(Name = "Logo (chemin)")]
+        public string? LogoPath { get; set; }
 
         // ============================================
         // PARAMÈTRES FISCAUX TUNISIE
@@ -71,47 +49,36 @@ namespace GestionCommerciale.Models
         [Display(Name = "Appliquer Fodec par défaut")]
         public bool FodecDefaut { get; set; } = false;
 
+        /// <summary>
+        /// Vrai : la TVA est calculée aussi sur le FODEC. Faux (défaut, comportement antérieur) : la TVA ne porte que sur le HT net.
+        /// Règle fiscale à valider avec le comptable : ne rien supposer.
+        /// </summary>
+        [Display(Name = "La base de TVA inclut le FODEC")]
+        public bool BaseTvaInclutFodec { get; set; } = false;
+
+        [Display(Name = "Taux Fodec (%)")]
+        public decimal TauxFodec { get; set; } = 1m;
+
+        [Display(Name = "Taux retenue à la source (%)")]
+        public decimal TauxRetenueSource { get; set; } = 1m;
+
         [Display(Name = "Timbre fiscal (DT)")]
         public decimal TimbreFiscal { get; set; } = 1.000m;
 
-        // ============================================
-        // PARAMÈTRES DOCUMENTS
-        // ============================================
+        [Display(Name = "Appliquer la retenue à la source")]
+        public bool RetenueActive { get; set; } = false;
 
-        [StringLength(20)]
-        [Display(Name = "Préfixe Devis")]
-        public string PrefixeDevis { get; set; } = "DEV";
+        /// <summary>Alerte : cumul des règlements en espèces d'une facture au-dessus de ce seuil (DT). 0 = alerte désactivée. Règle à confirmer par le comptable.</summary>
+        [Column(TypeName = "decimal(18,3)")]
+        [Range(0, 100000000, ErrorMessage = "Le seuil doit être positif ou nul.")]
+        [Display(Name = "Seuil d'alerte espèces (DT, 0 = aucune alerte)")]
+        public decimal SeuilAlerteEspeces { get; set; } = 5000.000m;
 
-        [StringLength(20)]
-        [Display(Name = "Préfixe Bon de commande")]
-        public string PrefixeBonCommande { get; set; } = "BC";
-
-        [StringLength(20)]
-        [Display(Name = "Préfixe Bon de livraison")]
-        public string PrefixeBonLivraison { get; set; } = "BL";
-
-        [StringLength(20)]
-        [Display(Name = "Préfixe Facture")]
-        public string PrefixeFacture { get; set; } = "FAC";
-
-        [Display(Name = "Prochain numéro devis")]
-        public int ProchainNumeroDevis { get; set; } = 1;
-
-        [Display(Name = "Prochain numéro BC")]
-        public int ProchainNumeroBonCommande { get; set; } = 1;
-
-        [Display(Name = "Prochain numéro BL")]
-        public int ProchainNumeroBonLivraison { get; set; } = 1;
-
-        [Display(Name = "Prochain numéro facture")]
-        public int ProchainNumeroFacture { get; set; } = 1;
-
-        // ============================================
-        // LOGO
-        // ============================================
-
-        [StringLength(500)]
-        [Display(Name = "Chemin du logo")]
-        public string? LogoPath { get; set; }
+        /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
+        /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
+        public bool EstCompletPourFacturer() =>
+            !string.IsNullOrWhiteSpace(RaisonSociale)
+            && !string.IsNullOrWhiteSpace(MatriculeFiscale)
+            && !string.IsNullOrWhiteSpace(Adresse);
     }
 }

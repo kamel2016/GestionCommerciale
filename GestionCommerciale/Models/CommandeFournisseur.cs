@@ -9,6 +9,7 @@ namespace GestionCommerciale.Models
         public int Id { get; set; }
 
         [Required]
+        [StringLength(30)]                       // nvarchar(30) : un index unique est impossible sur nvarchar(max) (plan a, lot 2)
         [Display(Name = "Numéro de commande")]
         public string NumeroCommande { get; set; } = string.Empty;
 

@@ -1,0 +1,51 @@
+@page
+@model GestionCommerciale.Pages.Journal.IndexModel
+@{
+    ViewData["Title"] = "Journal des actions";
+}
+
+<h2>Journal des actions</h2>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="date" name="Du" value="@Model.Du?.ToString("yyyy-MM-dd")" class="form-control" title="Du" /></div>
+    <div class="col-auto"><input type="date" name="Au" value="@Model.Au?.ToString("yyyy-MM-dd")" class="form-control" title="Au" /></div>
+    <div class="col-md-3"><input name="Utilisateur" value="@Model.Utilisateur" placeholder="Utilisateur" class="form-control" /></div>
+    <div class="col-md-3">
+        <select name="Action" class="form-select">
+            <option value="">Toutes les actions</option>
+            @foreach (var a in Model.Actions) { <option value="@a" selected="@(a == Model.Action)">@a</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Filtrer</button></div>
+</form>
+
+<table class="table table-sm">
+    <thead class="table-light"><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détail</th><th>Poste</th></tr></thead>
+    <tbody>
+        @foreach (var j in Model.Lignes)
+        {
+            <tr>
+                <td class="text-nowrap">@j.Date.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@j.Utilisateur</td>
+                <td>@j.Action</td>
+                <td>@j.Detail</td>
+                <td>@j.AdresseIp</td>
+            </tr>
+        }
+    </tbody>
+</table>
+@if (Model.Lignes.Count == 0)
+{
+    <p class="text-muted">Aucune action.</p>
+}
+
+<div class="d-flex gap-2">
+    @if (Model.Numero > 1)
+    {
+        <a class="btn btn-outline-secondary" asp-page="Index" asp-route-Numero="@(Model.Numero - 1)" asp-route-Du="@Model.Du?.ToString("yyyy-MM-dd")" asp-route-Au="@Model.Au?.ToString("yyyy-MM-dd")" asp-route-Utilisateur="@Model.Utilisateur" asp-route-Action="@Model.Action">Plus récentes</a>
+    }
+    @if (Model.ASuivante)
+    {
+        <a class="btn btn-outline-secondary" asp-page="Index" asp-route-Numero="@(Model.Numero + 1)" asp-route-Du="@Model.Du?.ToString("yyyy-MM-dd")" asp-route-Au="@Model.Au?.ToString("yyyy-MM-dd")" asp-route-Utilisateur="@Model.Utilisateur" asp-route-Action="@Model.Action">Plus anciennes</a>
+    }
+</div>

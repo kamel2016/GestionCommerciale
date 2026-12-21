@@ -1,0 +1,54 @@
+@page "{factureId:int}"
+@model GestionCommerciale.Pages.Avoirs.CreateModel
+@{
+    ViewData["Title"] = "Nouvel avoir";
+}
+
+<h2>Avoir sur la facture @Model.Facture.Numero</h2>
+<p class="text-muted">
+    Client : <strong>@Model.Facture.Client?.Nom</strong> — reste à payer de la facture : <strong>@Model.Facture.ResteAPayer.ToString("N3") DT</strong>.
+    Les prix, remises et taxes sont ceux de la facture. L'avoir est créé en brouillon, sans timbre.
+</p>
+
+@if (!string.IsNullOrEmpty(Model.Erreur))
+{
+    <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+<form method="post" asp-route-factureId="@Model.Facture.Id">
+    <div class="mb-3">
+        <label for="Motif" class="form-label">Motif</label>
+        <input id="Motif" name="Motif" value="@Model.Motif" maxlength="250" required class="form-control" />
+    </div>
+
+    <table class="table table-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Désignation</th><th class="text-end">Facturé</th><th class="text-end">Déjà crédité</th><th class="text-end">PU HT</th>
+                <th class="text-end">Remise %</th><th class="text-end">TVA %</th><th style="width:140px">Quantité à créditer</th><th>Retour en stock</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < Model.Lignes.Count; i++)
+            {
+                var l = Model.Lignes[i];
+                var saisie = Model.Saisies.FirstOrDefault(s => s.LigneFactureId == l.LigneFactureId);
+                <tr>
+                    <td>@l.Designation<input type="hidden" name="Saisies[@i].LigneFactureId" value="@l.LigneFactureId" /></td>
+                    <td class="text-end">@l.Facturee.ToString("0.###")</td>
+                    <td class="text-end">@l.DejaCreditee.ToString("0.###")</td>
+                    <td class="text-end">@l.PrixUnitaireHt.ToString("N3")</td>
+                    <td class="text-end">@l.RemisePourcent.ToString("0.##")</td>
+                    <td class="text-end">@l.TauxTva.ToString("0.##")</td>
+                    <td><input type="number" name="Saisies[@i].Quantite" value="@saisie?.Quantite" min="0" max="@((int)l.Restante)" step="1" class="form-control" disabled="@(l.Restante <= 0)" /></td>
+                    <td><input type="checkbox" name="Saisies[@i].RetourStock" value="true" checked="@(saisie?.RetourStock == true)" class="form-check-input" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Créer l'avoir (brouillon)</button>
+        <a asp-page="/Factures/Details" asp-route-id="@Model.Facture.Id" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+</form>

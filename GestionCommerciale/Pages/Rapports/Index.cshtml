@@ -1,0 +1,69 @@
+@page
+@model GestionCommerciale.Pages.Rapports.IndexModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Rapports";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string Afficher(object? v) => v switch
+    {
+        decimal d => d.ToString("N3", fr),
+        DateTime d => d.ToString("dd/MM/yyyy", fr),
+        _ => v?.ToString() ?? ""
+    };
+    string Alignement(object? v) => v is decimal or int ? "text-end" : "";
+}
+
+<h2>Rapports</h2>
+<ul class="nav nav-pills mb-3">
+    @foreach (var (type, libelle) in Model.Autorises)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Type == type ? "active" : "")" asp-page="Index" asp-route-Type="@type">@libelle</a>
+        </li>
+    }
+</ul>
+
+@if (Model.Rapport is { } r)
+{
+    @if (Model.AvecPeriode)
+    {
+        <form method="get" class="row g-2 mb-3">
+            <input type="hidden" name="Type" value="@Model.Type" />
+            <div class="col-auto"><input type="date" name="Du" value="@Model.Du?.ToString("yyyy-MM-dd")" class="form-control" title="Du" /></div>
+            <div class="col-auto"><input type="date" name="Au" value="@Model.Au?.ToString("yyyy-MM-dd")" class="form-control" title="Au" /></div>
+            <div class="col-auto"><button class="btn btn-primary">Afficher</button></div>
+        </form>
+    }
+
+    <div class="d-flex justify-content-between align-items-center">
+        <h3 class="h4">@r.Titre</h3>
+        <a class="btn btn-outline-success" asp-page-handler="Excel" asp-route-Type="@Model.Type"
+           asp-route-Du="@Model.Du?.ToString("yyyy-MM-dd")" asp-route-Au="@Model.Au?.ToString("yyyy-MM-dd")">Exporter vers Excel</a>
+    </div>
+    <p class="text-muted">@r.Note</p>
+
+    @foreach (var t in r.Tableaux)
+    {
+        <h4 class="h5 mt-4">@t.Titre</h4>
+        if (t.Lignes.Count == 0)
+        {
+            <p class="text-muted">Aucune donnée.</p>
+            continue;
+        }
+        <div class="table-responsive">
+            <table class="table table-sm table-striped">
+                <thead class="table-light"><tr>@foreach (var c in t.Colonnes) { <th>@c</th> }</tr></thead>
+                <tbody>
+                    @foreach (var ligne in t.Lignes)
+                    {
+                        <tr>@foreach (var v in ligne) { <td class="@Alignement(v)">@Afficher(v)</td> }</tr>
+                    }
+                </tbody>
+                @if (t.Totaux != null)
+                {
+                    <tfoot class="fw-bold"><tr>@foreach (var v in t.Totaux) { <td class="@Alignement(v)">@Afficher(v)</td> }</tr></tfoot>
+                }
+            </table>
+        </div>
+    }
+}

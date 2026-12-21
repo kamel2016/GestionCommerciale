@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using GestionCommerciale.Enums;
 
 namespace GestionCommerciale.Models
 {
@@ -13,6 +14,14 @@ namespace GestionCommerciale.Models
     {
         [Key]
         public int Id { get; set; }
+
+        [Required]
+        [StringLength(20)]
+        [Display(Name = "Code client")]
+        public string Code { get; set; } = string.Empty;
+
+        [Display(Name = "Mode de facturation")]
+        public ModeFacturation ModeFacturation { get; set; } = ModeFacturation.EnCompte;
 
         [Display(Name = "Type de client")]
         public TypeClient TypeClient { get; set; } = TypeClient.Particulier;
@@ -97,6 +106,14 @@ namespace GestionCommerciale.Models
 
         [Display(Name = "Date de modification")]
         public DateTime? DateModification { get; set; }
+
+        [Display(Name = "Soumis à la retenue à la source")]
+        public bool SoumisRetenueSource { get; set; }
+
+        [Column(TypeName = "decimal(5,2)")]
+        [Display(Name = "Taux RS par défaut (%)")]
+        [Range(0, 100)]
+        public decimal TauxRetenueSource { get; set; } = 1.5m;
 
         // ============================================
         // NAVIGATION

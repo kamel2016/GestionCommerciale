@@ -1,0 +1,112 @@
+using GestionCommerciale.Data;
+using GestionCommerciale.Enums;
+using GestionCommerciale.Helpers;
+using GestionCommerciale.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestionCommerciale.Services
+{
+    public record LigneImprimee(string Designation, decimal Quantite, decimal PrixUnitaireHt, decimal RemisePourcent, decimal TauxTva, decimal TotalHt);
+
+    /// <summary>Tout ce qui est écrit sur une facture ou un avoir imprimé (préparé à part du dessin pour pouvoir être vérifié).</summary>
+    public class DocumentImprimable
+    {
+        public string Titre { get; init; } = "";
+        public string Numero { get; init; } = "";
+        public DateTime Date { get; init; }
+        public DateTime? Echeance { get; init; }
+        public string? Filigrane { get; init; }
+        public string? Reference { get; init; }
+        public string? Motif { get; init; }
+
+        public ParametresSociete Societe { get; init; } = new();
+        public string ClientNom { get; init; } = "";
+        public string? ClientAdresse { get; init; }
+        public string? ClientMatricule { get; init; }
+
+        public List<LigneImprimee> Lignes { get; init; } = new();
+        public List<LigneTVA> RecapTva { get; init; } = new();
+
+        public decimal RemiseGlobalePourcent { get; init; }
+        public decimal TotalHt { get; init; }
+        public decimal Fodec { get; init; }
+        public decimal TotalTva { get; init; }
+        public decimal Timbre { get; init; }
+        public decimal TotalTtc { get; init; }
+
+        /// <summary>Net à payer = TTC (décision de l'utilisateur) : règlements et avoirs postérieurs ne changent pas la facture imprimée.</summary>
+        public decimal NetAPayer => TotalTtc;
+        public decimal Retenue { get; init; }
+        public decimal TauxRetenue { get; init; }
+        public decimal AEncaisser => TotalTtc - Retenue;
+
+        public string MontantEnLettres => Helpers.MontantEnLettres.ConvertirDinars(TotalTtc);
+    }
+
+    public class DocumentImprimableFactory
+    {
+        private readonly ApplicationDbContext _db;
+        public DocumentImprimableFactory(ApplicationDbContext db) => _db = db;
+
+        public async Task<DocumentImprimable> FactureAsync(int id)
+        {
+            var f = await _db.Factures.AsNoTracking().Include(x => x.Client).Include(x => x.Lignes)
+                .FirstOrDefaultAsync(x => x.Id == id) ?? throw new InvalidOperationException("Facture introuvable.");
+            var societe = await SocieteAsync();
+
+            // Récapitulatif TVA : seulement pour la règle 2, et seulement s'il retombe exactement sur la TVA enregistrée.
+            var recap = f.RegleCalcul < 2 ? new List<LigneTVA>() : Recap(
+                f.Lignes.Select(l => (l.TotalHt, l.TauxTva, l.SoumiseFodec)), f.RemiseGlobalePourcent,
+                f.TauxFodec ?? societe.TauxFodec, f.BaseTvaInclutFodec ?? societe.BaseTvaInclutFodec, f.TotalTva);
+
+            return new DocumentImprimable
+            {
+                Titre = "FACTURE",
+                Numero = string.IsNullOrEmpty(f.Numero) ? "BROUILLON" : f.Numero,
+                Date = f.Date,
+                Echeance = f.DateEcheance,
+                Filigrane = f.Statut == StatutFacture.Brouillon ? "BROUILLON" : f.Statut == StatutFacture.Annulee ? "ANNULÉE" : null,
+                Societe = societe,
+                ClientNom = f.Client?.Nom ?? "", ClientAdresse = f.Client?.Adresse, ClientMatricule = f.Client?.MatriculeFiscale,
+                Lignes = f.Lignes.OrderBy(l => l.Id).Select(l => new LigneImprimee(l.Designation, l.Quantite, l.PrixUnitaireHt, l.RemisePourcent, l.TauxTva, l.TotalHt)).ToList(),
+                RecapTva = recap,
+                RemiseGlobalePourcent = f.RemiseGlobalePourcent,
+                TotalHt = f.TotalHt, Fodec = f.MontantFodec, TotalTva = f.TotalTva, Timbre = f.TimbreFiscal, TotalTtc = f.TotalTtc,
+                Retenue = f.RetenueSourceApplicable ? f.MontantRetenueSource : 0m,
+                TauxRetenue = f.RetenueSourceApplicable ? f.TauxRetenueSource : 0m
+            };
+        }
+
+        public async Task<DocumentImprimable> AvoirAsync(int id)
+        {
+            var a = await _db.Avoirs.AsNoTracking().Include(x => x.Client).Include(x => x.Facture).Include(x => x.Lignes)
+                .FirstOrDefaultAsync(x => x.Id == id) ?? throw new InvalidOperationException("Avoir introuvable.");
+
+            return new DocumentImprimable
+            {
+                Titre = "AVOIR",
+                Numero = a.Numero ?? "BROUILLON",
+                Date = a.Date,
+                Filigrane = a.Statut == StatutAvoir.Brouillon ? "BROUILLON" : a.Statut == StatutAvoir.Annule ? "ANNULÉ" : null,
+                Reference = $"Avoir sur la facture {a.Facture.Numero} du {a.Facture.Date:dd/MM/yyyy}",
+                Motif = a.Motif,
+                Societe = await SocieteAsync(),
+                ClientNom = a.Client?.Nom ?? "", ClientAdresse = a.Client?.Adresse, ClientMatricule = a.Client?.MatriculeFiscale,
+                Lignes = a.Lignes.OrderBy(l => l.Id).Select(l => new LigneImprimee(l.Designation, l.Quantite, l.PrixUnitaireHt, l.RemisePourcent, l.TauxTva, l.TotalHt)).ToList(),
+                RecapTva = Recap(a.Lignes.Select(l => (l.TotalHt, l.TauxTva, l.SoumiseFodec)), a.RemiseGlobalePourcent, a.TauxFodec, a.BaseTvaInclutFodec, a.TotalTva),
+                RemiseGlobalePourcent = a.RemiseGlobalePourcent,
+                TotalHt = a.TotalHt, Fodec = a.MontantFodec, TotalTva = a.TotalTva, TotalTtc = a.TotalTtc
+            };
+        }
+
+        private async Task<ParametresSociete> SocieteAsync()
+            => await _db.ParametresSociete.AsNoTracking().FirstOrDefaultAsync()
+               ?? throw new InvalidOperationException("Renseignez d'abord les paramètres de la société.");
+
+        private static List<LigneTVA> Recap(IEnumerable<(decimal, decimal, bool)> lignes, decimal remise, decimal tauxFodec, bool baseInclutFodec, decimal tvaEnregistree)
+        {
+            var totaux = CalculTotaux.CalculerTotaux(lignes, remise, tauxFodec, baseInclutFodec, 0m);
+            return totaux.TotalTVA == tvaEnregistree ? totaux.DetailTVA.OrderBy(t => t.TauxTVA).ToList() : new List<LigneTVA>();
+        }
+    }
+}

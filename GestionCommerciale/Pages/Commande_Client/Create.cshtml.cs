@@ -3,6 +3,7 @@
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
+using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -15,11 +16,13 @@ namespace GestionCommerciale.Pages.Commande_Client
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<CreateModel> _logger;
+        private readonly INumerotationService _numerotation;
 
-        public CreateModel(ApplicationDbContext context, ILogger<CreateModel> logger)
+        public CreateModel(ApplicationDbContext context, ILogger<CreateModel> logger, INumerotationService numerotation)
         {
             _context = context;
             _logger = logger;
+            _numerotation = numerotation;
         }
 
         [BindProperty]
@@ -51,12 +54,13 @@ namespace GestionCommerciale.Pages.Commande_Client
         public async Task OnGetAsync()
         {
             CommandeClient.DateCommande = DateTime.Today;
-            CommandeClient.NumeroCommande = await GenererNumeroCommandeAsync();
             await LoadDataAsync();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            // Le numéro n'est jamais saisi ni posté : il est attribué à l'enregistrement par le service de numérotation (plan a, lot 2).
+            ModelState.Remove("CommandeClient.NumeroCommande");
             var lignes = ParseLignes(LignesJson);
 
             if (!lignes.Any())
@@ -68,7 +72,6 @@ namespace GestionCommerciale.Pages.Commande_Client
             if (!ModelState.IsValid)
             {
                 await LoadDataAsync();
-                CommandeClient.NumeroCommande = await GenererNumeroCommandeAsync();
                 return Page();
             }
 
@@ -87,7 +90,6 @@ namespace GestionCommerciale.Pages.Commande_Client
                     {
                         ModelState.AddModelError(string.Empty, "Un des articles sélectionnés est introuvable.");
                         await LoadDataAsync();
-                        CommandeClient.NumeroCommande = await GenererNumeroCommandeAsync();
                         return Page();
                     }
 
@@ -95,16 +97,16 @@ namespace GestionCommerciale.Pages.Commande_Client
                     {
                         ModelState.AddModelError(string.Empty, $"Quantité invalide pour « {article.Libelle} ».");
                         await LoadDataAsync();
-                        CommandeClient.NumeroCommande = await GenererNumeroCommandeAsync();
                         return Page();
                     }
 
+                    // Vérification en LECTURE SEULE (règle A) : le stock physique actuel n'est ni réservé ni modifié par la commande.
                     if (article.Quantite < ligne.Quantite)
                     {
                         ModelState.AddModelError(string.Empty,
-                            $"Stock insuffisant pour « {article.Libelle} » (disponible : {article.Quantite}).");
+                            $"Quantité demandée supérieure au stock physique actuel pour « {article.Libelle} » (stock physique actuel : {article.Quantite}). " +
+                            "Cette vérification ne réserve pas le stock : la sortie n'a lieu qu'à la validation du bon de livraison.");
                         await LoadDataAsync();
-                        CommandeClient.NumeroCommande = await GenererNumeroCommandeAsync();
                         return Page();
                     }
                 }
@@ -112,7 +114,6 @@ namespace GestionCommerciale.Pages.Commande_Client
                 // Construction de la commande
                 var commande = new Models.CommandeClient
                 {
-                    NumeroCommande = await GenererNumeroCommandeAsync(),
                     ClientId = CommandeClient.ClientId,
                     DateCommande = CommandeClient.DateCommande,
                     DateLivraison = CommandeClient.DateLivraison,
@@ -121,36 +122,30 @@ namespace GestionCommerciale.Pages.Commande_Client
                     DateCreation = DateTime.Now
                 };
 
-                decimal totalHT = 0;
-                decimal totalTVA = 0;
-
                 foreach (var ligne in lignes)
                 {
                     var article = articles[ligne.ArticleId];
-                    var prix = article.PrixVenteHT;
-                    var montantLigneHT = Math.Round(prix * ligne.Quantite, 2);
-                    var montantLigneTVA = Math.Round(montantLigneHT * (article.TauxTVA / 100m), 2);
 
-                    totalHT += montantLigneHT;
-                    totalTVA += montantLigneTVA;
-
+                    // Prix de vente et taux de TVA de l'article COPIÉS sur la ligne : ils sont figés (le prix posté par le navigateur est ignoré).
                     commande.LignesCommande.Add(new LigneCommandeClient
                     {
                         ArticleId = article.ID,
                         Quantite = ligne.Quantite,
-                        PrixUnitaire = prix
+                        PrixUnitaire = article.PrixVenteHT,
+                        TauxTVA = article.TauxTVA
                     });
-
-                    // Décrémentation du stock
-                    article.Quantite -= ligne.Quantite;
+                    // Aucune écriture sur le stock : seul le bon de livraison validé fait sortir le stock (S7).
                 }
 
-                commande.MontantHT = Math.Round(totalHT, 2);
-                commande.MontantTVA = Math.Round(totalTVA, 2);
-                commande.MontantTTC = Math.Round(totalHT + totalTVA, 2);
+                // Règle de calcul unique (Helpers/CalculTotaux) : MontantLigne de chaque ligne, puis totaux au millime.
+                commande.RecalculerTotaux();
 
+                // Numéro attribué ICI, dans la même transaction que la commande : annulé avec elle si l'enregistrement échoue (pas de trou).
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                commande.NumeroCommande = await _numerotation.ProchainNumeroAsync("CC", DateTime.Today);
                 _context.CommandesClient.Add(commande);
                 await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
 
                 TempData["Success"] = $"Commande {commande.NumeroCommande} créée avec succès.";
                 return RedirectToPage("Index");
@@ -158,9 +153,10 @@ namespace GestionCommerciale.Pages.Commande_Client
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la création de la commande client");
-                ModelState.AddModelError(string.Empty, "Une erreur est survenue lors de l'enregistrement.");
+                ModelState.AddModelError(string.Empty, Helpers.ErreursSql.EstInterblocage(ex)
+                    ? Helpers.ErreursSql.MessageInterblocage                                  // victime d'un interblocage (1205) : rien n'est enregistré
+                    : "Une erreur est survenue lors de l'enregistrement.");
                 await LoadDataAsync();
-                CommandeClient.NumeroCommande = await GenererNumeroCommandeAsync();
                 return Page();
             }
         }
@@ -202,20 +198,5 @@ namespace GestionCommerciale.Pages.Commande_Client
                 .ToListAsync();
         }
 
-        private async Task<string> GenererNumeroCommandeAsync()
-        {
-            var prefix = $"CC-{DateTime.Now:yyyyMM}-";
-            var dernier = await _context.CommandesClient
-                .Where(c => c.NumeroCommande.StartsWith(prefix))
-                .OrderByDescending(c => c.NumeroCommande)
-                .Select(c => c.NumeroCommande)
-                .FirstOrDefaultAsync();
-
-            var suivant = 1;
-            if (dernier != null && int.TryParse(dernier.Substring(prefix.Length), out var n))
-                suivant = n + 1;
-
-            return $"{prefix}{suivant:D4}";
-        }
     }
 }

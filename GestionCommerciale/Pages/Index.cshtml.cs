@@ -18,8 +18,12 @@ namespace GestionCommerciale.Pages
         public int OrdersInProgress { get; set; }
         public int GoodsReceiptsToday { get; set; }
 
+        /// <summary>Vrai tant qu'aucun paramètre de société n'a été enregistré (bandeau d'avertissement).</summary>
+        public bool ParametresNonRenseignes { get; set; }
+
         public async Task OnGetAsync()
         {
+            ParametresNonRenseignes = !((await _context.ParametresSociete.FirstOrDefaultAsync())?.EstCompletPourFacturer() ?? false);
             TotalSuppliers = await _context.Fournisseurs.CountAsync();
             // Adapte les noms de DbSet et de statut à ton modèle
             OrdersInProgress = await _context.CommandesFournisseur

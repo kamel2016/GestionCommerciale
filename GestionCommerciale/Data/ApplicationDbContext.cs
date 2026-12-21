@@ -4,7 +4,7 @@ using System;
 
 namespace GestionCommerciale.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : Microsoft.AspNetCore.Identity.EntityFrameworkCore.IdentityDbContext<Microsoft.AspNetCore.Identity.IdentityUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
@@ -24,10 +24,65 @@ namespace GestionCommerciale.Data
         public DbSet<ArticleFournisseur> ArticleFournisseurs => Set<ArticleFournisseur>();
         public DbSet<MouvementStock> MouvementsStock => Set<MouvementStock>();
         public DbSet<LigneCommandeFournisseur> LignesCommandeFournisseur { get; set; }
+        public DbSet<BonLivraison> BonsLivraison { get; set; }
+        public DbSet<LigneBonLivraison> LignesBonLivraison { get; set; }
+
+        public DbSet<Devis> Devis { get; set; }
+         public DbSet<LigneDevis> LigneDevis { get; set; }
+       public DbSet<Facture> Factures { get; set; }
+        public DbSet<LigneFacture> LignesFacture { get; set; }
+        public DbSet<FactureBonLivraison> FacturesBonsLivraison { get; set; }
+        public DbSet<Avoir> Avoirs { get; set; }
+        public DbSet<LigneAvoir> LignesAvoir { get; set; }
+        public DbSet<SequenceDocument> SequencesDocument { get; set; }
+        public DbSet<TauxTva> TauxTva { get; set; }
+        public DbSet<Reglement> Reglements { get; set; }
+        public DbSet<JournalAction> Journal => Set<JournalAction>();
+
+        // ============================================
+        // LOT 1 — DEVISES ET TAUX DE CHANGE
+        // ============================================
+        public DbSet<Devise> Devises => Set<Devise>();
+        public DbSet<TauxChange> TauxChanges => Set<TauxChange>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+            modelBuilder.Entity<SequenceDocument>(e =>
+            {
+                e.ToTable("SequencesDocument");
+                e.Property(x => x.TypeDocument).HasMaxLength(10).IsRequired();
+                e.HasIndex(x => new { x.TypeDocument, x.Exercice }).IsUnique();
+            });
+
+            modelBuilder.Entity<Devis>(e =>
+            {
+                // Même numéro autorisé pour plusieurs versions, mais pas deux fois la même version
+                e.HasIndex(x => new { x.Numero, x.Version }).IsUnique();
+
+                e.HasOne(x => x.Client).WithMany()
+                    .HasForeignKey(x => x.ClientId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.DevisParent).WithMany()
+                    .HasForeignKey(x => x.DevisParentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.CommandeClient).WithMany()
+                    .HasForeignKey(x => x.CommandeClientId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasMany(x => x.Lignes).WithOne(l => l.Devis)
+                    .HasForeignKey(l => l.DevisId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<LigneDevis>()
+                .HasOne(l => l.Article).WithMany()
+                .HasForeignKey(l => l.ArticleId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // ── Category ─────────────────────────────────────
             modelBuilder.Entity<Category>(entity =>
@@ -53,6 +108,11 @@ namespace GestionCommerciale.Data
                 entity.Property(e => e.PrixVenteTTC).HasPrecision(18, 3);
                 entity.Property(e => e.TauxTVA).HasPrecision(5, 2);
                 entity.Property(e => e.Poids).HasPrecision(10, 3);
+
+                // Lot 1 — CMUP, prix d'achat en devise étrangère
+                entity.Property(e => e.CMUP).HasPrecision(18, 3);
+                entity.Property(e => e.PrixAchatDevise).HasPrecision(18, 3);
+
                 entity.HasIndex(e => e.Reference).IsUnique();
 
                 entity.HasOne(e => e.Category)
@@ -64,7 +124,51 @@ namespace GestionCommerciale.Data
                       .WithMany(f => f.Articles)
                       .HasForeignKey(e => e.FournisseurId)
                       .OnDelete(DeleteBehavior.SetNull);
+
+                // Lot 1 — devise d'achat (optionnelle, SetNull pour ne pas perdre l'historique)
+                entity.HasOne(e => e.DeviseAchat)
+                      .WithMany()
+                      .HasForeignKey(e => e.DeviseAchatId)
+                      .OnDelete(DeleteBehavior.SetNull);
             });
+
+            modelBuilder.Entity<Facture>().HasIndex(f => f.Numero).IsUnique();
+
+            // S10 : montants de facture au millime (decimal(18,3), comme tout le reste du modèle) ; un BL = une seule facture NON annulée
+            // (index unique filtré ; 2 = StatutFacture.Annulee).
+            modelBuilder.Entity<Facture>(entity =>
+            {
+                entity.Property(f => f.TotalHt).HasPrecision(18, 3);
+                entity.Property(f => f.TotalTva).HasPrecision(18, 3);
+                entity.Property(f => f.TotalTtc).HasPrecision(18, 3);
+                entity.Property(f => f.TimbreFiscal).HasPrecision(18, 3);
+                entity.Property(f => f.MontantFodec).HasPrecision(18, 3);
+                entity.Property(f => f.NetAPayer).HasPrecision(18, 3);
+                entity.Property(f => f.MontantRetenueSource).HasPrecision(18, 3);
+                entity.HasIndex(f => f.BonLivraisonId).IsUnique().HasFilter("\"BonLivraisonId\" IS NOT NULL AND \"Statut\" <> 2");
+            });
+            // S10d : un BL a au plus UN lien actif (donc une seule facture non annulée), quelle que soit la façon de le facturer.
+            modelBuilder.Entity<FactureBonLivraison>(entity =>
+            {
+                entity.HasOne(l => l.Facture).WithMany(f => f.BonsLivraison).HasForeignKey(l => l.FactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.BonLivraison).WithMany().HasForeignKey(l => l.BonLivraisonId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(l => l.BonLivraisonId).IsUnique().HasFilter("\"Actif\" = true");
+                entity.HasIndex(l => l.FactureId);
+            });
+            modelBuilder.Entity<LigneFacture>(entity =>
+            {
+                entity.Property(l => l.PrixUnitaireHt).HasPrecision(18, 3);
+                entity.Property(l => l.TotalHt).HasPrecision(18, 3);
+            });
+
+            modelBuilder.Entity<SequenceDocument>().HasIndex(s => new { s.TypeDocument, s.Exercice }).IsUnique();
+
+            modelBuilder.Entity<TauxTva>().HasData(
+                new TauxTva { ID = 1, Libelle = "Exonéré (0 %)", Taux = 0, Actif = true },
+                new TauxTva { ID = 2, Libelle = "TVA 7 %", Taux = 7, Actif = true },
+                new TauxTva { ID = 3, Libelle = "TVA 13 %", Taux = 13, Actif = true },
+                new TauxTva { ID = 4, Libelle = "TVA 19 %", Taux = 19, Actif = true }
+            );
 
             // ── ArticleFournisseur ───────────────────────────
             modelBuilder.Entity<ArticleFournisseur>(entity =>
@@ -77,6 +181,26 @@ namespace GestionCommerciale.Data
                       .OnDelete(DeleteBehavior.Restrict);
             });
 
+            modelBuilder.Entity<BonLivraison>()
+                .HasIndex(b => b.Numero)
+                .IsUnique();
+
+            modelBuilder.Entity<LigneBonLivraison>()
+                .Property(l => l.PrixUnitaire)
+                .HasPrecision(18, 3);
+
+            modelBuilder.Entity<BonLivraison>()
+                .HasMany(b => b.Lignes)
+                .WithOne(l => l.BonLivraison)
+                .HasForeignKey(l => l.BonLivraisonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<LigneBonLivraison>()
+                .HasOne(l => l.LigneCommandeClient)
+                .WithMany()
+                .HasForeignKey(l => l.LigneCommandeClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // ── Client ───────────────────────────────────────
             modelBuilder.Entity<Client>(entity =>
             {
@@ -85,6 +209,31 @@ namespace GestionCommerciale.Data
                 entity.Property(e => e.PlafondCredit).HasPrecision(18, 3);
                 entity.Property(e => e.RemiseDefaut).HasPrecision(5, 2);
             });
+
+            // ===== Client =====
+            modelBuilder.Entity<Client>()
+                .HasIndex(c => c.Code)
+                .IsUnique();
+
+            // ===== Commande client =====
+            modelBuilder.Entity<CommandeClient>()
+                .HasIndex(c => c.NumeroCommande)
+                .IsUnique();
+
+            // ===== Numéros uniques (plan a, lot 2) : sans index, un doublon n'est jamais refusé par la base =====
+            modelBuilder.Entity<CommandeFournisseur>()
+                .HasIndex(c => c.NumeroCommande)
+                .IsUnique();
+
+            modelBuilder.Entity<BonReception>()
+                .HasIndex(b => b.NumeroInterne)
+                .IsUnique();
+
+            modelBuilder.Entity<CommandeClient>()
+                .HasOne(c => c.Client)
+                .WithMany(c => c.CommandesClient)
+                .HasForeignKey(c => c.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // ── Fournisseur ──────────────────────────────────
             modelBuilder.Entity<Fournisseur>(entity =>
@@ -133,10 +282,181 @@ namespace GestionCommerciale.Data
             // ── ParametresSociete ────────────────────────────
             modelBuilder.Entity<ParametresSociete>(entity =>
             {
-                entity.HasKey(e => e.Id);
+                entity.HasKey(e => e.ID);
                 entity.Property(e => e.TauxTVADefaut).HasPrecision(5, 2);
                 entity.Property(e => e.TimbreFiscal).HasPrecision(18, 3);
             });
+
+            // ============================================
+            // LOT 1 — Devise
+            // ============================================
+            modelBuilder.Entity<Devise>(entity =>
+            {
+                entity.HasIndex(d => d.Code).IsUnique();
+                entity.Property(d => d.Libelle).IsRequired().HasMaxLength(100);
+                entity.Property(d => d.Symbole).HasMaxLength(5);
+
+                // S'assure qu'au plus une devise est marquée principale.
+                // (Filtré par EstDevisePrincipale = true.)
+                entity.HasIndex(d => d.EstDevisePrincipale)
+                      .IsUnique()
+                      .HasFilter("\"EstDevisePrincipale\" = true");
+
+                // Seed des 3 devises métier. TND est la devise principale.
+                entity.HasData(
+                    new Devise
+                    {
+                        Id = 1,
+                        Code = "TND",
+                        Libelle = "Dinar tunisien",
+                        Symbole = "د.ت",
+                        EstDevisePrincipale = true,
+                        Actif = true,
+                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)
+                    },
+                    new Devise
+                    {
+                        Id = 2,
+                        Code = "EUR",
+                        Libelle = "Euro",
+                        Symbole = "€",
+                        EstDevisePrincipale = false,
+                        Actif = true,
+                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)
+                    },
+                    new Devise
+                    {
+                        Id = 3,
+                        Code = "USD",
+                        Libelle = "Dollar américain",
+                        Symbole = "$",
+                        EstDevisePrincipale = false,
+                        Actif = true,
+                        DateCreation = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified)
+                    }
+                );
+            });
+
+            // ============================================
+            // S13 — Avoirs : jamais de suppression en cascade (trace comptable)
+            // ============================================
+            modelBuilder.Entity<Avoir>(entity =>
+            {
+                entity.HasOne(a => a.Facture).WithMany(f => f.Avoirs).HasForeignKey(a => a.FactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(a => a.Client).WithMany().HasForeignKey(a => a.ClientId).OnDelete(DeleteBehavior.Restrict);
+                // Un numéro d'avoir est unique (les brouillons n'en ont pas).
+                entity.HasIndex(a => a.Numero).IsUnique().HasFilter("\"Numero\" IS NOT NULL").HasDatabaseName("IX_Avoirs_Numero");
+                entity.HasIndex(a => a.FactureId);
+            });
+            modelBuilder.Entity<LigneAvoir>(entity =>
+            {
+                entity.HasOne(l => l.Avoir).WithMany(a => a.Lignes).HasForeignKey(l => l.AvoirId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.LigneFacture).WithMany().HasForeignKey(l => l.LigneFactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.Article).WithMany().HasForeignKey(l => l.ArticleId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasIndex(l => l.LigneFactureId);
+            });
+
+            modelBuilder.Entity<Reglement>()
+                .HasOne(r => r.Facture)
+                .WithMany(f => f.Reglements)
+                .HasForeignKey(r => r.FactureId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // ============================================
+            // LOT 1 — TauxChange
+            // ============================================
+            modelBuilder.Entity<TauxChange>(entity =>
+            {
+                entity.Property(t => t.Taux).HasPrecision(18, 6);
+                entity.Property(t => t.Source).HasMaxLength(50);
+
+                // Un seul taux par devise et par date.
+                entity.HasIndex(t => new { t.DeviseId, t.Date }).IsUnique();
+
+                entity.HasOne(t => t.Devise)
+                      .WithMany(d => d.TauxChanges)
+                      .HasForeignKey(t => t.DeviseId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ============================================
+            // LOT 1 — MouvementStock : le champ Type est désormais un enum.
+            // ============================================
+            modelBuilder.Entity<MouvementStock>(entity =>
+            {
+                entity.Property(m => m.Type).HasConversion<int>();
+                entity.Property(m => m.SourceType).HasMaxLength(50);
+                entity.Property(m => m.CoutUnitaire).HasPrecision(18, 3);
+                entity.HasIndex(m => new { m.ArticleId, m.Date });
+            });
+
+            // ============================================
+            // Décimaux sans précision explicite : SQL Server leur appliquait decimal(18,2) par défaut.
+            // On fige ce comportement pour que PostgreSQL ne crée pas de « numeric » illimité, sauf deux champs passés à 3 décimales
+            // (décision de l'utilisateur du 2026-12-21 : un montant et une quantité, comme leurs équivalents ailleurs).
+            // ============================================
+            modelBuilder.Entity<BonReception>().Property(b => b.TauxRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<BonReception>().Property(b => b.MontantRetenueSource).HasPrecision(18, 3);
+            modelBuilder.Entity<Facture>().Property(f => f.RemiseGlobalePourcent).HasPrecision(18, 2);
+            modelBuilder.Entity<Fournisseur>().Property(f => f.TauxRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.Quantite).HasPrecision(18, 3);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.RemisePourcent).HasPrecision(18, 2);
+            modelBuilder.Entity<LigneFacture>().Property(l => l.TauxTva).HasPrecision(18, 2);
+            modelBuilder.Entity<ParametresSociete>().Property(p => p.TauxFodec).HasPrecision(18, 2);
+            modelBuilder.Entity<ParametresSociete>().Property(p => p.TauxRetenueSource).HasPrecision(18, 2);
+            modelBuilder.Entity<TauxTva>().Property(t => t.Taux).HasPrecision(18, 2);
+
+            // ============================================
+            // PostgreSQL (docs/ETUDE-POSTGRESQL.md, § 2.3 et 2.5). Rien ici ne s'applique aux tests SQLite.
+            // ============================================
+            if (Database.IsNpgsql())
+            {
+                // Texte insensible aux majuscules (comme SQL Server) : voir ConfigureConventions.
+                modelBuilder.HasPostgresExtension("citext");
+                // Tri français (docs/ETUDE-POSTGRESQL.md, § 2.8, test T10) : collation ICU créée par la migration elle-même, appliquée
+                // à toutes les colonnes de texte (convention plus bas). Le tri ne dépend donc pas de la locale choisie à la création de la
+                // base (souvent « C » chez les hébergeurs et dans Docker, où « École » se rangerait après « Zoé »).
+                modelBuilder.HasCollation(NomCollationFrancaise, locale: "fr-TN", provider: "icu", deterministic: true);
+
+                // Une heure de réception, pas une durée (Npgsql choisirait « interval »).
+                modelBuilder.Entity<BonReception>().Property(b => b.HeureReception).HasColumnType("time");
+
+                // Les données initiales imposent leurs identifiants (TauxTva 1 à 4, Devise 1 à 3) sans faire avancer le compteur
+                // de PostgreSQL : les identifiants générés partent donc de 100, pour qu'un ajout ultérieur n'entre jamais en collision.
+                modelBuilder.Entity<TauxTva>().Property(t => t.ID).HasIdentityOptions(startValue: 100);
+                modelBuilder.Entity<Devise>().Property(d => d.Id).HasIdentityOptions(startValue: 100);
+            }
+            else
+            {
+                // Tests SQLite : SQLite ne génère pas de jeton de version. Valeur 0 à l'insertion, jamais modifiée : exactement le
+                // comportement de l'ancien byte[] (toujours NULL sous SQLite). La concurrence est prouvée sur PostgreSQL (xmin).
+                modelBuilder.Entity<Article>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<Facture>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<Avoir>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<SequenceDocument>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<MouvementStock>().Property(e => e.RowVersion).HasDefaultValue(0u);
+            }
+        }
+
+        /// <summary>
+        /// PostgreSQL (docs/ETUDE-POSTGRESQL.md, § 2.5 et 2.6) :
+        /// - tout le texte en « citext » : comparaisons, recherches (LIKE) et index uniques ignorent les majuscules, comme SQL Server ;
+        ///   la longueur maximale reste contrôlée par l'application ([StringLength]) ;
+        /// - les dates en « timestamp without time zone » : les DateTime.Now du code s'enregistrent tels quels, comme avec datetime2.
+        /// Rien ici ne s'applique aux tests SQLite.
+        /// </summary>
+        /// <summary>Collation française (ICU, fr-TN) de toutes les colonnes de texte sous PostgreSQL.</summary>
+        public const string NomCollationFrancaise = "francais";
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            base.ConfigureConventions(configurationBuilder);
+            if (!Database.IsNpgsql()) return;
+
+            configurationBuilder.Properties<string>().HaveColumnType("citext");
+            configurationBuilder.Properties<string>().UseCollation(NomCollationFrancaise);
+            configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
+            configurationBuilder.Properties<DateTime?>().HaveColumnType("timestamp without time zone");
         }
     }
 }

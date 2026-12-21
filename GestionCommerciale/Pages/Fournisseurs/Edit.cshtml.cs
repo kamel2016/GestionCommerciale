@@ -100,7 +100,8 @@ namespace GestionCommerciale.Pages.Fournisseurs
 
                 // Mettre à jour les propriétés
                 existingFournisseur.Nom = Fournisseur.Nom;
-                existingFournisseur.MatriculeFiscale = Fournisseur.MatriculeFiscale;
+                existingFournisseur.MatriculeFiscale = string.IsNullOrWhiteSpace(Fournisseur.MatriculeFiscale)
+                    ? null : Fournisseur.MatriculeFiscale.Trim().ToUpperInvariant();   // S18e : majuscules
                 existingFournisseur.Email = Fournisseur.Email;
                 existingFournisseur.Telephone = Fournisseur.Telephone;
                 existingFournisseur.Fax = Fournisseur.Fax;
