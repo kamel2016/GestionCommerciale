@@ -19,6 +19,7 @@ namespace GestionCommerciale.Models
 
         [StringLength(20)]
         [Display(Name = "Matricule Fiscale")]
+        [MatriculeFiscalTunisien]
         public string? MatriculeFiscale { get; set; }
 
         // ============================================

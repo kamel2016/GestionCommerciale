@@ -151,15 +151,32 @@ public class ImportServiceTests : ArticleTestBase
     {
         var fichier = ClasseurDeTest.Creer(
             new object?[] { "Nom", "MatriculeFiscale", "Email" },
-            new object?[] { "Delta", "222/B", "d@exemple.tn" },
+            new object?[] { "Delta", "2222222b/a/m/000", "d@exemple.tn" },
             new object?[] { "Delta", null, null });
 
         var r = await ClasseurDeTest.Service(Db).ImporterAsync(TypeImport.Fournisseurs, fichier, false);
 
         Assert.Equal((1, 1), (r.Crees, r.Ignores));
+        using (var s = AutreSession())
+            Assert.Equal("2222222B/A/M/000", (await s.Fournisseurs.SingleAsync()).MatriculeFiscale);   // S18e : majuscules
         var mauvais = await ClasseurDeTest.Service(Db).ImporterAsync(TypeImport.Fournisseurs,
             ClasseurDeTest.Creer(new object?[] { "Nom", "Email" }, new object?[] { "Epsilon", "pas-un-email" }), false);
         Assert.False(mauvais.Reussi);
+    }
+
+    [Theory]
+    [InlineData(TypeImport.Fournisseurs, "222/B")]
+    [InlineData(TypeImport.Clients, "222/B")]
+    public async Task S18e_un_matricule_mal_forme_est_une_erreur_a_l_import(TypeImport type, string matricule)
+    {
+        var fichier = type == TypeImport.Clients
+            ? ClasseurDeTest.Creer(new object?[] { "Nom", "ModeFacturation", "MatriculeFiscale" }, new object?[] { "Zeta", "Passager", matricule })
+            : ClasseurDeTest.Creer(new object?[] { "Nom", "MatriculeFiscale" }, new object?[] { "Zeta", matricule });
+
+        var r = await ClasseurDeTest.Service(Db).ImporterAsync(type, fichier, false);
+
+        Assert.False(r.Reussi);
+        Assert.Contains(r.Lignes, l => l.Message.Contains("matricule fiscal", StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]

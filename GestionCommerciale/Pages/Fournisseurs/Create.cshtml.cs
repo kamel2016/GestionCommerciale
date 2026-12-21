@@ -101,7 +101,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         private void Normalize()
         {
             Input.Nom = Input.Nom?.Trim() ?? string.Empty;
-            Input.MatriculeFiscale = Clean(Input.MatriculeFiscale);
+            Input.MatriculeFiscale = Clean(Input.MatriculeFiscale)?.ToUpperInvariant();   // S18e : majuscules
             Input.Email = Clean(Input.Email);
             Input.Telephone = Clean(Input.Telephone);
             Input.Fax = Clean(Input.Fax);
@@ -125,6 +125,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
 
             [StringLength(20)]
             [Display(Name = "Matricule fiscale")]
+            [MatriculeFiscalTunisien]
             public string? MatriculeFiscale { get; set; }
 
             [EmailAddress(ErrorMessage = "Adresse email invalide")]

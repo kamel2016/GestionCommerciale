@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 
 namespace GestionCommerciale.Models
@@ -25,5 +26,19 @@ namespace GestionCommerciale.Models
             var v = Normaliser(valeur);
             return !string.IsNullOrEmpty(v) && Format.IsMatch(v);
         }
+    }
+
+    /// <summary>
+    /// S18e : même règle sous forme d'attribut, pour les formulaires et l'import qui s'appuient sur la validation
+    /// des annotations (fournisseurs). Champ facultatif : une valeur vide est acceptée.
+    /// Contrôle applicatif seulement : aucun effet sur le schéma de la base.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property)]
+    public sealed class MatriculeFiscalTunisienAttribute : ValidationAttribute
+    {
+        public MatriculeFiscalTunisienAttribute() : base(MatriculeFiscal.MessageFormatInvalide) { }
+
+        public override bool IsValid(object? value)
+            => value is not string s || string.IsNullOrWhiteSpace(s) || MatriculeFiscal.EstValide(s);
     }
 }

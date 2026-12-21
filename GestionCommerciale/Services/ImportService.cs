@@ -324,7 +324,7 @@ namespace GestionCommerciale.Services
             var f = new Fournisseur
             {
                 Nom = l.Texte("Nom") ?? "",
-                MatriculeFiscale = l.Texte("MatriculeFiscale"),
+                MatriculeFiscale = l.Texte("MatriculeFiscale")?.Trim().ToUpperInvariant(),   // S18e : majuscules
                 Email = l.Texte("Email"),
                 Telephone = l.Texte("Telephone"),
                 Adresse = l.Texte("Adresse"),
