@@ -7,14 +7,17 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-// Connexion, rÙles et protection de toutes les pages : voir Securite/Securite.cs.
+// Connexion, r√¥les et protection de toutes les pages : voir Securite/Securite.cs.
 builder.Services.AjouterSecurite();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("ChaÓne de connexion 'DefaultConnection' introuvable.");
+// Base PostgreSQL. Le mot de passe n'est jamais dans le d√©p√¥t : il vient de la variable d'environnement
+// ConnectionStrings__DefaultConnection (serveur) ou d'appsettings.Development.json (poste de d√©veloppement, ignor√© par git).
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Cha√Æne de connexion 'DefaultConnection' introuvable.");
 
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
-    options.UseSqlServer(connectionString).AddInterceptors(services.GetRequiredService<InterceptionJournal>()));
+    options.UseNpgsql(connectionString).AddInterceptors(services.GetRequiredService<InterceptionJournal>()));
 
 builder.Services.AddScoped<NumerotationService>();
 
@@ -46,7 +49,7 @@ builder.Services.AddScoped<IFacturePdfService, FacturePdfService>();
 
 var app = builder.Build();
 
-if (!app.Environment.IsEnvironment("Tests"))   // les tests crÈent leur base aprÈs le dÈmarrage
+if (!app.Environment.IsEnvironment("Tests"))   // les tests cr√©ent leur base apr√©s le d√©marrage
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -54,7 +57,7 @@ using (var scope = app.Services.CreateScope())
     {
         db.ParametresSociete.Add(new GestionCommerciale.Models.ParametresSociete
         {
-            // Adapte aux propriÈtÈs rÈelles de ta classe
+            // Adapte aux propri√©t√©s r√©elles de ta classe
             RaisonSociale = "Raison Sociale 1",
             Adresse = "2 rue des platanes 75013 paris",
             MatriculeFiscale = "132123654",
@@ -85,5 +88,5 @@ app.MapRazorPages();
 
 app.Run();
 
-// Permet aux tests de dÈmarrer l'application.
+// Permet aux tests de d√©marrer l'application.
 public partial class Program { }
