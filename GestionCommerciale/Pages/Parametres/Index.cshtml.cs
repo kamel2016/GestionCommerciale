@@ -42,8 +42,11 @@ namespace GestionCommerciale.Pages.Parametres
             ModelState.Remove("Parametres.LogoPath");
 
             // S18c : mentions obligatoires des factures (contrôle applicatif, pas de contrainte en base)
+            Parametres.MatriculeFiscale = MatriculeFiscal.Normaliser(Parametres.MatriculeFiscale);
             if (string.IsNullOrWhiteSpace(Parametres.MatriculeFiscale))
                 ModelState.AddModelError("Parametres.MatriculeFiscale", "Le matricule fiscal est obligatoire.");
+            else if (!MatriculeFiscal.EstValide(Parametres.MatriculeFiscale))
+                ModelState.AddModelError("Parametres.MatriculeFiscale", MatriculeFiscal.MessageFormatInvalide);
             if (string.IsNullOrWhiteSpace(Parametres.Adresse))
                 ModelState.AddModelError("Parametres.Adresse", "L'adresse est obligatoire.");
 

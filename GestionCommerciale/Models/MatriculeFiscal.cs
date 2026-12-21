@@ -1,0 +1,29 @@
+using System.Text.RegularExpressions;
+
+namespace GestionCommerciale.Models
+{
+    /// <summary>
+    /// Contrôle de structure du matricule fiscal tunisien (S18c, décision de l'utilisateur du 2026-12-21) :
+    /// 7 chiffres, puis 3 lettres, puis 3 chiffres (n° d'établissement), par ex. 1234567/A/B/M/000 ou 1234567ABM000.
+    /// Une barre « / » ou un espace est permis entre les blocs. Aucune liste de lettres n'est imposée et la clé
+    /// de contrôle n'est pas calculée (règles non fournies).
+    /// </summary>
+    public static class MatriculeFiscal
+    {
+        public const string MessageFormatInvalide =
+            "Le matricule fiscal doit comporter 7 chiffres, 3 lettres et 3 chiffres (exemple : 1234567/A/B/M/000).";
+
+        private static readonly Regex Format = new(
+            @"^\d{7}[/ ]?[A-Z][/ ]?[A-Z][/ ]?[A-Z][/ ]?\d{3}$",
+            RegexOptions.CultureInvariant);
+
+        /// <summary>Forme enregistrée : espaces de début et de fin retirés, lettres en majuscules ; séparateurs conservés tels que saisis.</summary>
+        public static string? Normaliser(string? valeur) => valeur?.Trim().ToUpperInvariant();
+
+        public static bool EstValide(string? valeur)
+        {
+            var v = Normaliser(valeur);
+            return !string.IsNullOrEmpty(v) && Format.IsMatch(v);
+        }
+    }
+}

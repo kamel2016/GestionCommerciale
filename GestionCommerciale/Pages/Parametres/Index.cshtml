@@ -25,7 +25,8 @@
                 </div>
                 <div class="col-md-3">
                     <label asp-for="Parametres.MatriculeFiscale" class="form-label"></label> <span class="text-danger" aria-hidden="true">*</span>
-                    <input asp-for="Parametres.MatriculeFiscale" class="form-control" required aria-required="true" />
+                    <input asp-for="Parametres.MatriculeFiscale" class="form-control" required aria-required="true" placeholder="1234567/A/B/M/000" aria-describedby="aideMatricule" />
+                    <div id="aideMatricule" class="form-text">7 chiffres, 3 lettres, 3 chiffres ; « / » ou espaces facultatifs.</div>
                     <span asp-validation-for="Parametres.MatriculeFiscale" class="text-danger"></span>
                 </div>
                 <div class="col-md-3">

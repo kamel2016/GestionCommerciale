@@ -10,7 +10,7 @@ namespace GestionCommerciale.Tests;
 /// S18c, décision de l'utilisateur du 2026-12-21 : le matricule fiscal et l'adresse de la société sont obligatoires (en plus de la
 /// raison sociale, déjà obligatoire). La page Paramètres refuse de les enregistrer vides, et des paramètres incomplets bloquent la
 /// facturation comme des paramètres absents (cas d'une base qui contient déjà une ligne incomplète).
-/// Aucun format n'est imposé au matricule fiscal (non décidé).
+/// Le format du matricule fiscal est contrôlé à part : voir MatriculeFiscalFormatTests.
 /// </summary>
 public class ParametresObligatoiresTests : ArticleTestBase
 {
