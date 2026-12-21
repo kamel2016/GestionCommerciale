@@ -392,3 +392,9 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **À faire** : audit de performance (pagination, projections, `AsNoTracking`), nettoyage du code mort et de l'encodage, `Dockerfile` et configuration, journalisation, revue de sécurité, tests de bout en bout.
 - **Rappel** : la sauvegarde SQL Server reste une tâche d'exploitation, hors développement.
 - **Effort** : M.
+
+### S18b – Passage à PostgreSQL (en cours, branche locale `s18b-postgresql`)
+- **Décision de l'utilisateur (2026-12-21)** : abandon de SQL Server pour PostgreSQL ; recommandations D1 à D6 de `docs/ETUDE-POSTGRESQL.md` validées (citext, dates sans fuseau horaire, archivage des 32 migrations SQL Server, SQLite gardé pour les tests rapides).
+- **Fait (2026-12-21, lots 1 à 3, aucune migration, aucune base de l'utilisateur touchée)** : fournisseur Npgsql 9.0.4 ; modèle compatible PostgreSQL (index filtrés, `RowVersion` relié à `xmin`, texte en `citext`, dates en `timestamp without time zone`) ; numérotation (`INSERT … ON CONFLICT … RETURNING`) et verrou de commande (`SELECT … FOR UPDATE`). 15 tests sur base PostgreSQL jetable (`GC_TESTS_POSTGRES=1`), stables sur trois passages ; suite SQLite inchangée (mêmes 12 échecs d'encodage et de culture qu'avant, voir S18).
+- **État intermédiaire, à savoir** : l'application ne peut pas encore démarrer sur une vraie base (pas de migration PostgreSQL avant le lot 5) ; les erreurs de doublon et de clé étrangère ne sont pas encore reconnues sous PostgreSQL (lot 4) ; les 63 tests SQL Server ne sont plus valables (remplacés au lot 6).
+- **Reste** : lots 4 (erreurs), 5 (migration initiale, à relire avant application), 6 (tests et intégration continue), 7 (recherche et tri), 8 (sauvegarde et installation).
