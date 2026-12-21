@@ -397,15 +397,10 @@ namespace GestionCommerciale.Services
                 });
         }
 
-        /// <summary>Vrai si l'exception vient d'un index unique « un BL = une seule facture non annulée » (SQL Server 2601 ou 2627, ou SQLite).</summary>
+        /// <summary>Vrai si l'exception vient d'un index unique « un BL = une seule facture non annulée » (voir ErreursSql).</summary>
         private static bool EstViolationUniciteBonLivraison(DbUpdateException ex)
-        {
-            if (ex.InnerException is Microsoft.Data.SqlClient.SqlException sql)
-                return (sql.Number == 2601 || sql.Number == 2627)
-                    && (sql.Message.Contains("IX_Factures_BonLivraisonId") || sql.Message.Contains("IX_FacturesBonsLivraison_BonLivraisonId"));
-            var message = ex.InnerException?.Message ?? ex.Message;
-            return message.Contains("UNIQUE constraint failed: Factures.BonLivraisonId") || message.Contains("UNIQUE constraint failed: FacturesBonsLivraison.BonLivraisonId");
-        }
+            => Helpers.ErreursSql.EstDoublon(ex, "IX_Factures_BonLivraisonId", "Factures.BonLivraisonId")
+            || Helpers.ErreursSql.EstDoublon(ex, "IX_FacturesBonsLivraison_BonLivraisonId", "FacturesBonsLivraison.BonLivraisonId");
 
         /// <summary>
         /// Calcule les montants d'un brouillon de règle 2 par CalculTotaux : ligne = Quantité x Prix x (1 - remise ligne), arrondie au millime ;

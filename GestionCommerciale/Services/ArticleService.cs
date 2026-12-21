@@ -2,7 +2,6 @@ using GestionCommerciale.Data;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Services
@@ -271,29 +270,14 @@ namespace GestionCommerciale.Services
         /// <summary>
         /// Champ concerné quand l'erreur vient d'un index unique de la table Articles : « Reference » ou « CodeBarre » ;
         /// null pour toute autre erreur (clé primaire, clé étrangère, autre index...).
-        /// SQL Server : erreur 2601 (index unique) ou 2627 (contrainte unique) ET nom de l'index dans le message.
-        /// SQLite des tests : « UNIQUE constraint failed: Articles.Reference » ou « ...Articles.CodeBarre ».
+        /// Reconnaissance par le nom de l'index (voir ErreursSql).
         /// </summary>
         public static string? ChampEnViolationIndexUnique(DbUpdateException exception)
         {
-            for (Exception? e = exception; e != null; e = e.InnerException)
-            {
-                if (e is SqlException sql && (sql.Number == 2601 || sql.Number == 2627))
-                {
-                    if (sql.Message.Contains(NomIndexReference, StringComparison.OrdinalIgnoreCase))
-                        return nameof(Article.Reference);
-                    if (sql.Message.Contains(NomIndexCodeBarre, StringComparison.OrdinalIgnoreCase))
-                        return nameof(Article.CodeBarre);
-                }
-
-                if (e.GetType().Name == "SqliteException")
-                {
-                    if (e.Message.Contains("UNIQUE constraint failed: Articles.Reference", StringComparison.OrdinalIgnoreCase))
-                        return nameof(Article.Reference);
-                    if (e.Message.Contains("UNIQUE constraint failed: Articles.CodeBarre", StringComparison.OrdinalIgnoreCase))
-                        return nameof(Article.CodeBarre);
-                }
-            }
+            if (ErreursSql.EstDoublon(exception, NomIndexReference, "Articles.Reference"))
+                return nameof(Article.Reference);
+            if (ErreursSql.EstDoublon(exception, NomIndexCodeBarre, "Articles.CodeBarre"))
+                return nameof(Article.CodeBarre);
             return null;
         }
 

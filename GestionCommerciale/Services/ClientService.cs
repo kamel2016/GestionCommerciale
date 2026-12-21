@@ -2,7 +2,6 @@ using GestionCommerciale.Data;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Services
@@ -180,23 +179,9 @@ namespace GestionCommerciale.Services
             return resultat;
         }
 
-        /// <summary>
-        /// Vrai seulement si l'erreur vient d'une clé étrangère
-        /// (SQL Server : erreur 547 ; SQLite des tests : FOREIGN KEY constraint failed).
-        /// </summary>
+        /// <summary>Vrai seulement si l'erreur vient d'une clé étrangère (voir ErreursSql).</summary>
         public static bool EstViolationCleEtrangere(DbUpdateException exception)
-        {
-            for (Exception? e = exception; e != null; e = e.InnerException)
-            {
-                if (e is SqlException sql && sql.Number == 547)
-                    return true;
-
-                if (e.GetType().Name == "SqliteException"
-                    && e.Message.Contains("FOREIGN KEY constraint failed", StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            return false;
-        }
+            => ErreursSql.EstCleEtrangere(exception);
 
         public virtual async Task<bool> ADesDocumentsAsync(int clientId, CancellationToken cancellationToken = default)
         {
@@ -279,25 +264,9 @@ namespace GestionCommerciale.Services
             return $"{PrefixeCode}{dernier + 1:D5}";
         }
 
-        /// <summary>
-        /// Vrai seulement si l'erreur vient de l'index unique du code client
-        /// (SQL Server : erreur 2601/2627 sur IX_Clients_Code ; SQLite des tests : UNIQUE sur Clients.Code).
-        /// </summary>
+        /// <summary>Vrai seulement si l'erreur vient de l'index unique du code client (voir ErreursSql).</summary>
         public static bool EstViolationIndexCode(DbUpdateException exception)
-        {
-            for (Exception? e = exception; e != null; e = e.InnerException)
-            {
-                if (e is SqlException sql
-                    && (sql.Number == 2601 || sql.Number == 2627)
-                    && sql.Message.Contains(NomIndexCode, StringComparison.OrdinalIgnoreCase))
-                    return true;
-
-                if (e.GetType().Name == "SqliteException"
-                    && e.Message.Contains("UNIQUE constraint failed: Clients.Code", StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            return false;
-        }
+            => ErreursSql.EstDoublon(exception, NomIndexCode, "Clients.Code");
 
         private static void Normaliser(Client client)
         {

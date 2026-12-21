@@ -254,13 +254,9 @@ namespace GestionCommerciale.Services
             return (bl, null);
         }
 
-        /// <summary>Vrai si l'exception vient de l'index unique IX_BonsLivraison_Numero (SQL Server 2601 ou 2627 avec le nom d'index, ou SQLite).</summary>
+        /// <summary>Vrai si l'exception vient de l'index unique IX_BonsLivraison_Numero (voir ErreursSql).</summary>
         private static bool EstViolationNumeroBonLivraison(DbUpdateException ex)
-        {
-            if (ex.InnerException is Microsoft.Data.SqlClient.SqlException sql)
-                return (sql.Number == 2601 || sql.Number == 2627) && sql.Message.Contains("IX_BonsLivraison_Numero");
-            return (ex.InnerException?.Message ?? ex.Message).Contains("UNIQUE constraint failed: BonsLivraison.Numero");
-        }
+            => Helpers.ErreursSql.EstDoublon(ex, "IX_BonsLivraison_Numero", "BonsLivraison.Numero");
 
         public async Task<(bool Succes, string? Erreur)> ValiderAsync(int bonLivraisonId)
         {
