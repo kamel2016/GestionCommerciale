@@ -150,7 +150,7 @@ public class ReglementPageTests : ArticleTestBase
     [Fact]
     public async Task Un_depassement_du_seuil_especes_reaffiche_la_page_avec_la_case_de_confirmation_puis_passe_une_fois_confirme()
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", SeuilAlerteEspeces = 1000m });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", SeuilAlerteEspeces = 1000m });
         await Db.SaveChangesAsync();
         var id = await FactureAsync(5000.000m, retenuePrevue: 0m);
 

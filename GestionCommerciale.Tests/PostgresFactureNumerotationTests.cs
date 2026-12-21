@@ -33,7 +33,7 @@ public class PostgresFactureNumerotationTests : IClassFixture<BasePostgresJetabl
         using var db = _base.NouveauContexte();
         if (!await db.ParametresSociete.AnyAsync())
         {
-            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TimbreFiscal = 1.000m, RetenueActive = false });
+            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TimbreFiscal = 1.000m, RetenueActive = false });
             await db.SaveChangesAsync();
         }
         var article = new Article { Reference = "NUM-" + Guid.NewGuid().ToString("N")[..8], Libelle = "Numérotation", Quantite = 10, PrixVenteHT = 1m, TauxTVA = 19m };

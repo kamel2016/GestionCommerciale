@@ -259,7 +259,7 @@ public class BonLivraisonCreationTests : ArticleTestBase
     [Fact]
     public async Task La_facture_est_refusee_si_le_client_du_bl_n_est_pas_celui_de_la_commande()
     {
-        var p = new ParametresSociete { RaisonSociale = "Société test", TimbreFiscal = 1.000m };
+        var p = new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TimbreFiscal = 1.000m };
         Db.ParametresSociete.Add(p);
         var (commande, ligneA, _, _) = await CommandeAsync();
         var autre = new Client { Code = "CLI-" + Guid.NewGuid().ToString("N")[..8], Nom = "Autre client" };
@@ -281,7 +281,7 @@ public class BonLivraisonCreationTests : ArticleTestBase
     [Fact]
     public async Task La_facture_est_refusee_si_le_bl_n_a_pas_de_client()
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TimbreFiscal = 1.000m });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TimbreFiscal = 1.000m });
         var (commande, ligneA, _, _) = await CommandeAsync();
         var articleA = (await Db.LignesCommandeClient.AsNoTracking().SingleAsync(l => l.Id == ligneA)).ArticleId;
         var bl = new BonLivraison { Numero = "BL-N-" + Guid.NewGuid().ToString("N")[..5], ClientId = null, CommandeClientId = commande, Statut = StatutBonLivraison.Valide };

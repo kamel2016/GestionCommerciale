@@ -73,5 +73,12 @@ namespace GestionCommerciale.Models
         [Range(0, 100000000, ErrorMessage = "Le seuil doit être positif ou nul.")]
         [Display(Name = "Seuil d'alerte espèces (DT, 0 = aucune alerte)")]
         public decimal SeuilAlerteEspeces { get; set; } = 5000.000m;
+
+        /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
+        /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
+        public bool EstCompletPourFacturer() =>
+            !string.IsNullOrWhiteSpace(RaisonSociale)
+            && !string.IsNullOrWhiteSpace(MatriculeFiscale)
+            && !string.IsNullOrWhiteSpace(Adresse);
     }
 }

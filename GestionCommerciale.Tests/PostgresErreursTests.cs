@@ -301,7 +301,7 @@ public class PostgresErreursTests : IClassFixture<BasePostgresJetableFixture>
         using var db = _base.NouveauContexte();
         if (!await db.ParametresSociete.AnyAsync())
         {
-            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TimbreFiscal = 1.000m, TauxFodec = 1m, RetenueActive = false });
+            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TimbreFiscal = 1.000m, TauxFodec = 1m, RetenueActive = false });
             await db.SaveChangesAsync();
         }
         var client = new Client { Code = Unique("CLI"), Nom = "Client PG", ModeFacturation = ModeFacturation.EnCompte, DelaiPaiement = 30 };

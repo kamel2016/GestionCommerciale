@@ -37,7 +37,7 @@ public class FactureNumerotationTests : ArticleTestBase
     {
         if (!await Db.ParametresSociete.AnyAsync())
         {
-            Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TimbreFiscal = 1.000m, RetenueActive = false });
+            Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TimbreFiscal = 1.000m, RetenueActive = false });
             await Db.SaveChangesAsync();
         }
         var article = await InsererAsync("REF-" + Guid.NewGuid().ToString("N")[..6]);

@@ -9,9 +9,9 @@ namespace GestionCommerciale.Services
 {
     public class FactureService : IFactureService
     {
-        /// <summary>Refus quand aucun paramètre de société n'a été enregistré (S18c : plus de paramètres fictifs créés au démarrage).</summary>
+        /// <summary>Refus quand les paramètres de société sont absents ou incomplets (S18c : raison sociale, matricule fiscal et adresse obligatoires).</summary>
         public const string MessageParametresNonRenseignes =
-            "Les paramètres de la société ne sont pas encore renseignés : un administrateur doit d'abord les enregistrer (menu Paramètres).";
+            "Les paramètres de la société ne sont pas complets : un administrateur doit d'abord enregistrer la raison sociale, le matricule fiscal et l'adresse (menu Paramètres).";
 
         private readonly ApplicationDbContext _db;
         private readonly INumerotationService _numerotation;
@@ -455,7 +455,11 @@ namespace GestionCommerciale.Services
         }
         /// <summary>Paramètres de la société ; refus avec un message clair s'ils n'ont jamais été enregistrés.</summary>
         private async Task<ParametresSociete> ParametresAsync()
-            => await _db.ParametresSociete.FirstOrDefaultAsync() ?? throw new InvalidOperationException(MessageParametresNonRenseignes);
+            {
+            var p = await _db.ParametresSociete.FirstOrDefaultAsync();
+            if (p == null || !p.EstCompletPourFacturer()) throw new InvalidOperationException(MessageParametresNonRenseignes);
+            return p;
+        }
 
         public async Task<(bool, string?)> ValiderAsync(int id)
         {
@@ -470,7 +474,7 @@ namespace GestionCommerciale.Services
             if (!f.Lignes.Any()) return (false, "Facture vide.");
 
             var p = await _db.ParametresSociete.FirstOrDefaultAsync();
-            if (p == null) return (false, MessageParametresNonRenseignes);
+            if (p == null || !p.EstCompletPourFacturer()) return (false, MessageParametresNonRenseignes);
             Recalculer(f, p);   // sans effet pour un brouillon de règle 1 : ses montants restent ceux enregistrés
 
             // Facture DIRECTE (règle 2, sans bon de livraison) : c'est ELLE qui fait sortir le stock, à la validation. Une facture issue d'un

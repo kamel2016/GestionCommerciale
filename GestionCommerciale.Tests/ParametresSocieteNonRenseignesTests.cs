@@ -33,7 +33,7 @@ public class ParametresSocieteNonRenseignesTests : ArticleTestBase
 
     private async Task EnregistrerParametresAsync()
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société saisie par l'administrateur" });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société saisie par l'administrateur", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test" });
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
     }

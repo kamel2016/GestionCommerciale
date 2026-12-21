@@ -62,7 +62,7 @@ public class CommandeBlFactureTests : ArticleTestBase
     private async Task ParametresNeutresAsync()
     {
         var p = await Db.ParametresSociete.FirstOrDefaultAsync();
-        if (p == null) { p = new ParametresSociete { RaisonSociale = "Société test" }; Db.ParametresSociete.Add(p); }
+        if (p == null) { p = new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test" }; Db.ParametresSociete.Add(p); }
         p.TauxFodec = 0m;
         p.TimbreFiscal = 1.000m;
         p.RetenueActive = false;

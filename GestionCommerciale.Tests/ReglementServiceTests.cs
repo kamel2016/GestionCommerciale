@@ -169,7 +169,7 @@ public class ReglementServiceTests : ArticleTestBase
 
     private async Task SeuilAsync(decimal seuil)
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", SeuilAlerteEspeces = seuil });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", SeuilAlerteEspeces = seuil });
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
     }

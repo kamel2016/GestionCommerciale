@@ -25,7 +25,7 @@ public class PostgresAvoirTests : IClassFixture<BasePostgresJetableFixture>
         using var db = _base.NouveauContexte();
         if (!await db.ParametresSociete.AnyAsync())
         {
-            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
+            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
             await db.SaveChangesAsync();
         }
     }

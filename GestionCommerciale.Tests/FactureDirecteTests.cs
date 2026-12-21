@@ -23,7 +23,7 @@ public class FactureDirecteTests : ArticleTestBase
     private async Task ParametresAsync(decimal tauxFodec = 1m, decimal timbre = 1.000m)
     {
         var p = await Db.ParametresSociete.FirstOrDefaultAsync();
-        if (p == null) { p = new ParametresSociete { RaisonSociale = "Société test" }; Db.ParametresSociete.Add(p); }
+        if (p == null) { p = new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test" }; Db.ParametresSociete.Add(p); }
         p.TauxFodec = tauxFodec; p.BaseTvaInclutFodec = false; p.TimbreFiscal = timbre; p.RetenueActive = false;
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();

@@ -34,7 +34,7 @@ public class FactureModificationPageTests : ArticleTestBase
 
     private async Task<(int Facture, int ArticleA, int ArticleB)> DirecteAsync()
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
         var client = new Client { Code = "CLI-EP", Nom = "Passager page", ModeFacturation = ModeFacturation.Passager };
         var a = new Article { Reference = "EP-A", Libelle = "Article A", Quantite = 50, PrixVenteHT = 10m, TauxTVA = 19m };
         var b = new Article { Reference = "EP-B", Libelle = "Article B", Quantite = 50, PrixVenteHT = 5m, TauxTVA = 19m };

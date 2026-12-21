@@ -41,6 +41,12 @@ namespace GestionCommerciale.Pages.Parametres
             // LogoPath n'est pas saisi dans le formulaire : on l'ignore à la validation
             ModelState.Remove("Parametres.LogoPath");
 
+            // S18c : mentions obligatoires des factures (contrôle applicatif, pas de contrainte en base)
+            if (string.IsNullOrWhiteSpace(Parametres.MatriculeFiscale))
+                ModelState.AddModelError("Parametres.MatriculeFiscale", "Le matricule fiscal est obligatoire.");
+            if (string.IsNullOrWhiteSpace(Parametres.Adresse))
+                ModelState.AddModelError("Parametres.Adresse", "L'adresse est obligatoire.");
+
             if (!ModelState.IsValid) return Page();
 
             var existant = await _db.ParametresSociete.FirstOrDefaultAsync();

@@ -17,7 +17,7 @@ public class AvoirPageTests : ArticleTestBase
 
     private async Task<(int Facture, int Ligne, int Article)> PreparerAsync()
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
         var client = new Client { Code = "CLI-AP", Nom = "Client page avoir", ModeFacturation = ModeFacturation.Passager };
         var article = new Article { Reference = "AP-1", Libelle = "Article page avoir", Quantite = 20, PrixVenteHT = 10m, TauxTVA = 19m };
         Db.Clients.Add(client); Db.Articles.Add(article);

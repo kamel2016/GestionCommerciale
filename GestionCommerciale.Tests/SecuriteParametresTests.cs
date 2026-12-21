@@ -20,7 +20,7 @@ public sealed partial class SecuriteTests
         using (var scope = _app.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société saisie" });
+            db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société saisie", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test" });
             await db.SaveChangesAsync();
         }
         Assert.DoesNotContain("Paramètres de la société à renseigner", await c.GetStringAsync("/"));

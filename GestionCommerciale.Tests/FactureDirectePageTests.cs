@@ -110,7 +110,7 @@ public class FactureDirectePageTests : ArticleTestBase
 
     private async Task<(int Passager, int EnCompte, int Inactif, int Article)> PreparerAsync()
     {
-        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
+        Db.ParametresSociete.Add(new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test", TauxFodec = 1m, TimbreFiscal = 1.000m, RetenueActive = false });
         var passager = new Client { Code = "CLI-P1", Nom = "Passager", ModeFacturation = ModeFacturation.Passager };
         var enCompte = new Client { Code = "CLI-C1", Nom = "En compte", ModeFacturation = ModeFacturation.EnCompte };
         var inactif = new Client { Code = "CLI-I1", Nom = "Inactif", ModeFacturation = ModeFacturation.Passager, EstActif = false };

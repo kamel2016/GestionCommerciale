@@ -25,7 +25,7 @@ public class PostgresFactureTests : IClassFixture<BasePostgresJetableFixture>
     {
         using var db = _base.NouveauContexte();
         var p = await db.ParametresSociete.FirstOrDefaultAsync();
-        if (p == null) { p = new ParametresSociete { RaisonSociale = "Société test" }; db.ParametresSociete.Add(p); }
+        if (p == null) { p = new ParametresSociete { RaisonSociale = "Société test", MatriculeFiscale = "MF-TEST", Adresse = "Adresse de test" }; db.ParametresSociete.Add(p); }
         p.TauxFodec = 1m; p.BaseTvaInclutFodec = false; p.TimbreFiscal = 1.000m; p.RetenueActive = false;
         var client = new Client { Code = "CLI-" + Guid.NewGuid().ToString("N")[..8], Nom = "Client SQL" };
         var article = new Article { Reference = "S10-" + Guid.NewGuid().ToString("N")[..8], Libelle = "Decimal", Quantite = 10, PrixVenteHT = 9.999m, TauxTVA = 7m, Fodec = articleFodec };
