@@ -553,3 +553,17 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   (articles, fournisseurs, commandes, catégories) sont chargées sur toutes les pages par le gabarit commun et redéfinissent
   les boutons partout. Les retirer demande de revoir chaque écran ; la barre de navigation en est protégée.
 - **Vérifié** : 992 tests SQLite, 90 PostgreSQL, parcours navigateur et robot ci-dessus.
+
+### S25 – Hébergement Render (2026-12-22, branche `s25-render` créée depuis `main`)
+- **Choix de l'utilisateur** : offres gratuites (démonstration), tables créées au premier démarrage.
+- **Ajouté** : `render.yaml` (Blueprint, comme DictaDevis) : service web Docker et base PostgreSQL 16 à Francfort, contrôle
+  de santé `/sante`, jeton d'installation généré par Render, base fermée à Internet.
+- **Ajouté** : lecture de l'adresse de base au format Render (`postgresql://…`) et initialisation d'une base **vide** avec les
+  scripts relus du dépôt (les mêmes que l'intégration continue), embarqués dans l'application. Une base qui contient déjà
+  des tables n'est jamais modifiée : les migrations suivantes restent manuelles.
+- **Corrigé [V]** pendant la simulation : la première écriture après l'initialisation échouait (« type Citext absent ») ;
+  le test a été renforcé pour le reproduire avant la correction. Le `Dockerfile` copie désormais les scripts SQL.
+- **Vérifié** : base PostgreSQL vide, image Docker, adresse au format Render : tables créées, redémarrage sans rien
+  rejouer, parcours navigateur (35 étapes) et robot (68 écrans) sans erreur.
+- **Supposé (non vérifiable ici, aucun accès au compte Render)** : acceptation du Blueprint par Render, extension `citext`
+  et collation ICU `fr-TN` disponibles sur la base Render.

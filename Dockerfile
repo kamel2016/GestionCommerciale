@@ -8,6 +8,9 @@ WORKDIR /src
 COPY GestionCommerciale/GestionCommerciale.csproj GestionCommerciale/
 RUN dotnet restore GestionCommerciale/GestionCommerciale.csproj
 COPY GestionCommerciale/ GestionCommerciale/
+# S25 : scripts SQL relus, embarqués dans l'application pour initialiser une base vide (Render).
+COPY docs/migration-postgresql-initiale.sql docs/
+COPY docs/migrations/ docs/migrations/
 RUN dotnet publish GestionCommerciale/GestionCommerciale.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 # --- Étape 2 : image d'exécution ---

@@ -11,4 +11,7 @@
 .github/
 GestionCommerciale.Tests/
 docs/
+# S25 : sauf les scripts SQL relus, embarqués dans l'application (initialisation d'une base vide).
+!docs/migration-postgresql-initiale.sql
+!docs/migrations/
 *.md

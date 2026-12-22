@@ -1,0 +1,45 @@
+# Infrastructure Render de GestionCommerciale (Blueprint). Région Francfort : données hébergées dans l'UE.
+# Créer le Blueprint une fois depuis le tableau de bord Render (New > Blueprint) en pointant sur ce dépôt, branche main ;
+# ensuite chaque fusion sur main redéploie, une fois l'intégration continue verte.
+#
+# Démonstration : offres gratuites (service mis en veille après une période d'inactivité, premier chargement lent ;
+# base gratuite limitée dans le temps par Render, sans sauvegarde). Pour la production : passer le service en
+# « starter » et la base sur une offre payante avec sauvegardes, puis vérifier les tarifs sur render.com/pricing.
+
+services:
+  - type: web
+    name: gestioncommerciale
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: frankfurt
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /sante
+    envVars:
+      # Adresse de la base fournie par Render (format postgresql://…) : l'application la convertit (S25).
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: gestioncommerciale-db
+          property: connectionString
+      # Base neuve : tables créées au premier démarrage avec les scripts relus du dépôt, UNIQUEMENT si la base est vide.
+      # Une base déjà remplie n'est jamais modifiée : les migrations suivantes s'appliquent à la main après relecture.
+      - key: Base__InitialisationAuto
+        value: "true"
+      # Derrière le serveur mandataire de Render : adresse du client et https transmis par Render.
+      - key: Hebergement__Mandataire
+        value: "true"
+      # Secret pour créer le premier administrateur : ouvrir https://<adresse>/Installation?jeton=<valeur>.
+      # Render génère la valeur (visible dans Environment). La supprimer une fois l'administrateur créé.
+      - key: INSTALLATION_JETON
+        generateValue: true
+
+databases:
+  - name: gestioncommerciale-db
+    databaseName: gestioncommerciale
+    region: frankfurt
+    plan: free
+    postgresMajorVersion: "16"
+    # Aucune connexion depuis Internet : seule l'application (réseau interne de Render) accède à la base.
+    ipAllowList: []
