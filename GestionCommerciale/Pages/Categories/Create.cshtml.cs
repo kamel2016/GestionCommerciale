@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+ï»¿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -36,21 +36,21 @@ namespace GestionCommerciale.Pages.Categories
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Normalisation avant validation métier
+            // Normalisation avant validation mÃ©tier
             Category.Code = (Category.Code ?? string.Empty).Trim().ToUpperInvariant();
             Category.Name = (Category.Name ?? string.Empty).Trim();
 
-            // Unicité du code
+            // UnicitÃ© du code
             if (await _context.Categories.AnyAsync(c => c.Code == Category.Code))
             {
-                ModelState.AddModelError("Category.Code", "Ce code est déjà utilisé par une autre catégorie.");
+                ModelState.AddModelError("Category.Code", "Ce code est dÃ©jÃ  utilisÃ© par une autre catÃ©gorie.");
             }
 
-            // La catégorie parente doit exister
+            // La catÃ©gorie parente doit exister
             if (Category.ParentCategoryId.HasValue &&
                 !await _context.Categories.AnyAsync(c => c.Id == Category.ParentCategoryId.Value))
             {
-                ModelState.AddModelError("Category.ParentCategoryId", "La catégorie parente n'existe pas.");
+                ModelState.AddModelError("Category.ParentCategoryId", "La catÃ©gorie parente n'existe pas.");
             }
 
             if (!ModelState.IsValid)
@@ -71,14 +71,14 @@ namespace GestionCommerciale.Pages.Categories
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Erreur lors de la création de la catégorie {Code}", Category.Code);
-                ModelState.AddModelError(string.Empty, "Impossible d'enregistrer la catégorie. Vérifiez que le code est unique.");
+                _logger.LogError(ex, "Erreur lors de la crÃ©ation de la catÃ©gorie {Code}", Category.Code);
+                ModelState.AddModelError(string.Empty, "Impossible d'enregistrer la catÃ©gorie. VÃ©rifiez que le code est unique.");
                 await LoadParentCategoriesAsync();
                 return Page();
             }
 
-            _logger.LogInformation("Catégorie créée : {Name} ({Code})", Category.Name, Category.Code);
-            TempData["SuccessMessage"] = $"La catégorie '{Category.Name}' a été créée avec succès.";
+            _logger.LogInformation("CatÃ©gorie crÃ©Ã©e : {Name} ({Code})", Category.Name, Category.Code);
+            TempData["SuccessMessage"] = $"La catÃ©gorie '{Category.Name}' a Ã©tÃ© crÃ©Ã©e avec succÃ¨s.";
             return RedirectToPage("./Index");
         }
 

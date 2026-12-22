@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -95,7 +95,7 @@ public class IndexModel : PageModel
     };
 
     public string GetClientName(Client client) => client.NomComplet;
-    public string GetTypeText(TypeClient type) => type == TypeClient.Societe ? "Société" : "Particulier";
+    public string GetTypeText(TypeClient type) => type == TypeClient.Societe ? "SociÃ©tÃ©" : "Particulier";
     public string GetStatusBadgeClass(bool active) => active ? "client-badge-active" : "client-badge-inactive";
     public string GetStatusIcon(bool active) => active ? "fas fa-check-circle" : "fas fa-pause-circle";
     public string GetStatusText(bool active) => active ? "Actif" : "Inactif";
@@ -109,7 +109,7 @@ public class IndexModel : PageModel
             client.EstActif = !client.EstActif;
             client.DateModification = DateTime.Now;
             await _context.SaveChangesAsync(cancellationToken);
-            TempData["SuccessMessage"] = $"Client {client.NomComplet} {(client.EstActif ? "activé" : "désactivé")} avec succès.";
+            TempData["SuccessMessage"] = $"Client {client.NomComplet} {(client.EstActif ? "activÃ©" : "dÃ©sactivÃ©")} avec succÃ¨s.";
         }
         return RedirectToPage("./Index", BuildRouteValues());
     }

@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
@@ -44,11 +44,11 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Les propriétés de navigation ne viennent pas du formulaire
+            // Les propriÃ©tÃ©s de navigation ne viennent pas du formulaire
             ModelState.Remove("CommandeFournisseur.Fournisseur");
             ModelState.Remove("CommandeFournisseur.LignesCommande");
             ModelState.Remove("CommandeFournisseur.BonsReception");
-            // Le numéro n'est jamais saisi ni posté : il est attribué à l'enregistrement par le service de numérotation (plan a, lot 2).
+            // Le numÃ©ro n'est jamais saisi ni postÃ© : il est attribuÃ© Ã  l'enregistrement par le service de numÃ©rotation (plan a, lot 2).
             ModelState.Remove("CommandeFournisseur.NumeroCommande");
 
             if (!ModelState.IsValid)
@@ -59,7 +59,7 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
 
             if (LignesCommande == null || !LignesCommande.Any())
             {
-                ModelState.AddModelError("", "Veuillez ajouter au moins un article à la commande.");
+                ModelState.AddModelError("", "Veuillez ajouter au moins un article Ã  la commande.");
                 await LoadDataAsync();
                 return Page();
             }
@@ -77,8 +77,8 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
                 MontantLigne = l.MontantLigne
             }).ToList();
 
-            // Numéro attribué ICI (le numéro posté par le navigateur est ignoré), dans la même transaction que la commande :
-            // annulé avec elle si l'enregistrement échoue (pas de trou).
+            // NumÃ©ro attribuÃ© ICI (le numÃ©ro postÃ© par le navigateur est ignorÃ©), dans la mÃªme transaction que la commande :
+            // annulÃ© avec elle si l'enregistrement Ã©choue (pas de trou).
             try
             {
                 await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -89,14 +89,14 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
             }
             catch (Exception ex) when (Helpers.ErreursSql.EstInterblocage(ex))
             {
-                // Victime d'un interblocage SQL Server (1205) : la transaction est annulée (rien n'est enregistré, le numéro est rendu).
+                // Victime d'un interblocage SQL Server (1205) : la transaction est annulÃ©e (rien n'est enregistrÃ©, le numÃ©ro est rendu).
                 _context.ChangeTracker.Clear();
                 ModelState.AddModelError(string.Empty, Helpers.ErreursSql.MessageInterblocage);
                 await LoadDataAsync();
                 return Page();
             }
 
-            TempData["Success"] = "Commande fournisseur créée avec succès !";
+            TempData["Success"] = "Commande fournisseur crÃ©Ã©e avec succÃ¨s !";
             return RedirectToPage("./Index");
         }
 

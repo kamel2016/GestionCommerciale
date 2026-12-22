@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+ï»¿using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
@@ -19,8 +19,8 @@ namespace GestionCommerciale.Pages.GoodsReceipt
         private readonly IRetenueSourceService _retenueSource;
         private readonly INumerotationService _numerotation;
 
-        // IRetenueSourceService (l'interface) : seule l'interface est enregistrée dans Program.cs ; demander la classe concrète faisait
-        // échouer l'ouverture de la page (HTTP 500, constaté le 2026-12-15).
+        // IRetenueSourceService (l'interface) : seule l'interface est enregistrÃ©e dans Program.cs ; demander la classe concrÃ¨te faisait
+        // Ã©chouer l'ouverture de la page (HTTP 500, constatÃ© le 2026-12-15).
         public CreateModel(ApplicationDbContext context,
                            ILogger<CreateModel> logger,
                            IRetenueSourceService retenueSource,
@@ -46,7 +46,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             public int CommandeFournisseurId { get; set; }
 
             [StringLength(50)]
-            [Display(Name = "Référence fournisseur")]
+            [Display(Name = "RÃ©fÃ©rence fournisseur")]
             public string? ReferenceFournisseur { get; set; }
 
             [Required]
@@ -59,7 +59,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             [StringLength(1000)]
             public string? Commentaire { get; set; }
 
-            /// <summary>JSON envoyé par le JS : [{ArticleId, Quantite, PrixUnitaire, TauxTVA}]</summary>
+            /// <summary>JSON envoyÃ© par le JS : [{ArticleId, Quantite, PrixUnitaire, TauxTVA}]</summary>
             public string LignesJson { get; set; } = "[]";
         }
 
@@ -76,7 +76,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             await ChargerFournisseursAsync();
             await ChargerCommandesAsync(Input.FournisseurId);
 
-            // 1. Lignes envoyées par le client
+            // 1. Lignes envoyÃ©es par le client
             var lignes = JsonSerializer.Deserialize<List<LigneDto>>(Input.LignesJson,
                              new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
                          ?? new List<LigneDto>();
@@ -87,32 +87,32 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             if (!ModelState.IsValid)
                 return Page();
 
-            // 2. Vérifier la commande : existe, appartient au fournisseur, statut ouvert
+            // 2. VÃ©rifier la commande : existe, appartient au fournisseur, statut ouvert
             var commande = await _context.CommandesFournisseur
                 .Include(c => c.LignesCommande)
                 .FirstOrDefaultAsync(c => c.Id == Input.CommandeFournisseurId);
 
             if (commande is null)
             {
-                ModelState.AddModelError("Input.CommandeFournisseurId", "La commande sélectionnée est introuvable.");
+                ModelState.AddModelError("Input.CommandeFournisseurId", "La commande sÃ©lectionnÃ©e est introuvable.");
                 return Page();
             }
 
             if (commande.FournisseurId != Input.FournisseurId)
             {
                 ModelState.AddModelError("Input.CommandeFournisseurId",
-                    "Cette commande n'appartient pas au fournisseur sélectionné.");
+                    "Cette commande n'appartient pas au fournisseur sÃ©lectionnÃ©.");
                 return Page();
             }
 
-            // 3. Vérifier que chaque article reçu figure dans la commande
+            // 3. VÃ©rifier que chaque article reÃ§u figure dans la commande
             var articleIds = lignes.Select(l => l.ArticleId).Distinct().ToList();
             var articlesCommande = commande.LignesCommande.Select(l => l.ArticleId).ToHashSet();
 
             if (articleIds.Any(id => !articlesCommande.Contains(id)))
             {
                 ModelState.AddModelError(string.Empty,
-                    "Un ou plusieurs articles ne figurent pas dans la commande sélectionnée.");
+                    "Un ou plusieurs articles ne figurent pas dans la commande sÃ©lectionnÃ©e.");
                 return Page();
             }
 
@@ -130,11 +130,11 @@ namespace GestionCommerciale.Pages.GoodsReceipt
 
             if (lignes.Any(l => l.Quantite <= 0))
             {
-                ModelState.AddModelError(string.Empty, "Les quantités doivent être supérieures à zéro.");
+                ModelState.AddModelError(string.Empty, "Les quantitÃ©s doivent Ãªtre supÃ©rieures Ã  zÃ©ro.");
                 return Page();
             }
 
-            // 5. Vérifier le fournisseur
+            // 5. VÃ©rifier le fournisseur
             var fournisseur = await _context.Fournisseurs
                 .FirstOrDefaultAsync(f => f.Id == Input.FournisseurId && f.EstActif);
             if (fournisseur is null)
@@ -143,7 +143,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                 return Page();
             }
 
-            // 6. Construire le bon avec les montants recalculés côté serveur
+            // 6. Construire le bon avec les montants recalculÃ©s cÃ´tÃ© serveur
             var bon = new BonReception
             {
                 FournisseurId = Input.FournisseurId,
@@ -154,7 +154,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                 HeureReception = Input.HeureReception,
                 Commentaire = Input.Commentaire?.Trim(),
                 Statut = StatutBonReception.Brouillon,
-                CreatedBy = User.Identity?.Name ?? "Système",
+                CreatedBy = User.Identity?.Name ?? "SystÃ¨me",
                 DateCreation = DateTime.Now
             };
 
@@ -184,21 +184,21 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             bon.MontantTVA = totalTVA;
             bon.MontantTTC = totalHT + totalTVA;
 
-            // 7. Retenue à la source (côté achat)
+            // 7. Retenue Ã  la source (cÃ´tÃ© achat)
             _retenueSource.AppliquerRetenueSource(bon);
 
             // 8. Enregistrement
             try
             {
-                // Numéro attribué ICI, dans la même transaction que le bon : annulé avec lui si l'enregistrement échoue (pas de trou).
+                // NumÃ©ro attribuÃ© ICI, dans la mÃªme transaction que le bon : annulÃ© avec lui si l'enregistrement Ã©choue (pas de trou).
                 await using var transaction = await _context.Database.BeginTransactionAsync();
                 bon.NumeroInterne = await _numerotation.ProchainNumeroAsync("BR", DateTime.Today);
                 _context.BonsReception.Add(bon);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-                TempData["SuccessMessage"] = $"Bon de réception {bon.NumeroInterne} créé avec succès.";
-                _logger.LogInformation("Bon de réception {Numero} créé par {User}", bon.NumeroInterne, bon.CreatedBy);
+                TempData["SuccessMessage"] = $"Bon de rÃ©ception {bon.NumeroInterne} crÃ©Ã© avec succÃ¨s.";
+                _logger.LogInformation("Bon de rÃ©ception {Numero} crÃ©Ã© par {User}", bon.NumeroInterne, bon.CreatedBy);
 
                 return action == "saveAndNew"
                     ? RedirectToPage("Create")
@@ -206,16 +206,16 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             }
             catch (Exception ex) when (Helpers.ErreursSql.EstInterblocage(ex))
             {
-                // Victime d'un interblocage SQL Server (1205) : la transaction est annulée (rien n'est enregistré, le numéro est rendu).
-                _logger.LogWarning(ex, "Interblocage à l'enregistrement du bon de réception");
+                // Victime d'un interblocage SQL Server (1205) : la transaction est annulÃ©e (rien n'est enregistrÃ©, le numÃ©ro est rendu).
+                _logger.LogWarning(ex, "Interblocage Ã  l'enregistrement du bon de rÃ©ception");
                 _context.ChangeTracker.Clear();
                 ModelState.AddModelError(string.Empty, Helpers.ErreursSql.MessageInterblocage);
                 return Page();
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Erreur d'enregistrement du bon de réception");
-                ModelState.AddModelError(string.Empty, "Erreur lors de l'enregistrement. Réessayez.");
+                _logger.LogError(ex, "Erreur d'enregistrement du bon de rÃ©ception");
+                ModelState.AddModelError(string.Empty, "Erreur lors de l'enregistrement. RÃ©essayez.");
                 return Page();
             }
         }
@@ -240,7 +240,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
 
         /// <summary>
         /// Endpoint JSON : commandes ouvertes d'un fournisseur (pour le select dynamique).
-        /// Appelé par le JS quand le fournisseur change.
+        /// AppelÃ© par le JS quand le fournisseur change.
         /// </summary>
         public async Task<JsonResult> OnGetCommandesAsync(int fournisseurId)
         {
@@ -259,7 +259,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
         }
 
         /// <summary>
-        /// Endpoint JSON : articles d'une commande avec quantités et prix, pour pré-remplir le tableau.
+        /// Endpoint JSON : articles d'une commande avec quantitÃ©s et prix, pour prÃ©-remplir le tableau.
         /// </summary>
         public async Task<JsonResult> OnGetLignesCommandeAsync(int commandeId)
         {

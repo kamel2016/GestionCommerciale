@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+ï»¿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using GestionCommerciale.ViewModel;
 using System;
@@ -41,20 +41,20 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Erreur lors du chargement du bon de réception {Id}");
-                TempData["ErrorMessage"] = "Erreur lors du chargement du bon de réception.";
+                _logger.LogError(ex, $"Erreur lors du chargement du bon de rÃ©ception {Id}");
+                TempData["ErrorMessage"] = "Erreur lors du chargement du bon de rÃ©ception.";
                 return RedirectToPage("./Index");
             }
         }
 
-        #region Méthodes privées
+        #region MÃ©thodes privÃ©es
 
         private async Task LoadGoodsReceipt(int receiptId)
         {
-            // Simulation de chargement depuis la base de données
+            // Simulation de chargement depuis la base de donnÃ©es
             await Task.Delay(100);
 
-            // Données de démonstration
+            // DonnÃ©es de dÃ©monstration
             GoodsReceipt = new GoodsReceiptViewModel
             {
                 Id = receiptId,
@@ -79,8 +79,8 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                 IsVatSubject = true,
                 Currency = "EUR",
                 ExchangeRate = 1m,
-                Status = "Validé",
-                Comments = "Réception conforme à la commande. Tous les articles ont été vérifiés et acceptés.",
+                Status = "ValidÃ©",
+                Comments = "RÃ©ception conforme Ã  la commande. Tous les articles ont Ã©tÃ© vÃ©rifiÃ©s et acceptÃ©s.",
                 CreatedAt = DateTime.Now.AddDays(-5),
                 UpdatedAt = DateTime.Now.AddDays(-4),
                 CreatedBy = "Admin",
@@ -208,7 +208,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                 }
             };
 
-            _logger.LogInformation($"Chargement du bon de réception {GoodsReceipt.InternalNumber}");
+            _logger.LogInformation($"Chargement du bon de rÃ©ception {GoodsReceipt.InternalNumber}");
         }
 
         #endregion

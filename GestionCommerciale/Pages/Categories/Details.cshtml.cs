@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+ï»¿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using GestionCommerciale.Models;
 
@@ -10,13 +10,13 @@ namespace GestionCommerciale.Pages.Categories
 
         public IActionResult OnGet(int id)
         {
-            // Données d'exemple - en production, vous utiliseriez une base de données
+            // DonnÃ©es d'exemple - en production, vous utiliseriez une base de donnÃ©es
             var categories = new List<Categorie>
             {
                 new Categorie { ID = 1, Libelle="Electroniques" },
-                new Categorie { ID = 2, Libelle="Vidéos" },
-                new Categorie { ID = 3, Libelle="Télésurveillance" },
-                new Categorie { ID = 4, Libelle="Caméras embarquée" },
+                new Categorie { ID = 2, Libelle="VidÃ©os" },
+                new Categorie { ID = 3, Libelle="TÃ©lÃ©surveillance" },
+                new Categorie { ID = 4, Libelle="CamÃ©ras embarquÃ©e" },
                 new Categorie { ID = 5, Libelle="Luminaires" }            };
 
             Categorie = categories.FirstOrDefault(a => a.ID == id);

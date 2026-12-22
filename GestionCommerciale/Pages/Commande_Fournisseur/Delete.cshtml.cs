@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -54,10 +54,10 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
             if (commande == null)
                 return NotFound();
 
-            // Une commande ayant déjà des bons de réception ne peut pas être supprimée
+            // Une commande ayant dÃ©jÃ  des bons de rÃ©ception ne peut pas Ãªtre supprimÃ©e
             if (commande.BonsReception.Any())
             {
-                TempData["Error"] = "Impossible de supprimer cette commande : elle possède des bons de réception.";
+                TempData["Error"] = "Impossible de supprimer cette commande : elle possÃ¨de des bons de rÃ©ception.";
                 return RedirectToPage("./Index");
             }
 
@@ -65,7 +65,7 @@ namespace GestionCommerciale.Pages.Commande_Fournisseur
             _context.CommandesFournisseur.Remove(commande);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = $"La commande {commande.NumeroCommande} a été supprimée.";
+            TempData["Success"] = $"La commande {commande.NumeroCommande} a Ã©tÃ© supprimÃ©e.";
             return RedirectToPage("./Index");
         }
     }

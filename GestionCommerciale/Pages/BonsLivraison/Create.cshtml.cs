@@ -1,4 +1,4 @@
-// Pages/BonsLivraison/Create.cshtml.cs
+Ôªø// Pages/BonsLivraison/Create.cshtml.cs
 using GestionCommerciale.Data;
 using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -20,17 +20,17 @@ namespace GestionCommerciale.Pages.BonsLivraison
             _bonLivraisonService = bonLivraisonService;
         }
 
-        // Le client n'est PLUS un champ du formulaire : il est lu cÙtÈ serveur dans la commande (S10b). Aucune valeur postÈe n'est liÈe.
+        // Le client n'est PLUS un champ du formulaire : il est lu c√¥t√© serveur dans la commande (S10b). Aucune valeur post√©e n'est li√©e.
         [BindProperty] public int? CommandeClientId { get; set; }
         [BindProperty] public DateTime Date { get; set; } = DateTime.Today;
         [BindProperty] public string? Commentaire { get; set; }
         [BindProperty] public List<LigneInput> Lignes { get; set; } = new();
 
-        /// <summary>NumÈro de la commande et nom de son client : affichage seulement.</summary>
+        /// <summary>Num√©ro de la commande et nom de son client : affichage seulement.</summary>
         public string? NumeroCommande { get; set; }
         public string? NomClient { get; set; }
 
-        /// <summary>Commandes proposÈes quand aucune commande n'est choisie (page de sÈlection).</summary>
+        /// <summary>Commandes propos√©es quand aucune commande n'est choisie (page de s√©lection).</summary>
         public List<BonLivraisonService.CommandeEligible> CommandesEligibles { get; set; } = new();
 
         public class LigneInput
@@ -48,7 +48,7 @@ namespace GestionCommerciale.Pages.BonsLivraison
         {
             if (!commandeId.HasValue)
             {
-                // Page de sÈlection : les commandes Èligibles (mÍme rËgle que le serveur), au lieu d'une redirection silencieuse.
+                // Page de s√©lection : les commandes √©ligibles (m√™me r√®gle que le serveur), au lieu d'une redirection silencieuse.
                 CommandesEligibles = await _bonLivraisonService.CommandesEligiblesAsync();
                 return Page();
             }
@@ -62,9 +62,9 @@ namespace GestionCommerciale.Pages.BonsLivraison
 
             if (!BonLivraisonService.StatutsCommandeAutorisantUnBl.Contains(commande.Statut))
             {
-                // ClÈ ´ Error ª : c'est celle que la liste des commandes (Commande_Client/Index) affiche.
-                TempData["Error"] = $"La commande {commande.NumeroCommande} est au statut ´ {BonLivraisonService.LibelleStatutCommande(commande.Statut)} ª : " +
-                                    "un bon de livraison n'est possible que pour une commande ConfirmÈe, En prÈparation ou ExpÈdiÈe.";
+                // Cl√© ¬´ Error ¬ª : c'est celle que la liste des commandes (Commande_Client/Index) affiche.
+                TempData["Error"] = $"La commande {commande.NumeroCommande} est au statut ¬´ {BonLivraisonService.LibelleStatutCommande(commande.Statut)} ¬ª : " +
+                                    "un bon de livraison n'est possible que pour une commande Confirm√©e, En pr√©paration ou Exp√©di√©e.";
                 return RedirectToPage("/Commande_Client/Index");
             }
 
@@ -72,7 +72,7 @@ namespace GestionCommerciale.Pages.BonsLivraison
             NumeroCommande = commande.NumeroCommande;
             NomClient = commande.Client?.NomComplet;
 
-            // Reste ‡ livrer = quantitÈ commandÈe moins le cumul des lignes de BL non annulÈs (mÍme rËgle que le contrÙle du serveur)
+            // Reste √† livrer = quantit√© command√©e moins le cumul des lignes de BL non annul√©s (m√™me r√®gle que le contr√¥le du serveur)
             var restes = await _bonLivraisonService.ResteParLigneAsync(commande.Id);
             Lignes = commande.LignesCommande
                 .Where(l => restes.GetValueOrDefault(l.Id) > 0)
@@ -89,7 +89,7 @@ namespace GestionCommerciale.Pages.BonsLivraison
 
             if (!Lignes.Any())
             {
-                TempData["Error"] = "Cette commande est dÈj‡ entiËrement couverte par des bons de livraison.";
+                TempData["Error"] = "Cette commande est d√©j√† enti√®rement couverte par des bons de livraison.";
                 return RedirectToPage("/Commande_Client/Index");
             }
 
@@ -98,11 +98,11 @@ namespace GestionCommerciale.Pages.BonsLivraison
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // On ne garde que les lignes avec une quantitÈ > 0
+            // On ne garde que les lignes avec une quantit√© > 0
             Lignes = Lignes.Where(l => l.Quantite > 0).ToList();
 
             if (!Lignes.Any())
-                ModelState.AddModelError(string.Empty, "Saisissez au moins une quantitÈ ‡ livrer.");
+                ModelState.AddModelError(string.Empty, "Saisissez au moins une quantit√© √† livrer.");
 
             if (!ModelState.IsValid)
             {
@@ -110,9 +110,9 @@ namespace GestionCommerciale.Pages.BonsLivraison
                 return Page();
             }
 
-            // Tout est contrÙlÈ et construit cÙtÈ serveur, dans une transaction, aprËs verrou de la commande : client de la commande,
-            // statut autorisÈ, prix et article de la ligne de commande liÈe, une ligne de commande une seule fois, reste ‡ livrer.
-            // Le numÈro n'est demandÈ qu'aprËs tous les contrÙles.
+            // Tout est contr√¥l√© et construit c√¥t√© serveur, dans une transaction, apr√®s verrou de la commande : client de la commande,
+            // statut autoris√©, prix et article de la ligne de commande li√©e, une ligne de commande une seule fois, reste √† livrer.
+            // Le num√©ro n'est demand√© qu'apr√®s tous les contr√¥les.
             var (bl, erreur) = await _bonLivraisonService.CreerBrouillonAsync(
                 CommandeClientId, Date, Commentaire,
                 Lignes.Select(l => (l.LigneCommandeClientId, l.Quantite)),
@@ -120,12 +120,12 @@ namespace GestionCommerciale.Pages.BonsLivraison
 
             if (bl == null)
             {
-                ModelState.AddModelError(string.Empty, erreur ?? "CrÈation impossible.");
+                ModelState.AddModelError(string.Empty, erreur ?? "Cr√©ation impossible.");
                 await ChargerEnTeteAsync();
                 return Page();
             }
 
-            TempData["SuccessMessage"] = $"Bon de livraison {bl.Numero} crÈÈ en brouillon.";
+            TempData["SuccessMessage"] = $"Bon de livraison {bl.Numero} cr√©√© en brouillon.";
             return RedirectToPage("Details", new { id = bl.ID });
         }
 

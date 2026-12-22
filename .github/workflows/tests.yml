@@ -1,7 +1,7 @@
 # Intégration continue (S18b, lot 6). Deux tâches indépendantes :
 #  - tests-postgresql : les tests sur un vrai PostgreSQL 16 (base jetable créée par la migration). Doit être verte.
-#  - suite-complete   : toute la suite (SQLite). Elle restera rouge tant que les 12 échecs connus d'encodage (fichiers en
-#                       cp1252) et de culture (format « 715,000 ») ne sont pas corrigés : c'est le sprint S18 de docs/ROADMAP.md.
+#  - suite-complete   : toute la suite (SQLite). Doit être verte depuis le sprint S18 (fichiers en UTF-8, montants des
+#                       messages au format français) ; EncodageSourcesTests refuse tout nouveau fichier qui ne serait pas en UTF-8.
 # Le mot de passe ci-dessous n'est pas un secret : il ne protège qu'un conteneur de test détruit à la fin de la tâche.
 name: Tests
 

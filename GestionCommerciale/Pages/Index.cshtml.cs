@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -18,14 +18,14 @@ namespace GestionCommerciale.Pages
         public int OrdersInProgress { get; set; }
         public int GoodsReceiptsToday { get; set; }
 
-        /// <summary>Vrai tant qu'aucun paramètre de société n'a été enregistré (bandeau d'avertissement).</summary>
+        /// <summary>Vrai tant qu'aucun paramÃ¨tre de sociÃ©tÃ© n'a Ã©tÃ© enregistrÃ© (bandeau d'avertissement).</summary>
         public bool ParametresNonRenseignes { get; set; }
 
         public async Task OnGetAsync()
         {
             ParametresNonRenseignes = !((await _context.ParametresSociete.FirstOrDefaultAsync())?.EstCompletPourFacturer() ?? false);
             TotalSuppliers = await _context.Fournisseurs.CountAsync();
-            // Adapte les noms de DbSet et de statut à ton modèle
+            // Adapte les noms de DbSet et de statut Ã  ton modÃ¨le
             OrdersInProgress = await _context.CommandesFournisseur
                 .CountAsync(c => c.Statut == Enums.StatutCommande.EnAttente);
             GoodsReceiptsToday = await _context.BonsReception

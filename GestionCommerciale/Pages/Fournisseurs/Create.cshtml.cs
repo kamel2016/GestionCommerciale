@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -27,9 +27,9 @@ namespace GestionCommerciale.Pages.Fournisseurs
         // Les 24 gouvernorats de Tunisie
         private static readonly string[] Gouvernorats =
         {
-            "Ariana", "Béja", "Ben Arous", "Bizerte", "Gabès", "Gafsa", "Jendouba",
-            "Kairouan", "Kasserine", "Kébili", "Le Kef", "Mahdia", "La Manouba",
-            "Médenine", "Monastir", "Nabeul", "Sfax", "Sidi Bouzid", "Siliana",
+            "Ariana", "BÃ©ja", "Ben Arous", "Bizerte", "GabÃ¨s", "Gafsa", "Jendouba",
+            "Kairouan", "Kasserine", "KÃ©bili", "Le Kef", "Mahdia", "La Manouba",
+            "MÃ©denine", "Monastir", "Nabeul", "Sfax", "Sidi Bouzid", "Siliana",
             "Sousse", "Tataouine", "Tozeur", "Tunis", "Zaghouan"
         };
 
@@ -45,12 +45,12 @@ namespace GestionCommerciale.Pages.Fournisseurs
 
             // Doublon sur le nom
             if (await _db.Fournisseurs.AnyAsync(f => f.Nom == Input.Nom))
-                ModelState.AddModelError("Input.Nom", "Un fournisseur avec cette raison sociale existe déjà.");
+                ModelState.AddModelError("Input.Nom", "Un fournisseur avec cette raison sociale existe dÃ©jÃ .");
 
             // Doublon sur le matricule fiscal
             if (!string.IsNullOrEmpty(Input.MatriculeFiscale) &&
                 await _db.Fournisseurs.AnyAsync(f => f.MatriculeFiscale == Input.MatriculeFiscale))
-                ModelState.AddModelError("Input.MatriculeFiscale", "Ce matricule fiscal est déjà utilisé.");
+                ModelState.AddModelError("Input.MatriculeFiscale", "Ce matricule fiscal est dÃ©jÃ  utilisÃ©.");
 
             if (!ModelState.IsValid)
                 return Page();
@@ -79,13 +79,13 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 _db.Fournisseurs.Add(fournisseur);
                 await _db.SaveChangesAsync();
 
-                TempData["SuccessMessage"] = $"Fournisseur « {fournisseur.Nom} » créé avec succès.";
+                TempData["SuccessMessage"] = $"Fournisseur Â« {fournisseur.Nom} Â» crÃ©Ã© avec succÃ¨s.";
                 return RedirectToPage("./Index");
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Erreur lors de la création du fournisseur");
-                ModelState.AddModelError(string.Empty, "Erreur lors de l'enregistrement. Veuillez réessayer.");
+                _logger.LogError(ex, "Erreur lors de la crÃ©ation du fournisseur");
+                ModelState.AddModelError(string.Empty, "Erreur lors de l'enregistrement. Veuillez rÃ©essayer.");
                 return Page();
             }
         }
@@ -97,7 +97,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 .ToList();
         }
 
-        // Nettoyage : trim + chaînes vides -> null
+        // Nettoyage : trim + chaÃ®nes vides -> null
         private void Normalize()
         {
             Input.Nom = Input.Nom?.Trim() ?? string.Empty;
@@ -115,7 +115,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         private static string? Clean(string? s) =>
             string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-        // ---------- Modèle de saisie ----------
+        // ---------- ModÃ¨le de saisie ----------
         public class FournisseurInput
         {
             [Required(ErrorMessage = "La raison sociale est obligatoire")]
@@ -134,7 +134,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
             public string? Email { get; set; }
 
             [StringLength(20)]
-            [Display(Name = "Téléphone")]
+            [Display(Name = "TÃ©lÃ©phone")]
             public string? Telephone { get; set; }
 
             [StringLength(20)]
@@ -162,15 +162,15 @@ namespace GestionCommerciale.Pages.Fournisseurs
             public string? Gouvernorat { get; set; }
 
             [Range(0, 365, ErrorMessage = "Entre 0 et 365 jours")]
-            [Display(Name = "Délai de livraison (jours)")]
+            [Display(Name = "DÃ©lai de livraison (jours)")]
             public int DelaiLivraison { get; set; }
 
             [Range(0, 365, ErrorMessage = "Entre 0 et 365 jours")]
-            [Display(Name = "Délai de paiement (jours)")]
+            [Display(Name = "DÃ©lai de paiement (jours)")]
             public int DelaiPaiement { get; set; }
 
             [Range(0, 100, ErrorMessage = "Entre 0 et 100 %")]
-            [Display(Name = "Remise accordée (%)")]
+            [Display(Name = "Remise accordÃ©e (%)")]
             public decimal RemiseAccordee { get; set; }
 
             [Display(Name = "Actif")]

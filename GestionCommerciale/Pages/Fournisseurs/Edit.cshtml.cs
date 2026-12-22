@@ -1,4 +1,4 @@
-// Pages/Suppliers/Edit.cshtml.cs
+ï»¿// Pages/Suppliers/Edit.cshtml.cs
 
 using GestionCommerciale.Data;
 using GestionCommerciale.Models;
@@ -36,7 +36,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
 
                 if (Fournisseur == null)
                 {
-                    TempData["Error"] = "Fournisseur non trouvé.";
+                    TempData["Error"] = "Fournisseur non trouvÃ©.";
                     return RedirectToPage("Index");
                 }
 
@@ -73,17 +73,17 @@ namespace GestionCommerciale.Pages.Fournisseurs
                     return Page();
                 }
 
-                // Vérifier que le fournisseur existe
+                // VÃ©rifier que le fournisseur existe
                 var existingFournisseur = await _context.Fournisseurs
                     .FirstOrDefaultAsync(f => f.Id == Fournisseur.Id);
 
                 if (existingFournisseur == null)
                 {
-                    TempData["Error"] = "Fournisseur non trouvé.";
+                    TempData["Error"] = "Fournisseur non trouvÃ©.";
                     return RedirectToPage("Index");
                 }
 
-                // Vérifier l'unicité de l'email (sauf lui-même)
+                // VÃ©rifier l'unicitÃ© de l'email (sauf lui-mÃªme)
                 if (!string.IsNullOrEmpty(Fournisseur.Email))
                 {
                     var emailExists = await _context.Fournisseurs
@@ -92,13 +92,13 @@ namespace GestionCommerciale.Pages.Fournisseurs
 
                     if (emailExists)
                     {
-                        ModelState.AddModelError("Fournisseur.Email", "Cet email est déjà utilisé.");
+                        ModelState.AddModelError("Fournisseur.Email", "Cet email est dÃ©jÃ  utilisÃ©.");
                         LoadGouvernorats();
                         return Page();
                     }
                 }
 
-                // Mettre à jour les propriétés
+                // Mettre Ã  jour les propriÃ©tÃ©s
                 existingFournisseur.Nom = Fournisseur.Nom;
                 existingFournisseur.MatriculeFiscale = string.IsNullOrWhiteSpace(Fournisseur.MatriculeFiscale)
                     ? null : Fournisseur.MatriculeFiscale.Trim().ToUpperInvariant();   // S18e : majuscules
@@ -119,13 +119,13 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 _context.Fournisseurs.Update(existingFournisseur);
                 await _context.SaveChangesAsync();
 
-                TempData["Success"] = "Fournisseur modifié avec succès.";
+                TempData["Success"] = "Fournisseur modifiÃ© avec succÃ¨s.";
                 return RedirectToPage("Index");
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Erreur base de données lors de la modification");
-                ModelState.AddModelError("", "Une erreur base de données s'est produite.");
+                _logger.LogError(ex, "Erreur base de donnÃ©es lors de la modification");
+                ModelState.AddModelError("", "Une erreur base de donnÃ©es s'est produite.");
                 LoadGouvernorats();
                 return Page();
             }

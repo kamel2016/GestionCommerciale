@@ -1,4 +1,4 @@
-//// Pages/CommandeClient/Index.cshtml.cs
+ï»¿//// Pages/CommandeClient/Index.cshtml.cs
 
 //using GestionCommerciale.Data;
 //using GestionCommerciale.Enums;
@@ -50,7 +50,7 @@
 //                if (Page < 1) Page = 1;
 //                if (PageSize < 1 || PageSize > 100) PageSize = 10;
 
-//                // Requête de base
+//                // RequÃªte de base
 //                var query = _context.CommandesClient
 //                    .Include(c => c.Client)
 //                    .Include(c => c.LignesCommande)
@@ -105,14 +105,14 @@
 //                var commande = await _context.CommandesClient.FindAsync(id);
 //                if (commande == null)
 //                {
-//                    TempData["Error"] = "Commande non trouvée.";
+//                    TempData["Error"] = "Commande non trouvÃ©e.";
 //                    return RedirectToPage();
 //                }
 
-//                // Vérifier si la commande peut être supprimée
+//                // VÃ©rifier si la commande peut Ãªtre supprimÃ©e
 //                if (commande.Statut == StatutCommande.Livree)
 //                {
-//                    TempData["Error"] = "Impossible de supprimer une commande livrée.";
+//                    TempData["Error"] = "Impossible de supprimer une commande livrÃ©e.";
 //                    return RedirectToPage();
 //                }
 
@@ -124,7 +124,7 @@
 //                _context.CommandesClient.Remove(commande);
 //                await _context.SaveChangesAsync();
 
-//                TempData["Success"] = "Commande supprimée avec succès.";
+//                TempData["Success"] = "Commande supprimÃ©e avec succÃ¨s.";
 //            }
 //            catch (Exception ex)
 //            {
@@ -162,7 +162,7 @@ namespace GestionCommerciale.Pages.CommandeClient
             _logger = logger;
         }
 
-        // ---------- Paramètres de requête ----------
+        // ---------- ParamÃ¨tres de requÃªte ----------
 
         [BindProperty(SupportsGet = true)]
         public string? SearchString { get; set; }
@@ -176,13 +176,13 @@ namespace GestionCommerciale.Pages.CommandeClient
         [BindProperty(SupportsGet = true)]
         public int PageSize { get; set; } = DefaultPageSize;
 
-        // ---------- Données affichées ----------
+        // ---------- DonnÃ©es affichÃ©es ----------
 
         public IList<Models.CommandeClient> CommandeClients { get; private set; } = new List<Models.CommandeClient>();
         public int TotalCount { get; private set; }
         public int TotalPages { get; private set; }
 
-        // Statistiques globales (indépendantes des filtres)
+        // Statistiques globales (indÃ©pendantes des filtres)
         public int TotalCommandes { get; private set; }
         public int EnAttenteCount { get; private set; }
         public int EnPreparationCount { get; private set; }
@@ -224,12 +224,12 @@ namespace GestionCommerciale.Pages.CommandeClient
                 var commande = await _context.CommandesClient.FindAsync(id);
                 if (commande == null)
                 {
-                    return RedirectWithError("Commande non trouvée.");
+                    return RedirectWithError("Commande non trouvÃ©e.");
                 }
 
                 if (commande.Statut == StatutCommande.Livree)
                 {
-                    return RedirectWithError("Impossible de supprimer une commande livrée.");
+                    return RedirectWithError("Impossible de supprimer une commande livrÃ©e.");
                 }
 
                 var lignes = _context.LignesCommandeClient.Where(l => l.CommandeClientId == id);
@@ -237,7 +237,7 @@ namespace GestionCommerciale.Pages.CommandeClient
                 _context.CommandesClient.Remove(commande);
                 await _context.SaveChangesAsync();
 
-                TempData["Success"] = "Commande supprimée avec succès.";
+                TempData["Success"] = "Commande supprimÃ©e avec succÃ¨s.";
             }
             catch (Exception ex)
             {
@@ -248,19 +248,19 @@ namespace GestionCommerciale.Pages.CommandeClient
             return RedirectToPage();
         }
 
-        // ---------- Présentation ----------
+        // ---------- PrÃ©sentation ----------
 
-        /// <summary>Classe CSS et libellé affichés pour un statut (utilisé par la vue).</summary>
+        /// <summary>Classe CSS et libellÃ© affichÃ©s pour un statut (utilisÃ© par la vue).</summary>
         public (string CssClass, string Label) GetStatutBadge(StatutCommande statut) => statut switch
         {
             StatutCommande.EnAttente => ("cmd-badge--attente", "En attente"),
             StatutCommande.EnPreparation => ("cmd-badge--cours", "En cours"),
-            StatutCommande.Livree => ("cmd-badge--livree", "Livrée"),
-            StatutCommande.Annulee => ("cmd-badge--annulee", "Annulée"),
+            StatutCommande.Livree => ("cmd-badge--livree", "LivrÃ©e"),
+            StatutCommande.Annulee => ("cmd-badge--annulee", "AnnulÃ©e"),
             _ => ("cmd-badge--neutre", "Inconnu")
         };
 
-        // ---------- Méthodes privées ----------
+        // ---------- MÃ©thodes privÃ©es ----------
 
         private void NormalizePaging()
         {
@@ -270,7 +270,7 @@ namespace GestionCommerciale.Pages.CommandeClient
 
         private IQueryable<Models.CommandeClient> BuildFilteredQuery()
         {
-            // AsSplitQuery évite l'explosion cartésienne due au Include de la collection.
+            // AsSplitQuery Ã©vite l'explosion cartÃ©sienne due au Include de la collection.
             IQueryable<Models.CommandeClient> query = _context.CommandesClient
                 .AsNoTracking()
                 .Include(c => c.Client)
@@ -294,7 +294,7 @@ namespace GestionCommerciale.Pages.CommandeClient
             return query;
         }
 
-        /// <summary>Une seule requête SQL (GROUP BY) au lieu de quatre COUNT séparés.</summary>
+        /// <summary>Une seule requÃªte SQL (GROUP BY) au lieu de quatre COUNT sÃ©parÃ©s.</summary>
         private async Task LoadStatsAsync()
         {
             var counts = await _context.CommandesClient

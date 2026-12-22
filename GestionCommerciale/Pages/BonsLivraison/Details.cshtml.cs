@@ -1,4 +1,4 @@
-// Pages/BonsLivraison/Details.cshtml.cs
+ï»¿// Pages/BonsLivraison/Details.cshtml.cs
 using GestionCommerciale.Data;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services;
@@ -19,8 +19,8 @@ namespace GestionCommerciale.Pages.BonsLivraison
             _service = service;
         }
 
-        /// <summary>Affiché quand le stock d'un article a été modifié par une autre opération entre la lecture et l'enregistrement.</summary>
-        public const string MessageConflitStock = "Le stock d'un article a été modifié par une autre opération. Rien n'a été enregistré : vérifiez le bon de livraison puis recommencez.";
+        /// <summary>AffichÃ© quand le stock d'un article a Ã©tÃ© modifiÃ© par une autre opÃ©ration entre la lecture et l'enregistrement.</summary>
+        public const string MessageConflitStock = "Le stock d'un article a Ã©tÃ© modifiÃ© par une autre opÃ©ration. Rien n'a Ã©tÃ© enregistrÃ© : vÃ©rifiez le bon de livraison puis recommencez.";
 
         public BonLivraison BonLivraison { get; set; } = default!;
 
@@ -37,7 +37,7 @@ namespace GestionCommerciale.Pages.BonsLivraison
             try
             {
                 var (succes, erreur) = await _service.ValiderAsync(id);
-                if (succes) TempData["SuccessMessage"] = "Bon de livraison validé, stock mis à jour.";
+                if (succes) TempData["SuccessMessage"] = "Bon de livraison validÃ©, stock mis Ã  jour.";
                 else TempData["ErrorMessage"] = erreur;
             }
             catch (DbUpdateConcurrencyException)
@@ -52,7 +52,7 @@ namespace GestionCommerciale.Pages.BonsLivraison
             try
             {
                 var (succes, erreur) = await _service.AnnulerAsync(id);
-                if (succes) TempData["SuccessMessage"] = "Bon de livraison annulé.";
+                if (succes) TempData["SuccessMessage"] = "Bon de livraison annulÃ©.";
                 else TempData["ErrorMessage"] = erreur;
             }
             catch (DbUpdateConcurrencyException)

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+ï»¿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
@@ -43,7 +43,7 @@ namespace GestionCommerciale.Pages.Suppliers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erreur lors du chargement de la page de création");
+                _logger.LogError(ex, "Erreur lors du chargement de la page de crÃ©ation");
                 TempData["ErrorMessage"] = "Erreur lors du chargement de la page.";
                 return RedirectToPage("./Index");
             }
@@ -61,51 +61,51 @@ namespace GestionCommerciale.Pages.Suppliers
                     return Page();
                 }
 
-                // Vérifier l'unicité du code fournisseur
+                // VÃ©rifier l'unicitÃ© du code fournisseur
                 if (await CheckCodeSupplierExists(Supplier.CodeFournisseur))
                 {
-                    ModelState.AddModelError("Supplier.CodeFournisseur", "Ce code fournisseur existe déjà.");
+                    ModelState.AddModelError("Supplier.CodeFournisseur", "Ce code fournisseur existe dÃ©jÃ .");
                     return Page();
                 }
 
-                // Vérifier l'unicité de l'email si renseigné
+                // VÃ©rifier l'unicitÃ© de l'email si renseignÃ©
                 if (!string.IsNullOrEmpty(Supplier.Email) && await CheckEmailExists(Supplier.Email))
                 {
-                    ModelState.AddModelError("Supplier.Email", "Cette adresse email est déjà utilisée.");
+                    ModelState.AddModelError("Supplier.Email", "Cette adresse email est dÃ©jÃ  utilisÃ©e.");
                     return Page();
                 }
 
-                // Préparer les données pour la création
+                // PrÃ©parer les donnÃ©es pour la crÃ©ation
                 PrepareSupplierForCreation();
 
-                // Créer le fournisseur (simulation)
+                // CrÃ©er le fournisseur (simulation)
                 var supplierId = await CreateSupplierSimulation(Supplier);
 
-                _logger.LogInformation($"Nouveau fournisseur créé avec l'ID {supplierId} - Code: {Supplier.CodeFournisseur}");
-                TempData["SuccessMessage"] = $"Le fournisseur {Supplier.RaisonSociale} a été créé avec succès.";
+                _logger.LogInformation($"Nouveau fournisseur crÃ©Ã© avec l'ID {supplierId} - Code: {Supplier.CodeFournisseur}");
+                TempData["SuccessMessage"] = $"Le fournisseur {Supplier.RaisonSociale} a Ã©tÃ© crÃ©Ã© avec succÃ¨s.";
 
-                // Nettoyer le localStorage pour éviter les conflits
+                // Nettoyer le localStorage pour Ã©viter les conflits
                 TempData["ClearLocalStorage"] = true;
 
                 return RedirectToPage("./Details", new { id = supplierId, mode = "view" });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erreur lors de la création du fournisseur");
-                ModelState.AddModelError("", "Erreur lors de la création du fournisseur: " + ex.Message);
+                _logger.LogError(ex, "Erreur lors de la crÃ©ation du fournisseur");
+                ModelState.AddModelError("", "Erreur lors de la crÃ©ation du fournisseur: " + ex.Message);
                 return Page();
             }
         }
 
-        #region Méthodes privées
+        #region MÃ©thodes privÃ©es
 
         private async Task InitializeSelectLists()
         {
             Zones = new List<SelectListItem>
             {
-                new() { Text = "Sélectionner une zone...", Value = "" },
-                new() { Text = "Île-de-France", Value = "Île-de-France" },
-                new() { Text = "Rhône-Alpes", Value = "Rhône-Alpes" },
+                new() { Text = "SÃ©lectionner une zone...", Value = "" },
+                new() { Text = "ÃŽle-de-France", Value = "ÃŽle-de-France" },
+                new() { Text = "RhÃ´ne-Alpes", Value = "RhÃ´ne-Alpes" },
                 new() { Text = "PACA", Value = "PACA" },
                 new() { Text = "Nord-Pas-de-Calais", Value = "Nord-Pas-de-Calais" },
                 new() { Text = "Aquitaine", Value = "Aquitaine" },
@@ -116,25 +116,25 @@ namespace GestionCommerciale.Pages.Suppliers
 
             TypesCategorie = new List<SelectListItem>
             {
-                new() { Text = "Sélectionner une catégorie...", Value = "" },
-                new() { Text = "Matériel Informatique", Value = "Matériel Informatique" },
+                new() { Text = "SÃ©lectionner une catÃ©gorie...", Value = "" },
+                new() { Text = "MatÃ©riel Informatique", Value = "MatÃ©riel Informatique" },
                 new() { Text = "Fournitures Bureau", Value = "Fournitures Bureau" },
                 new() { Text = "Maintenance", Value = "Maintenance" },
                 new() { Text = "Consommables", Value = "Consommables" },
                 new() { Text = "Mobilier", Value = "Mobilier" },
                 new() { Text = "Services", Value = "Services" },
-                new() { Text = "Télécommunications", Value = "Télécommunications" },
+                new() { Text = "TÃ©lÃ©communications", Value = "TÃ©lÃ©communications" },
                 new() { Text = "Logiciels", Value = "Logiciels" },
                 new() { Text = "Autres", Value = "Autres" }
             };
 
             TypesFournisseur = new List<SelectListItem>
             {
-                new() { Text = "Sélectionner un type...", Value = "" },
+                new() { Text = "SÃ©lectionner un type...", Value = "" },
                 new() { Text = "Fabricant", Value = "Fabricant" },
                 new() { Text = "Distributeur", Value = "Distributeur" },
                 new() { Text = "Grossiste", Value = "Grossiste" },
-                new() { Text = "Détaillant", Value = "Détaillant" },
+                new() { Text = "DÃ©taillant", Value = "DÃ©taillant" },
                 new() { Text = "Prestataire de services", Value = "Prestataire de services" },
                 new() { Text = "Sous-traitant", Value = "Sous-traitant" },
                 new() { Text = "Importateur", Value = "Importateur" },
@@ -143,7 +143,7 @@ namespace GestionCommerciale.Pages.Suppliers
 
             ConditionsPaiement = new List<SelectListItem>
             {
-                new() { Text = "Sélectionner une condition...", Value = "" },
+                new() { Text = "SÃ©lectionner une condition...", Value = "" },
                 new() { Text = "Comptant", Value = "Comptant" },
                 new() { Text = "15 jours net", Value = "15 jours net" },
                 new() { Text = "30 jours net", Value = "30 jours net" },
@@ -164,11 +164,11 @@ namespace GestionCommerciale.Pages.Suppliers
             {
                 CodeFournisseur = await GenerateSupplierCode(),
                 DateCreation = DateTime.Now,
-                DelaiLivraison = 7, // Délai par défaut
+                DelaiLivraison = 7, // DÃ©lai par dÃ©faut
                 RemiseNegociee = 0,
                 PlafondCredit = 0,
                 SoldeActuel = 0,
-                Pays = "France", // Pays par défaut
+                Pays = "France", // Pays par dÃ©faut
                 IsActive = true
             };
         }
@@ -180,7 +180,7 @@ namespace GestionCommerciale.Pages.Suppliers
             {
                 Supplier = new CreateSupplierViewModel
                 {
-                    // Informations générales (modifiées pour éviter les doublons)
+                    // Informations gÃ©nÃ©rales (modifiÃ©es pour Ã©viter les doublons)
                     CodeFournisseur = await GenerateSupplierCode(),
                     RaisonSociale = sourceSupplier.RaisonSociale + " (Copie)",
                     ContactPrincipal = sourceSupplier.ContactPrincipal,
@@ -188,7 +188,7 @@ namespace GestionCommerciale.Pages.Suppliers
                     TypeCategorie = sourceSupplier.TypeCategorie,
                     Zone = sourceSupplier.Zone,
 
-                    // Contact (email effacé pour éviter les doublons)
+                    // Contact (email effacÃ© pour Ã©viter les doublons)
                     Email = "",
                     Telephone = sourceSupplier.Telephone,
                     Fax = sourceSupplier.Fax,
@@ -206,37 +206,37 @@ namespace GestionCommerciale.Pages.Suppliers
                     RemiseNegociee = sourceSupplier.RemiseNegociee,
                     PlafondCredit = sourceSupplier.PlafondCredit,
 
-                    // Financier (coordonnées bancaires conservées)
+                    // Financier (coordonnÃ©es bancaires conservÃ©es)
                     Banque = sourceSupplier.Banque,
 
-                    // Fiscal (identifiants effacés car uniques)
+                    // Fiscal (identifiants effacÃ©s car uniques)
                     MatriculeFiscal = "",
                     NumeroTva = "",
                     Siret = "",
-                    CodeNaf = sourceSupplier.CodeNaf, // Code NAF peut être identique
+                    CodeNaf = sourceSupplier.CodeNaf, // Code NAF peut Ãªtre identique
 
-                    // Système
-                    SoldeActuel = 0, // Nouveau solde à zéro
+                    // SystÃ¨me
+                    SoldeActuel = 0, // Nouveau solde Ã  zÃ©ro
                     DateCreation = DateTime.Now,
                     IsActive = true
                 };
 
-                TempData["InfoMessage"] = $"Fournisseur dupliqué depuis '{sourceSupplier.RaisonSociale}'. Veuillez vérifier et modifier les informations nécessaires.";
+                TempData["InfoMessage"] = $"Fournisseur dupliquÃ© depuis '{sourceSupplier.RaisonSociale}'. Veuillez vÃ©rifier et modifier les informations nÃ©cessaires.";
             }
             else
             {
                 await InitializeNewSupplier();
-                TempData["WarningMessage"] = "Fournisseur source introuvable pour la duplication. Un nouveau fournisseur vierge a été initialisé.";
+                TempData["WarningMessage"] = "Fournisseur source introuvable pour la duplication. Un nouveau fournisseur vierge a Ã©tÃ© initialisÃ©.";
             }
         }
 
         private async Task<string> GenerateSupplierCode()
         {
-            // Générer un code unique basé sur la date/heure
+            // GÃ©nÃ©rer un code unique basÃ© sur la date/heure
             var timestamp = DateTime.Now.ToString("yyMMddHHmm");
             var baseCode = $"FOUR{timestamp}";
 
-            // Vérifier l'unicité et ajouter un suffixe si nécessaire
+            // VÃ©rifier l'unicitÃ© et ajouter un suffixe si nÃ©cessaire
             var code = baseCode;
             var counter = 1;
 
@@ -245,7 +245,7 @@ namespace GestionCommerciale.Pages.Suppliers
                 code = $"{baseCode}_{counter:D2}";
                 counter++;
 
-                // Sécurité pour éviter une boucle infinie
+                // SÃ©curitÃ© pour Ã©viter une boucle infinie
                 if (counter > 99)
                 {
                     code = $"FOUR{Guid.NewGuid().ToString("N")[..8].ToUpper()}";
@@ -258,7 +258,7 @@ namespace GestionCommerciale.Pages.Suppliers
 
         private void PrepareSupplierForCreation()
         {
-            // Normaliser les données avant création
+            // Normaliser les donnÃ©es avant crÃ©ation
             Supplier.CodeFournisseur = Supplier.CodeFournisseur?.Trim().ToUpper();
             Supplier.RaisonSociale = Supplier.RaisonSociale?.Trim().ToUpper();
             Supplier.ContactPrincipal = Supplier.ContactPrincipal?.Trim();
@@ -276,7 +276,7 @@ namespace GestionCommerciale.Pages.Suppliers
             Supplier.Iban = Supplier.Iban?.Trim().ToUpper();
             Supplier.Bic = Supplier.Bic?.Trim().ToUpper();
 
-            // Dates système
+            // Dates systÃ¨me
             Supplier.DateCreation = DateTime.Now;
         }
 
@@ -287,7 +287,7 @@ namespace GestionCommerciale.Pages.Suppliers
 
             var normalized = siteWeb.Trim().ToLower();
 
-            // Ajouter http:// si aucun protocole n'est spécifié
+            // Ajouter http:// si aucun protocole n'est spÃ©cifiÃ©
             if (!normalized.StartsWith("http://") && !normalized.StartsWith("https://"))
             {
                 normalized = "http://" + normalized;
@@ -305,11 +305,11 @@ namespace GestionCommerciale.Pages.Suppliers
             }
             else if (Supplier.CodeFournisseur.Length < 3)
             {
-                ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur doit contenir au moins 3 caractères.");
+                ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur doit contenir au moins 3 caractÃ¨res.");
             }
             else if (Supplier.CodeFournisseur.Length > 20)
             {
-                ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur ne peut pas dépasser 20 caractères.");
+                ModelState.AddModelError("Supplier.CodeFournisseur", "Le code fournisseur ne peut pas dÃ©passer 20 caractÃ¨res.");
             }
 
             // Validation de la raison sociale
@@ -319,7 +319,7 @@ namespace GestionCommerciale.Pages.Suppliers
             }
             else if (Supplier.RaisonSociale.Length < 2)
             {
-                ModelState.AddModelError("Supplier.RaisonSociale", "La raison sociale doit contenir au moins 2 caractères.");
+                ModelState.AddModelError("Supplier.RaisonSociale", "La raison sociale doit contenir au moins 2 caractÃ¨res.");
             }
 
             // Validation de l'email
@@ -348,24 +348,24 @@ namespace GestionCommerciale.Pages.Suppliers
                 var siretRegex = new System.Text.RegularExpressions.Regex(@"^\d{14}$");
                 if (!siretRegex.IsMatch(Supplier.Siret))
                 {
-                    ModelState.AddModelError("Supplier.Siret", "Le numéro SIRET doit contenir exactement 14 chiffres.");
+                    ModelState.AddModelError("Supplier.Siret", "Le numÃ©ro SIRET doit contenir exactement 14 chiffres.");
                 }
             }
 
             // Validation des montants
             if (Supplier.RemiseNegociee < 0 || Supplier.RemiseNegociee > 100)
             {
-                ModelState.AddModelError("Supplier.RemiseNegociee", "La remise négociée doit être comprise entre 0 et 100%.");
+                ModelState.AddModelError("Supplier.RemiseNegociee", "La remise nÃ©gociÃ©e doit Ãªtre comprise entre 0 et 100%.");
             }
 
             if (Supplier.PlafondCredit < 0)
             {
-                ModelState.AddModelError("Supplier.PlafondCredit", "Le plafond de crédit ne peut pas être négatif.");
+                ModelState.AddModelError("Supplier.PlafondCredit", "Le plafond de crÃ©dit ne peut pas Ãªtre nÃ©gatif.");
             }
 
             if (Supplier.DelaiLivraison < 0 || Supplier.DelaiLivraison > 365)
             {
-                ModelState.AddModelError("Supplier.DelaiLivraison", "Le délai de livraison doit être compris entre 0 et 365 jours.");
+                ModelState.AddModelError("Supplier.DelaiLivraison", "Le dÃ©lai de livraison doit Ãªtre compris entre 0 et 365 jours.");
             }
 
             await Task.CompletedTask;
@@ -373,19 +373,19 @@ namespace GestionCommerciale.Pages.Suppliers
 
         private async Task<bool> CheckCodeSupplierExists(string codeFournisseur)
         {
-            // Simulation - dans un vrai projet, ceci ferait appel à la base de données
+            // Simulation - dans un vrai projet, ceci ferait appel Ã  la base de donnÃ©es
             var existingCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "FOUR001", "FOUR002", "FOUR003", "FOURTEST", "FOURVIP001", "FOURDEV001"
             };
 
-            await Task.Delay(100); // Simulation délai réseau
+            await Task.Delay(100); // Simulation dÃ©lai rÃ©seau
             return existingCodes.Contains(codeFournisseur?.Trim().ToUpper() ?? "");
         }
 
         private async Task<bool> CheckEmailExists(string email)
         {
-            // Simulation - dans un vrai projet, ceci ferait appel à la base de données
+            // Simulation - dans un vrai projet, ceci ferait appel Ã  la base de donnÃ©es
             var existingEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "contact@techsupplies.fr",
@@ -394,7 +394,7 @@ namespace GestionCommerciale.Pages.Suppliers
                 "info@exemple.com"
             };
 
-            await Task.Delay(100); // Simulation délai réseau
+            await Task.Delay(100); // Simulation dÃ©lai rÃ©seau
             return existingEmails.Contains(email?.Trim().ToLower() ?? "");
         }
 
@@ -419,9 +419,9 @@ namespace GestionCommerciale.Pages.Suppliers
                     CodePostal = "75001",
                     Ville = "Paris",
                     Pays = "France",
-                    Zone = "Île-de-France",
+                    Zone = "ÃŽle-de-France",
                     TypeFournisseur = "Distributeur",
-                    TypeCategorie = "Matériel Informatique",
+                    TypeCategorie = "MatÃ©riel Informatique",
                     ConditionPaiement = "30 jours fin de mois",
                     DelaiLivraison = 3,
                     RemiseNegociee = 12.5m,
@@ -441,7 +441,7 @@ namespace GestionCommerciale.Pages.Suppliers
                     CodePostal = "69001",
                     Ville = "Lyon",
                     Pays = "France",
-                    Zone = "Rhône-Alpes",
+                    Zone = "RhÃ´ne-Alpes",
                     TypeFournisseur = "Grossiste",
                     TypeCategorie = "Fournitures Bureau",
                     ConditionPaiement = "45 jours net",
@@ -456,25 +456,25 @@ namespace GestionCommerciale.Pages.Suppliers
 
         private async Task<int> CreateSupplierSimulation(CreateSupplierViewModel supplier)
         {
-            // Simulation de création en base de données
+            // Simulation de crÃ©ation en base de donnÃ©es
             await Task.Delay(300); // Simulation du temps de traitement
 
             var supplierId = new Random().Next(1000, 9999);
 
-            _logger.LogInformation($"Création du fournisseur simulée:");
-            _logger.LogInformation($"  - ID généré: {supplierId}");
+            _logger.LogInformation($"CrÃ©ation du fournisseur simulÃ©e:");
+            _logger.LogInformation($"  - ID gÃ©nÃ©rÃ©: {supplierId}");
             _logger.LogInformation($"  - Code: {supplier.CodeFournisseur}");
             _logger.LogInformation($"  - Raison sociale: {supplier.RaisonSociale}");
             _logger.LogInformation($"  - Email: {supplier.Email}");
             _logger.LogInformation($"  - Type: {supplier.TypeFournisseur}");
-            _logger.LogInformation($"  - Catégorie: {supplier.TypeCategorie}");
+            _logger.LogInformation($"  - CatÃ©gorie: {supplier.TypeCategorie}");
 
             return supplierId;
         }
 
         #endregion
 
-        #region API AJAX pour validation en temps réel
+        #region API AJAX pour validation en temps rÃ©el
 
         public async Task<IActionResult> OnGetCheckCodeSupplierAsync(string codeSupplier)
         {
@@ -490,7 +490,7 @@ namespace GestionCommerciale.Pages.Suppliers
             if (string.IsNullOrWhiteSpace(email))
                 return new JsonResult(new { exists = false });
 
-            // Validation format email côté serveur
+            // Validation format email cÃ´tÃ© serveur
             var emailRegex = new System.Text.RegularExpressions.Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
             if (!emailRegex.IsMatch(email))
                 return new JsonResult(new { exists = false, invalidFormat = true });
@@ -511,21 +511,21 @@ namespace GestionCommerciale.Pages.Suppliers
 
         private string[] GetCitySuggestionsByPostalCode(string postalCode)
         {
-            // Simulation d'un service de géolocalisation
+            // Simulation d'un service de gÃ©olocalisation
             var cityMappings = new Dictionary<string, string[]>
             {
-                // Paris et région parisienne
+                // Paris et rÃ©gion parisienne
                 { "75001", new[] { "Paris 1er Arrondissement" } },
-                { "75002", new[] { "Paris 2ème Arrondissement" } },
-                { "75003", new[] { "Paris 3ème Arrondissement" } },
+                { "75002", new[] { "Paris 2Ã¨me Arrondissement" } },
+                { "75003", new[] { "Paris 3Ã¨me Arrondissement" } },
                 { "92100", new[] { "Boulogne-Billancourt" } },
                 { "94300", new[] { "Vincennes" } },
                 
                 // Grandes villes
                 { "69001", new[] { "Lyon 1er Arrondissement" } },
-                { "69002", new[] { "Lyon 2ème Arrondissement" } },
+                { "69002", new[] { "Lyon 2Ã¨me Arrondissement" } },
                 { "13001", new[] { "Marseille 1er Arrondissement" } },
-                { "13002", new[] { "Marseille 2ème Arrondissement" } },
+                { "13002", new[] { "Marseille 2Ã¨me Arrondissement" } },
                 { "33000", new[] { "Bordeaux" } },
                 { "59000", new[] { "Lille" } },
                 { "67000", new[] { "Strasbourg" } },
@@ -536,7 +536,7 @@ namespace GestionCommerciale.Pages.Suppliers
                 { "44000", new[] { "Nantes" } },
                 { "35000", new[] { "Rennes" } },
                 { "21000", new[] { "Dijon" } },
-                { "25000", new[] { "Besançon" } }
+                { "25000", new[] { "BesanÃ§on" } }
             };
 
             return cityMappings.TryGetValue(postalCode, out var cities) ? cities : new string[0];
@@ -550,88 +550,88 @@ namespace GestionCommerciale.Pages.Suppliers
     public class CreateSupplierViewModel
     {
         [Required(ErrorMessage = "Le code fournisseur est obligatoire")]
-        [StringLength(20, MinimumLength = 3, ErrorMessage = "Le code fournisseur doit contenir entre 3 et 20 caractères")]
+        [StringLength(20, MinimumLength = 3, ErrorMessage = "Le code fournisseur doit contenir entre 3 et 20 caractÃ¨res")]
         public string CodeFournisseur { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "La raison sociale est obligatoire")]
-        [StringLength(200, MinimumLength = 2, ErrorMessage = "La raison sociale doit contenir entre 2 et 200 caractères")]
+        [StringLength(200, MinimumLength = 2, ErrorMessage = "La raison sociale doit contenir entre 2 et 200 caractÃ¨res")]
         public string RaisonSociale { get; set; } = string.Empty;
 
-        [StringLength(100, ErrorMessage = "Le nom du contact ne peut pas dépasser 100 caractères")]
+        [StringLength(100, ErrorMessage = "Le nom du contact ne peut pas dÃ©passer 100 caractÃ¨res")]
         public string? ContactPrincipal { get; set; }
 
         [EmailAddress(ErrorMessage = "Format d'email invalide")]
-        [StringLength(255, ErrorMessage = "L'email ne peut pas dépasser 255 caractères")]
+        [StringLength(255, ErrorMessage = "L'email ne peut pas dÃ©passer 255 caractÃ¨res")]
         public string? Email { get; set; }
 
-        [Phone(ErrorMessage = "Format de téléphone invalide")]
-        [StringLength(20, ErrorMessage = "Le numéro de téléphone ne peut pas dépasser 20 caractères")]
+        [Phone(ErrorMessage = "Format de tÃ©lÃ©phone invalide")]
+        [StringLength(20, ErrorMessage = "Le numÃ©ro de tÃ©lÃ©phone ne peut pas dÃ©passer 20 caractÃ¨res")]
         public string? Telephone { get; set; }
 
-        [StringLength(20, ErrorMessage = "Le numéro de fax ne peut pas dépasser 20 caractères")]
+        [StringLength(20, ErrorMessage = "Le numÃ©ro de fax ne peut pas dÃ©passer 20 caractÃ¨res")]
         public string? Fax { get; set; }
 
         [Url(ErrorMessage = "Format d'URL invalide")]
-        [StringLength(255, ErrorMessage = "L'URL ne peut pas dépasser 255 caractères")]
+        [StringLength(255, ErrorMessage = "L'URL ne peut pas dÃ©passer 255 caractÃ¨res")]
         public string? SiteWeb { get; set; }
 
-        [StringLength(500, ErrorMessage = "L'adresse ne peut pas dépasser 500 caractères")]
+        [StringLength(500, ErrorMessage = "L'adresse ne peut pas dÃ©passer 500 caractÃ¨res")]
         public string? Adresse { get; set; }
 
         [RegularExpression(@"^\d{5}$", ErrorMessage = "Le code postal doit contenir exactement 5 chiffres")]
         public string? CodePostal { get; set; }
 
-        [StringLength(100, ErrorMessage = "Le nom de la ville ne peut pas dépasser 100 caractères")]
+        [StringLength(100, ErrorMessage = "Le nom de la ville ne peut pas dÃ©passer 100 caractÃ¨res")]
         public string? Ville { get; set; }
 
-        [StringLength(100, ErrorMessage = "Le nom du pays ne peut pas dépasser 100 caractères")]
+        [StringLength(100, ErrorMessage = "Le nom du pays ne peut pas dÃ©passer 100 caractÃ¨res")]
         public string? Pays { get; set; }
 
-        [StringLength(50, ErrorMessage = "La zone ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "La zone ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? Zone { get; set; }
 
-        [StringLength(50, ErrorMessage = "Le type de fournisseur ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "Le type de fournisseur ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? TypeFournisseur { get; set; }
 
-        [StringLength(50, ErrorMessage = "La catégorie ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "La catÃ©gorie ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? TypeCategorie { get; set; }
 
-        [StringLength(50, ErrorMessage = "La condition de paiement ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "La condition de paiement ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? ConditionPaiement { get; set; }
 
-        [Range(0, 365, ErrorMessage = "Le délai de livraison doit être entre 0 et 365 jours")]
+        [Range(0, 365, ErrorMessage = "Le dÃ©lai de livraison doit Ãªtre entre 0 et 365 jours")]
         public int? DelaiLivraison { get; set; }
 
-        [Range(0, 100, ErrorMessage = "La remise négociée doit être entre 0 et 100%")]
+        [Range(0, 100, ErrorMessage = "La remise nÃ©gociÃ©e doit Ãªtre entre 0 et 100%")]
         public decimal? RemiseNegociee { get; set; }
 
-        [Range(0, double.MaxValue, ErrorMessage = "Le plafond de crédit ne peut pas être négatif")]
+        [Range(0, double.MaxValue, ErrorMessage = "Le plafond de crÃ©dit ne peut pas Ãªtre nÃ©gatif")]
         public decimal? PlafondCredit { get; set; }
 
         public decimal? SoldeActuel { get; set; }
 
-        [StringLength(50, ErrorMessage = "Le matricule fiscal ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "Le matricule fiscal ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? MatriculeFiscal { get; set; }
 
-        [StringLength(50, ErrorMessage = "Le numéro TVA ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "Le numÃ©ro TVA ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? NumeroTva { get; set; }
 
-        [RegularExpression(@"^\d{14}$", ErrorMessage = "Le numéro SIRET doit contenir exactement 14 chiffres")]
+        [RegularExpression(@"^\d{14}$", ErrorMessage = "Le numÃ©ro SIRET doit contenir exactement 14 chiffres")]
         public string? Siret { get; set; }
 
-        [StringLength(10, ErrorMessage = "Le code NAF ne peut pas dépasser 10 caractères")]
+        [StringLength(10, ErrorMessage = "Le code NAF ne peut pas dÃ©passer 10 caractÃ¨res")]
         public string? CodeNaf { get; set; }
 
-        [StringLength(100, ErrorMessage = "Le nom de la banque ne peut pas dépasser 100 caractères")]
+        [StringLength(100, ErrorMessage = "Le nom de la banque ne peut pas dÃ©passer 100 caractÃ¨res")]
         public string? Banque { get; set; }
 
-        [StringLength(50, ErrorMessage = "L'IBAN ne peut pas dépasser 50 caractères")]
+        [StringLength(50, ErrorMessage = "L'IBAN ne peut pas dÃ©passer 50 caractÃ¨res")]
         public string? Iban { get; set; }
 
-        [StringLength(20, ErrorMessage = "Le BIC ne peut pas dépasser 20 caractères")]
+        [StringLength(20, ErrorMessage = "Le BIC ne peut pas dÃ©passer 20 caractÃ¨res")]
         public string? Bic { get; set; }
 
-        [StringLength(2000, ErrorMessage = "Les commentaires ne peuvent pas dépasser 2000 caractères")]
+        [StringLength(2000, ErrorMessage = "Les commentaires ne peuvent pas dÃ©passer 2000 caractÃ¨res")]
         public string? Commentaires { get; set; }
 
         public DateTime DateCreation { get; set; } = DateTime.Now;

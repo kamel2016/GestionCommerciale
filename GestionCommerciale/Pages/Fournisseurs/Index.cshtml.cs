@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+ï»¿using GestionCommerciale.Data;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +20,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         }
 
         // ============================================
-        // PROPRIÉTÉS DE PAGINATION
+        // PROPRIÃ‰TÃ‰S DE PAGINATION
         // ============================================
         public int CurrentPage { get; set; } = 1;
         public int PageSize { get; set; } = 10;
@@ -28,7 +28,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         public int TotalPages { get; set; }
 
         // ============================================
-        // PROPRIÉTÉS DE FILTRAGE
+        // PROPRIÃ‰TÃ‰S DE FILTRAGE
         // ============================================
         [BindProperty(SupportsGet = true)]
         public string SearchTerm { get; set; } = "";
@@ -49,7 +49,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         public bool SortDescending { get; set; } = false;
 
         // ============================================
-        // DONNÉES
+        // DONNÃ‰ES
         // ============================================
         public List<Fournisseur> Fournisseurs { get; set; } = new();
 
@@ -66,13 +66,13 @@ namespace GestionCommerciale.Pages.Fournisseurs
         {
             try
             {
-                // Définir le PageSize à partir du paramètre
+                // DÃ©finir le PageSize Ã  partir du paramÃ¨tre
                 PageSize = PageSizeParam > 0 ? PageSizeParam : 10;
 
                 // Initialiser les options de filtrage
                 await InitializeFilterOptions();
 
-                // Récupérer la requête de base
+                // RÃ©cupÃ©rer la requÃªte de base
                 IQueryable<Fournisseur> query = _context.Fournisseurs
                     .AsNoTracking()
                     .Include(f => f.Articles)
@@ -117,7 +117,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 var fournisseur = await _context.Fournisseurs.FindAsync(id);
                 if (fournisseur == null)
                 {
-                    TempData["ErrorMessage"] = "Fournisseur non trouvé.";
+                    TempData["ErrorMessage"] = "Fournisseur non trouvÃ©.";
                     return RedirectToPage();
                 }
 
@@ -127,7 +127,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 _context.Fournisseurs.Update(fournisseur);
                 await _context.SaveChangesAsync();
 
-                TempData["SuccessMessage"] = $"Fournisseur {(fournisseur.EstActif ? "activé" : "désactivé")} avec succès.";
+                TempData["SuccessMessage"] = $"Fournisseur {(fournisseur.EstActif ? "activÃ©" : "dÃ©sactivÃ©")} avec succÃ¨s.";
             }
             catch (Exception ex)
             {
@@ -161,21 +161,21 @@ namespace GestionCommerciale.Pages.Fournisseurs
 
                 if (fournisseur == null)
                 {
-                    TempData["ErrorMessage"] = "Fournisseur non trouvé.";
+                    TempData["ErrorMessage"] = "Fournisseur non trouvÃ©.";
                     return RedirectToPage();
                 }
 
-                // Vérifier les dépendances
+                // VÃ©rifier les dÃ©pendances
                 if (fournisseur.Articles.Any() || fournisseur.CommandesFournisseur.Any())
                 {
-                    TempData["ErrorMessage"] = "Impossible de supprimer ce fournisseur. Il possède des articles ou des commandes associés.";
+                    TempData["ErrorMessage"] = "Impossible de supprimer ce fournisseur. Il possÃ¨de des articles ou des commandes associÃ©s.";
                     return RedirectToPage(new { pageIndex = CurrentPage });
                 }
 
                 _context.Fournisseurs.Remove(fournisseur);
                 await _context.SaveChangesAsync();
 
-                TempData["SuccessMessage"] = "Fournisseur supprimé avec succès.";
+                TempData["SuccessMessage"] = "Fournisseur supprimÃ© avec succÃ¨s.";
             }
             catch (Exception ex)
             {
@@ -196,11 +196,11 @@ namespace GestionCommerciale.Pages.Fournisseurs
         }
 
         // ============================================
-        // MÉTHODES PRIVÉES
+        // MÃ‰THODES PRIVÃ‰ES
         // ============================================
 
         /// <summary>
-        /// Initialise les listes déroulantes de filtrage
+        /// Initialise les listes dÃ©roulantes de filtrage
         /// </summary>
         private async Task InitializeFilterOptions()
         {
@@ -212,7 +212,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 new() { Text = "Inactifs", Value = "inactive", Selected = StatusFilter == "inactive" }
             };
 
-            // Récupérer les gouvernorats distincts depuis la base
+            // RÃ©cupÃ©rer les gouvernorats distincts depuis la base
             var gouvernorats = await _context.Fournisseurs
                 .Where(f => f.Gouvernorat != null)
                 .Select(f => f.Gouvernorat)
@@ -240,7 +240,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         }
 
         /// <summary>
-        /// Applique les filtres à la requête
+        /// Applique les filtres Ã  la requÃªte
         /// </summary>
         private IQueryable<Fournisseur> ApplyFilters(IQueryable<Fournisseur> query)
         {
@@ -274,7 +274,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         }
 
         /// <summary>
-        /// Applique le tri à la requête
+        /// Applique le tri Ã  la requÃªte
         /// </summary>
         private IQueryable<Fournisseur> ApplySorting(IQueryable<Fournisseur> query)
         {
@@ -297,7 +297,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         }
 
         /// <summary>
-        /// Génère l'URL de tri pour les en-têtes cliquables
+        /// GÃ©nÃ¨re l'URL de tri pour les en-tÃªtes cliquables
         /// </summary>
         public string GetSortUrl(string sortField)
         {
@@ -313,7 +313,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
         }
 
         /// <summary>
-        /// Génère l'URL pour la pagination
+        /// GÃ©nÃ¨re l'URL pour la pagination
         /// </summary>
         public string GetPageUrl(int pageNumber)
         {
