@@ -56,10 +56,10 @@
     <div class="card mb-4">
         <div class="card-header">Logo</div>
         <div class="card-body">
-            @if (!string.IsNullOrEmpty(Model.Parametres.LogoPath))
+            @if (Model.Parametres.AUnLogo())
             {
                 <div class="mb-3">
-                    <img src="@Model.Parametres.LogoPath" alt="Logo" style="max-height:100px;" class="border rounded p-1" />
+                    <img src="/logo-societe?v=@(Model.Parametres.LogoContenu?.Length ?? 0)" alt="Logo" style="max-height:100px;" class="border rounded p-1" />
                 </div>
                 <div class="form-check mb-3">
                     <input asp-for="SupprimerLogo" class="form-check-input" />

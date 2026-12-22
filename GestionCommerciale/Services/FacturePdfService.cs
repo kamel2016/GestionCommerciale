@@ -1,4 +1,5 @@
 ﻿using GestionCommerciale.Data;
+using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
 using QuestPDF.Fluent;
 
@@ -20,11 +21,13 @@ namespace GestionCommerciale.Services
 
         public async Task<byte[]> GenererAvoirAsync(int avoirId) => Generer(await _documents.AvoirAsync(avoirId));
 
-        private byte[] Generer(DocumentImprimable d) => DocumentPdf.Composer(d, LireLogo(d.Societe.LogoPath)).GeneratePdf();
+        private byte[] Generer(DocumentImprimable d) => DocumentPdf.Composer(d, LireLogo(d.Societe)).GeneratePdf();
 
-        /// <summary>Logo enregistré sous wwwroot ; un fichier absent est simplement ignoré.</summary>
-        private byte[]? LireLogo(string? chemin)
+        /// <summary>Logo gardé en base (S19) ; à défaut, ancien fichier sous wwwroot. Un fichier absent est simplement ignoré.</summary>
+        private byte[]? LireLogo(ParametresSociete societe)
         {
+            if (societe.LogoContenu is { Length: > 0 }) return societe.LogoContenu;
+            var chemin = societe.LogoPath;
             if (_env?.WebRootPath == null || string.IsNullOrWhiteSpace(chemin)) return null;
             var physique = Path.Combine(_env.WebRootPath, chemin.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
             return File.Exists(physique) ? File.ReadAllBytes(physique) : null;

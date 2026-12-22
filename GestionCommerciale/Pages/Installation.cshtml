@@ -13,6 +13,7 @@
             <div class="alert alert-danger">@e</div>
         }
         <form method="post">
+            <input type="hidden" asp-for="Jeton" />
             <div class="mb-3">
                 <label asp-for="Email" class="form-label">Adresse e-mail</label>
                 <input asp-for="Email" type="email" class="form-control" required />

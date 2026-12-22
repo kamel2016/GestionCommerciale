@@ -1549,8 +1549,16 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("FodecDefaut")
                         .HasColumnType("boolean");
 
+                    b.Property<byte[]>("LogoContenu")
+                        .HasColumnType("bytea");
+
                     b.Property<string>("LogoPath")
                         .HasMaxLength(250)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("LogoTypeMime")
+                        .HasMaxLength(50)
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
@@ -1798,6 +1806,27 @@ namespace GestionCommerciale.Migrations
                             Libelle = "TVA 19 %",
                             Taux = 19m
                         });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>

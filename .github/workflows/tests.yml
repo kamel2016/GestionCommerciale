@@ -1,7 +1,10 @@
-# Intégration continue (S18b, lot 6). Deux tâches indépendantes :
+# Intégration continue (S18b, lot 6). Trois tâches indépendantes :
 #  - tests-postgresql : les tests sur un vrai PostgreSQL 16 (base jetable créée par la migration). Doit être verte.
 #  - suite-complete   : toute la suite (SQLite). Doit être verte depuis le sprint S18 (fichiers en UTF-8, montants des
 #                       messages au format français) ; EncodageSourcesTests refuse tout nouveau fichier qui ne serait pas en UTF-8.
+#  - image-docker     : S19, construit l'image de production, crée une base jetable avec les scripts SQL relus
+#                       (docs/migration-postgresql-initiale.sql puis docs/migrations/*.sql dans l'ordre), démarre le conteneur
+#                       et vérifie que /sante répond « ok ».
 # Le mot de passe ci-dessous n'est pas un secret : il ne protège qu'un conteneur de test détruit à la fin de la tâche.
 name: Tests
 
@@ -51,3 +54,44 @@ jobs:
       - run: dotnet build GestionCommerciale.sln --no-restore
       - name: Suite complète (SQLite)
         run: dotnet test GestionCommerciale.Tests --no-build
+
+  image-docker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gc_test
+          POSTGRES_PASSWORD: gc_test_ci
+          POSTGRES_DB: gc_image
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gc_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Base jetable créée par les scripts SQL relus
+        env:
+          PGPASSWORD: gc_test_ci
+        run: |
+          psql -h localhost -U gc_test -d gc_image -v ON_ERROR_STOP=1 -q -f docs/migration-postgresql-initiale.sql
+          for f in $(ls docs/migrations/*.sql | sort); do
+            echo "Application de $f"
+            psql -h localhost -U gc_test -d gc_image -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: Construction de l'image
+        run: docker build -t gestioncommerciale:ci .
+      - name: Démarrage du conteneur et contrôle de santé
+        run: |
+          docker run -d --name gc --network host -e PORT=8085 -e Hebergement__Mandataire=true \
+            -e "ConnectionStrings__DefaultConnection=Host=localhost;Port=5432;Database=gc_image;Username=gc_test;Password=gc_test_ci" \
+            gestioncommerciale:ci
+          for i in $(seq 1 30); do
+            if [ "$(curl -s http://localhost:8085/sante)" = "ok" ]; then echo "Contrôle de santé : ok"; exit 0; fi
+            sleep 2
+          done
+          docker logs gc
+          exit 1

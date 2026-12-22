@@ -425,3 +425,20 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Constat (intégration continue GitHub, 2026-12-21)** : la tâche « suite complète » échouait sur les 12 tests connus. 10 venaient de 29 fichiers `Pages/**/*.cshtml.cs` enregistrés en Windows-1252 : compilés sous Linux, leurs accents devenaient « � » dans les messages affichés (ex. « d�j� enti�rement couverte »). 2 venaient du format des montants dans les messages des services, qui dépendait de la culture du serveur (« 715.000 » sous Linux au lieu de « 715,000 »).
 - **Fait** : les 29 fichiers sont convertis en UTF-8 (avec BOM), texte vérifié identique caractère par caractère ; une marque BOM en double retirée de `StockService.cs`. Nouveau test `EncodageSourcesTests` qui refuse tout fichier source qui ne serait pas en UTF-8. Montants des messages de `ReglementService`, `AvoirService` et `StockService` écrits au format français par `Helpers/FormatMontants.cs` (même culture fr-FR que les PDF), quelle que soit la culture du serveur. Suite complète : 892 réussis, **0 échec** ; PostgreSQL : 89 sur 89.
 - **Reste à décider (constaté, non corrigé)** : l'application ne fixe aucune culture. Les vues affichent environ 80 montants avec `N2`/`N3` selon la culture du serveur : sous Linux (hébergeur), « 1,234.500 » au lieu de « 1 234,500 ». Les champs de saisie numériques (`type="number"`) envoient un point décimal, lu aujourd'hui avec la culture du serveur. Fixer une culture française pour tout le site corrigerait l'affichage mais doit s'accompagner d'une lecture des nombres saisis qui accepte le point et la virgule, sinon les saisies de prix seraient refusées. Observation liée, non vérifiée : un prix saisi avec une virgule enregistré à 0.
+
+### S19 – Déploiement (2026-12-22)
+- **Fait [V]** :
+  - `Dockerfile` : publie l'application seule (avant : toute la solution, tests compris), port 8080, compte sans droits
+    d'administration, fuseau horaire Africa/Tunis ; `.dockerignore` (ni `bin/`, ni `obj/`, ni secrets locaux, ni tests).
+  - Clés de protection des données gardées en base (`DataProtectionKeys`) : un redéploiement ne déconnecte personne.
+  - Logo de la société gardé en base (`LogoContenu`, `LogoTypeMime`), servi par `/logo-societe` aux utilisateurs connectés,
+    contrôlé d'après son contenu (PNG ou JPG réels). Un ancien logo en fichier reste lu.
+  - `Hebergement__Mandataire=true` : en-têtes X-Forwarded-For / X-Forwarded-Proto lus derrière l'hébergeur.
+  - `INSTALLATION_JETON` : création du premier administrateur à distance ; un faux en-tête « 127.0.0.1 » n'ouvre pas la page.
+  - Port imposé par la variable `PORT` ; contrôle de santé `/sante`.
+  - Intégration continue : tâche `image-docker` (construction, base créée par les scripts SQL, démarrage, `/sante`).
+  - Migrations `S19ClesProtectionDonnees` et `S19Deploiement`, script relu : `docs/migrations/S19-deploiement.sql`.
+- **Vérifié dans le conteneur, sur une base jetable** : installation avec jeton, connexion, paramètres avec logo, article,
+  facture directe, PDF (polices embarquées : aucun paquet système nécessaire). La validation de la facture a été refusée
+  à juste titre (« Stock insuffisant ») : le stock ne peut entrer que par le cycle d'achat (S20).
+- **Supposé [S]** : le comportement sur Render lui-même (non essayé ici).

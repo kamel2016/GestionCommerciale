@@ -20,12 +20,13 @@ public class PostgresMigrationTests : IClassFixture<BasePostgresJetableFixture>
     }
 
     [PostgresFact]
-    public async Task La_base_est_construite_par_la_seule_migration_initiale_et_rien_n_est_en_attente()
+    public async Task La_base_est_construite_par_la_migration_initiale_puis_les_suivantes_et_rien_n_est_en_attente()
     {
         using var db = _base.NouveauContexte();
         var appliquees = (await db.Database.GetAppliedMigrationsAsync()).ToList();
-        Assert.Single(appliquees);
+        // La première est toujours la migration initiale PostgreSQL ; les suivantes viennent des sprints (S19…), dans l'ordre.
         Assert.EndsWith("_PostgreSqlInitiale", appliquees[0]);
+        Assert.Equal(db.Database.GetMigrations().ToList(), appliquees);
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
     }
 

@@ -1,4 +1,5 @@
 ﻿using GestionCommerciale.Data;
+using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -74,43 +75,39 @@ namespace GestionCommerciale.Pages.Parametres
             existant.RetenueActive = Parametres.RetenueActive;
             existant.SeuilAlerteEspeces = Parametres.SeuilAlerteEspeces;
 
-            // Gestion du logo
-            if (SupprimerLogo && !string.IsNullOrEmpty(existant.LogoPath))
+            // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
+            if (SupprimerLogo)
             {
-                SupprimerFichierLogo(existant.LogoPath);
+                if (!string.IsNullOrEmpty(existant.LogoPath))
+                    SupprimerFichierLogo(existant.LogoPath);
                 existant.LogoPath = null;
+                existant.LogoContenu = null;
+                existant.LogoTypeMime = null;
             }
 
             if (LogoFile != null && LogoFile.Length > 0)
             {
-                var ext = Path.GetExtension(LogoFile.FileName).ToLowerInvariant();
-                var autorises = new[] { ".png", ".jpg", ".jpeg" };
-
-                if (!autorises.Contains(ext))
-                {
-                    ModelState.AddModelError("LogoFile", "Format non supporté (PNG ou JPG uniquement).");
-                    return Page();
-                }
-                if (LogoFile.Length > 2 * 1024 * 1024)
+                if (LogoFile.Length > LogoSociete.TailleMaximale)
                 {
                     ModelState.AddModelError("LogoFile", "Le logo ne doit pas dépasser 2 Mo.");
                     return Page();
                 }
 
-                var dossier = Path.Combine(_env.WebRootPath, "uploads");
-                Directory.CreateDirectory(dossier);
+                using var memoire = new MemoryStream();
+                await LogoFile.CopyToAsync(memoire);
+                var contenu = memoire.ToArray();
+                var typeMime = LogoSociete.TypeMime(contenu);
+                if (typeMime == null)
+                {
+                    ModelState.AddModelError("LogoFile", "Format non supporté : le fichier doit être une image PNG ou JPG.");
+                    return Page();
+                }
 
-                // Supprimer l'ancien logo
                 if (!string.IsNullOrEmpty(existant.LogoPath))
                     SupprimerFichierLogo(existant.LogoPath);
-
-                var nomFichier = $"logo_{Guid.NewGuid():N}{ext}";
-                var chemin = Path.Combine(dossier, nomFichier);
-                using (var fs = new FileStream(chemin, FileMode.Create))
-                {
-                    await LogoFile.CopyToAsync(fs);
-                }
-                existant.LogoPath = $"/uploads/{nomFichier}";
+                existant.LogoPath = null;
+                existant.LogoContenu = contenu;
+                existant.LogoTypeMime = typeMime;
             }
 
             await _db.SaveChangesAsync();
@@ -120,6 +117,7 @@ namespace GestionCommerciale.Pages.Parametres
 
         private void SupprimerFichierLogo(string logoPath)
         {
+            if (_env.WebRootPath == null) return;
             var physique = Path.Combine(_env.WebRootPath, logoPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
             if (System.IO.File.Exists(physique))
                 System.IO.File.Delete(physique);

@@ -1,0 +1,14 @@
+# S19 : rien de local ni de secret dans l'image.
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/wwwroot/uploads/
+**/TestResults/
+.git/
+.github/
+GestionCommerciale.Tests/
+docs/
+*.md
