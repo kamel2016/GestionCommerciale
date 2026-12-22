@@ -9,6 +9,10 @@ namespace GestionCommerciale.Models
         public int BonReceptionId { get; set; }
         public virtual BonReception BonReception { get; set; } = null!;
 
+        /// <summary>S20 : ligne de la commande fournisseur reçue (prix et TVA en viennent ; la quantité reçue y est cumulée).</summary>
+        public int? LigneCommandeFournisseurId { get; set; }
+        public virtual LigneCommandeFournisseur? LigneCommandeFournisseur { get; set; }
+
         public int ArticleId { get; set; }
         public virtual Article Article { get; set; } = null!;
 

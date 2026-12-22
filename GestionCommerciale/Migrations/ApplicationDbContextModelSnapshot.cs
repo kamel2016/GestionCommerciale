@@ -1263,6 +1263,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<int>("BonReceptionId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("LigneCommandeFournisseurId")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("PrixUnitaireHT")
                         .HasColumnType("decimal(18,3)");
 
@@ -1277,6 +1280,8 @@ namespace GestionCommerciale.Migrations
                     b.HasIndex("ArticleId");
 
                     b.HasIndex("BonReceptionId");
+
+                    b.HasIndex("LigneCommandeFournisseurId");
 
                     b.ToTable("LignesBonReception");
                 });
@@ -1344,6 +1349,12 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<int>("Quantite")
                         .HasColumnType("integer");
+
+                    b.Property<int>("QuantiteRecue")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TauxTVA")
+                        .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
 
@@ -2300,9 +2311,16 @@ namespace GestionCommerciale.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("GestionCommerciale.Models.LigneCommandeFournisseur", "LigneCommandeFournisseur")
+                        .WithMany()
+                        .HasForeignKey("LigneCommandeFournisseurId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Article");
 
                     b.Navigation("BonReception");
+
+                    b.Navigation("LigneCommandeFournisseur");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.LigneCommandeClient", b =>

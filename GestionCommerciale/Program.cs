@@ -46,6 +46,7 @@ if (adresseImposee != null)
 builder.Services.AddScoped<NumerotationService>();
 
 builder.Services.AddScoped<BonLivraisonService>();
+builder.Services.AddScoped<AchatService>();   // S20 : commandes fournisseur et réceptions
 
 builder.Services.AddScoped<ISequenceService, SequenceService>();
 

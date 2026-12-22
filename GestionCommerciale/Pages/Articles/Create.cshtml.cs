@@ -26,6 +26,8 @@ public class CreateModel : PageModel
 
     public List<SelectListItem> Categories { get; private set; } = new();
     public List<SelectListItem> Units { get; private set; } = new();
+    /// <summary>S20 : taux de TVA autorisés (paramètre).</summary>
+    public List<SelectListItem> TauxTva { get; private set; } = new();
 
     public async Task OnGetAsync()
     {
@@ -80,6 +82,8 @@ public class CreateModel : PageModel
                 Text = c.Name
             })
             .ToList();
+
+        TauxTva = await GestionCommerciale.Services.TauxTvaService.ChoixAsync(_db, Article?.TauxTVA);
 
         Units = new List<SelectListItem>
         {

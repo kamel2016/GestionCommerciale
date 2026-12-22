@@ -199,6 +199,13 @@ namespace GestionCommerciale.Data
                 .HasForeignKey(l => l.BonLivraisonId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // S20 : une ligne de réception renvoie à la ligne de commande fournisseur reçue (jamais de suppression en cascade).
+            modelBuilder.Entity<LigneBonReception>()
+                .HasOne(l => l.LigneCommandeFournisseur)
+                .WithMany()
+                .HasForeignKey(l => l.LigneCommandeFournisseurId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<LigneBonLivraison>()
                 .HasOne(l => l.LigneCommandeClient)
                 .WithMany()

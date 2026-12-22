@@ -1,132 +1,67 @@
 ﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
-using GestionCommerciale.Models;
-using GestionCommerciale.ViewModel;
+using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Commande_Fournisseur
 {
+    /// <summary>S20 : modification d'un brouillon de commande (« En attente »), par AchatService.</summary>
     public class EditModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly AchatService _achats;
 
-        public EditModel(ApplicationDbContext context)
+        public EditModel(ApplicationDbContext context, AchatService achats)
         {
             _context = context;
+            _achats = achats;
         }
 
-        [BindProperty]
-        public CommandeFournisseur CommandeFournisseur { get; set; } = default!;
+        [BindProperty] public FormulaireCommande Saisie { get; set; } = new();
+        public ListesCommande Listes { get; set; } = new();
+        public string Numero { get; set; } = "";
+        public string? Erreur { get; set; }
 
-        [BindProperty]
-        public List<LigneCommandeFournisseurViewModel> LignesCommande { get; set; } = new();
-
-        public SelectList Fournisseurs { get; set; } = default!;
-        public List<Article> Articles { get; set; } = new();
-
-        public async Task<IActionResult> OnGetAsync(int? id)
+        public async Task<IActionResult> OnGetAsync(int id)
         {
-            if (id == null)
-                return NotFound();
-
-            var commande = await _context.CommandesFournisseur
-                .Include(c => c.LignesCommande)
-                .ThenInclude(l => l.Article)
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (commande == null)
-                return NotFound();
-
-            CommandeFournisseur = commande;
-
-            LignesCommande = commande.LignesCommande.Select(l => new LigneCommandeFournisseurViewModel
+            var c = await _context.CommandesFournisseur.AsNoTracking().Include(x => x.LignesCommande).FirstOrDefaultAsync(x => x.Id == id);
+            if (c == null) return NotFound();
+            if (c.Statut != StatutCommande.EnAttente)
             {
-                ArticleId = l.ArticleId,
-                NomArticle = l.Article.Libelle,
-                Quantite = l.Quantite,
-                PrixUnitaire = l.PrixUnitaire,
-                MontantLigne = l.MontantLigne
-            }).ToList();
-
-            await LoadDataAsync();
+                TempData["Erreur"] = "Seule une commande en attente (brouillon) peut être modifiée.";
+                return RedirectToPage("Details", new { id });
+            }
+            Numero = c.NumeroCommande;
+            Saisie = new FormulaireCommande
+            {
+                FournisseurId = c.FournisseurId,
+                DateLivraisonPrevue = c.DateLivraisonPrevue,
+                Commentaire = c.Commentaire,
+                Lignes = c.LignesCommande.OrderBy(l => l.Id)
+                    .Select(l => new FormulaireCommande.Ligne { ArticleId = l.ArticleId, Quantite = l.Quantite, PrixUnitaireHT = l.PrixUnitaire }).ToList()
+            };
+            if (Saisie.Lignes.Count == 0) Saisie.Lignes.Add(new FormulaireCommande.Ligne { Quantite = 1 });
+            Listes = await ListesCommande.ChargerAsync(_context, c.FournisseurId);
             return Page();
         }
 
-        public async Task<IActionResult> OnPostAsync()
+        public async Task<IActionResult> OnPostAsync(int id)
         {
-            if (!ModelState.IsValid)
+            var lignes = Saisie.Lignes.Where(l => l.ArticleId != null)
+                .Select(l => new AchatService.LigneCommandeSaisie(l.ArticleId!.Value, l.Quantite ?? 0, l.PrixUnitaireHT ?? 0m)).ToList();
+            var (succes, erreur) = await _achats.ModifierCommandeAsync(id, Saisie.FournisseurId ?? 0, Saisie.DateLivraisonPrevue, Saisie.Commentaire, lignes);
+            if (succes)
             {
-                await LoadDataAsync();
-                return Page();
+                TempData["Succes"] = "Commande modifiée.";
+                return RedirectToPage("Details", new { id });
             }
-
-            if (!LignesCommande.Any())
-            {
-                ModelState.AddModelError("", "Veuillez ajouter au moins un article à la commande.");
-                await LoadDataAsync();
-                return Page();
-            }
-
-            var commandeDb = await _context.CommandesFournisseur
-                .Include(c => c.LignesCommande)
-                .FirstOrDefaultAsync(c => c.Id == CommandeFournisseur.Id);
-
-            if (commandeDb == null)
-                return NotFound();
-
-            // Mise à jour des champs d'en-tête
-            commandeDb.DateCommande = CommandeFournisseur.DateCommande;
-            commandeDb.DateLivraisonPrevue = CommandeFournisseur.DateLivraisonPrevue;
-            commandeDb.FournisseurId = CommandeFournisseur.FournisseurId;
-            commandeDb.Statut = CommandeFournisseur.Statut;
-            commandeDb.Commentaire = CommandeFournisseur.Commentaire;
-            commandeDb.DateModification = DateTime.Now;
-
-            // Remplacement des lignes
-            _context.LignesCommandeFournisseur.RemoveRange(commandeDb.LignesCommande);
-            commandeDb.LignesCommande = LignesCommande.Select(l => new LigneCommandeFournisseur
-            {
-                ArticleId = l.ArticleId,
-                Quantite = l.Quantite,
-                PrixUnitaire = l.PrixUnitaire,
-                MontantLigne = l.MontantLigne
-            }).ToList();
-
-            // Recalcul des montants
-            commandeDb.MontantHT = commandeDb.LignesCommande.Sum(l => l.MontantLigne);
-            commandeDb.MontantTVA = commandeDb.MontantHT * 0.20m;
-            commandeDb.MontantTTC = commandeDb.MontantHT + commandeDb.MontantTVA;
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await CommandeExistsAsync(CommandeFournisseur.Id))
-                    return NotFound();
-                throw;
-            }
-
-            TempData["Success"] = "Commande fournisseur modifiée avec succès !";
-            return RedirectToPage("./Index");
+            Erreur = erreur;
+            Numero = await _context.CommandesFournisseur.Where(c => c.Id == id).Select(c => c.NumeroCommande).FirstOrDefaultAsync() ?? "";
+            if (Saisie.Lignes.Count == 0) Saisie.Lignes.Add(new FormulaireCommande.Ligne { Quantite = 1 });
+            Listes = await ListesCommande.ChargerAsync(_context, Saisie.FournisseurId);
+            return Page();
         }
-
-        private async Task LoadDataAsync()
-        {
-            var fournisseurs = await _context.Fournisseurs.OrderBy(f => f.Nom).ToListAsync();
-            Fournisseurs = new SelectList(fournisseurs, "Id", "Nom", CommandeFournisseur.FournisseurId);
-
-            Articles = await _context.Articles
-                .Where(a => a.EstActif)
-                .OrderBy(a => a.Libelle)
-                .ToListAsync();
-        }
-
-        private Task<bool> CommandeExistsAsync(int id)
-            => _context.CommandesFournisseur.AnyAsync(c => c.Id == id);
     }
 }

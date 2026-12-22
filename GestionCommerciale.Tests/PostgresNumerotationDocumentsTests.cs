@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services;
@@ -86,16 +87,24 @@ public class PostgresNumerotationDocumentsTests : IClassFixture<BasePostgresJeta
     {
         var db = _cible.NouveauContexte();
         var (contexte, temp) = Contexte();
-        var page = new CreerCf(db, new NumerotationService(db))
-        {
-            PageContext = contexte, TempData = temp,
-            CommandeFournisseur = new CommandeFournisseur { FournisseurId = fournisseurId, DateCommande = DateTime.Today },
-            LignesCommande = new List<LigneCommandeFournisseurViewModel> { new() { ArticleId = articleId, NomArticle = "A", Quantite = 1, PrixUnitaire = 1m, MontantLigne = 1m } }
-        };
+        var page = PageCf(db, new NumerotationService(db), fournisseurId, articleId, contexte, temp);
         var resultat = await page.OnPostAsync();
-        foreach (var message in Erreurs(page).Messages) _messagesDePage.Add(message);
+        if (page.Erreur != null) _messagesDePage.Add(page.Erreur);
         return resultat;
     }
+
+    /// <summary>S20 : la page de création de commande fournisseur passe par AchatService ; son erreur est dans page.Erreur.</summary>
+    private static CreerCf PageCf(ApplicationDbContext db, GestionCommerciale.Services.Interface.INumerotationService numerotation,
+        int fournisseurId, int articleId, PageContext contexte, TempDataDictionary temp)
+        => new(db, new AchatService(db, new StockService(db), numerotation, new RetenueSourceService(db)))
+        {
+            PageContext = contexte, TempData = temp,
+            Saisie = new GestionCommerciale.Pages.Commande_Fournisseur.FormulaireCommande
+            {
+                FournisseurId = fournisseurId,
+                Lignes = { new() { ArticleId = articleId, Quantite = 1, PrixUnitaireHT = 1m } }
+            }
+        };
 
     [PostgresFact]
     public async Task Des_creations_simultanees_de_commandes_donnent_des_numeros_distincts_et_consecutifs_meme_a_la_toute_premiere_creation_du_compteur()
@@ -242,13 +251,9 @@ public class PostgresNumerotationDocumentsTests : IClassFixture<BasePostgresJeta
             async (db, numerotation) =>
             {
                 var (contexte, temp) = Contexte();
-                var page = new CreerCf(db, numerotation)
-                {
-                    PageContext = contexte, TempData = temp,
-                    CommandeFournisseur = new CommandeFournisseur { FournisseurId = fournisseur, DateCommande = DateTime.Today },
-                    LignesCommande = new List<LigneCommandeFournisseurViewModel> { new() { ArticleId = article, NomArticle = "A", Quantite = 1, PrixUnitaire = 1m, MontantLigne = 1m } }
-                };
-                return (await page.OnPostAsync(), Erreurs(page));
+                var page = PageCf(db, numerotation, fournisseur, article, contexte, temp);
+                var r = await page.OnPostAsync();
+                return (r, new ModelStateErrors(page.Erreur == null ? Array.Empty<string>() : new[] { page.Erreur }));
             });
 
         Assert.IsType<PageResult>(resultat);                                           // pas d'exception, pas de redirection

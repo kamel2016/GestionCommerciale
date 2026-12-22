@@ -1,104 +1,52 @@
-﻿// Pages/GoodsReceipt/Index.cshtml.cs
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
-using GestionCommerciale.ViewModel;
+using GestionCommerciale.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.GoodsReceipt
 {
+    /// <summary>S20 : liste des bons de réception, filtrée et paginée (20 par page).</summary>
     public class IndexModel : PageModel
     {
+        public const int TaillePage = 20;
         private readonly ApplicationDbContext _context;
-        private readonly ILogger<IndexModel> _logger;
+        public IndexModel(ApplicationDbContext context) => _context = context;
 
-        public const int PageSizeDefault = 10;
+        public sealed record LigneListe(int Id, string Numero, DateTime Date, string Fournisseur, string Commande, int CommandeId,
+            string? ReferenceFournisseur, StatutBonReception Statut, decimal MontantTTC);
 
-        public IndexModel(ApplicationDbContext context, ILogger<IndexModel> logger)
+        [BindProperty(SupportsGet = true)] public string? Recherche { get; set; }
+        [BindProperty(SupportsGet = true)] public StatutBonReception? Statut { get; set; }
+        [BindProperty(SupportsGet = true)] public int? PageIndex { get; set; }
+
+        public List<LigneListe> Bons { get; set; } = new();
+        public PaginationVue Pagination { get; set; } = default!;
+        public Dictionary<StatutBonReception, int> ParStatut { get; set; } = new();
+
+        public async Task OnGetAsync()
         {
-            _context = context;
-            _logger = logger;
-        }
-
-        [BindProperty(SupportsGet = true)] public string? SearchTerm { get; set; }
-        [BindProperty(SupportsGet = true)] public string? Status { get; set; }
-        [BindProperty(SupportsGet = true)] public DateTime? DateFrom { get; set; }
-        [BindProperty(SupportsGet = true)] public DateTime? DateTo { get; set; }
-        [BindProperty(SupportsGet = true)] public int PageNumber { get; set; } = 1;
-
-        public int PageSize { get; } = PageSizeDefault;
-        public int TotalPages { get; private set; }
-        public int TotalRecords { get; private set; }
-
-        public List<GoodsReceiptViewModel> GoodsReceipts { get; set; } = new();
-        public List<string> StatutsDisponibles { get; } =
-            Enum.GetNames<StatutBonReception>().ToList();
-
-        public async Task<IActionResult> OnGetAsync()
-        {
-            try
+            var requete = _context.BonsReception.AsNoTracking().AsQueryable();
+            if (!string.IsNullOrWhiteSpace(Recherche))
             {
-                var query = _context.BonsReception
-                    .AsNoTracking()
-                    .Include(b => b.Fournisseur)
-                    .AsQueryable();
-
-                if (!string.IsNullOrWhiteSpace(SearchTerm))
-                {
-                    var term = SearchTerm.Trim();
-                    query = query.Where(b =>
-                        b.NumeroInterne.Contains(term) ||
-                        (b.ReferenceFournisseur != null && b.ReferenceFournisseur.Contains(term)) ||
-                        b.Fournisseur.Nom.Contains(term));
-                }
-
-                if (!string.IsNullOrWhiteSpace(Status) &&
-                    Enum.TryParse<StatutBonReception>(Status, out var statut))
-                {
-                    query = query.Where(b => b.Statut == statut);
-                }
-
-                if (DateFrom.HasValue)
-                    query = query.Where(b => b.DateReception >= DateFrom.Value.Date);
-
-                if (DateTo.HasValue)
-                    query = query.Where(b => b.DateReception <= DateTo.Value.Date);
-
-                TotalRecords = await query.CountAsync();
-                TotalPages = Math.Max(1, (int)Math.Ceiling(TotalRecords / (double)PageSize));
-                PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
-
-                GoodsReceipts = await query
-                    .OrderByDescending(b => b.DateReception)
-                    .ThenByDescending(b => b.Id)
-                    .Skip((PageNumber - 1) * PageSize)
-                    .Take(PageSize)
-                    .Select(b => new GoodsReceiptViewModel
-                    {
-                        Id = b.Id,
-                        InternalNumber = b.NumeroInterne,
-                        SupplierCode = b.Fournisseur.MatriculeFiscale,
-                        SupplierName = b.Fournisseur.Nom,
-                        SupplierReference = b.ReferenceFournisseur ?? string.Empty,
-                        ReceiptDate = b.DateReception,
-                        ReceiptTime = b.HeureReception,
-                        AmountExcludingTax = b.MontantHT,
-                        AmountIncludingTax = b.MontantTTC,
-                        Status = b.Statut.ToString(),
-                        CreatedBy = b.CreatedBy,
-                        CreatedAt = b.DateCreation
-                    })
-                    .ToListAsync();
-
-                return Page();
+                var r = Recherche.Trim();
+                requete = requete.Where(b => b.NumeroInterne.Contains(r) || b.Fournisseur.Nom.Contains(r)
+                    || b.CommandeFournisseur.NumeroCommande.Contains(r) || (b.ReferenceFournisseur != null && b.ReferenceFournisseur.Contains(r)));
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Erreur lors du chargement des bons de réception");
-                TempData["ErrorMessage"] = "Erreur lors du chargement des données.";
-                return Page();
-            }
+            ParStatut = await requete.GroupBy(b => b.Statut).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
+            if (Statut.HasValue) requete = requete.Where(b => b.Statut == Statut.Value);
+
+            var total = await requete.CountAsync();
+            var page = PaginationVue.Borner(PageIndex, total, TaillePage);
+            Bons = await requete
+                .OrderByDescending(b => b.DateReception).ThenByDescending(b => b.Id)
+                .Skip((page - 1) * TaillePage).Take(TaillePage)
+                .Select(b => new LigneListe(b.Id, b.NumeroInterne, b.DateReception, b.Fournisseur.Nom, b.CommandeFournisseur.NumeroCommande,
+                    b.CommandeFournisseurId, b.ReferenceFournisseur, b.Statut, b.MontantTTC))
+                .ToListAsync();
+            Pagination = new PaginationVue(page, Math.Max(1, (int)Math.Ceiling(total / (double)TaillePage)), total,
+                new Dictionary<string, string?> { ["Recherche"] = Recherche, ["Statut"] = Statut?.ToString() });
         }
     }
 }

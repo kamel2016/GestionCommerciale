@@ -1,118 +1,46 @@
 ﻿using GestionCommerciale.Data;
-using GestionCommerciale.Enums;
-using GestionCommerciale.Models;
-using GestionCommerciale.Services.Interface;
-using GestionCommerciale.ViewModel;
+using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Commande_Fournisseur
 {
+    /// <summary>S20 : création d'une commande fournisseur (brouillon « En attente »), par AchatService.</summary>
     public class CreateModel : PageModel
     {
         private readonly ApplicationDbContext _context;
-        private readonly INumerotationService _numerotation;
+        private readonly AchatService _achats;
 
-        public CreateModel(ApplicationDbContext context, INumerotationService numerotation)
+        public CreateModel(ApplicationDbContext context, AchatService achats)
         {
             _context = context;
-            _numerotation = numerotation;
+            _achats = achats;
         }
 
-        [BindProperty]
-        public CommandeFournisseur CommandeFournisseur { get; set; } = default!;
+        [BindProperty] public FormulaireCommande Saisie { get; set; } = new();
+        public ListesCommande Listes { get; set; } = new();
+        public string? Erreur { get; set; }
 
-        [BindProperty]
-        public List<LigneCommandeFournisseurViewModel> LignesCommande { get; set; } = new();
-
-        public SelectList Fournisseurs { get; set; } = default!;
-        public List<Article> Articles { get; set; } = new();
-
-        public async Task<IActionResult> OnGetAsync()
+        public async Task OnGetAsync(int? fournisseurId)
         {
-            CommandeFournisseur = new CommandeFournisseur
-            {
-                DateCommande = DateTime.Now,
-                Statut = StatutCommande.EnAttente
-            };
-
-            await LoadDataAsync();
-            return Page();
+            Saisie.FournisseurId = fournisseurId;
+            Listes = await ListesCommande.ChargerAsync(_context);
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Les propriétés de navigation ne viennent pas du formulaire
-            ModelState.Remove("CommandeFournisseur.Fournisseur");
-            ModelState.Remove("CommandeFournisseur.LignesCommande");
-            ModelState.Remove("CommandeFournisseur.BonsReception");
-            // Le numéro n'est jamais saisi ni posté : il est attribué à l'enregistrement par le service de numérotation (plan a, lot 2).
-            ModelState.Remove("CommandeFournisseur.NumeroCommande");
-
-            if (!ModelState.IsValid)
+            var lignes = Saisie.Lignes.Where(l => l.ArticleId != null)
+                .Select(l => new AchatService.LigneCommandeSaisie(l.ArticleId!.Value, l.Quantite ?? 0, l.PrixUnitaireHT ?? 0m)).ToList();
+            var (commande, erreur) = await _achats.CreerCommandeAsync(Saisie.FournisseurId ?? 0, Saisie.DateLivraisonPrevue, Saisie.Commentaire, lignes);
+            if (commande != null)
             {
-                await LoadDataAsync();
-                return Page();
+                TempData["Succes"] = $"Commande {commande.NumeroCommande} créée. Confirmez-la quand elle est envoyée au fournisseur.";
+                return RedirectToPage("Details", new { id = commande.Id });
             }
-
-            if (LignesCommande == null || !LignesCommande.Any())
-            {
-                ModelState.AddModelError("", "Veuillez ajouter au moins un article à la commande.");
-                await LoadDataAsync();
-                return Page();
-            }
-
-            CommandeFournisseur.MontantHT = LignesCommande.Sum(l => l.MontantLigne);
-            CommandeFournisseur.MontantTVA = CommandeFournisseur.MontantHT * 0.20m;
-            CommandeFournisseur.MontantTTC = CommandeFournisseur.MontantHT + CommandeFournisseur.MontantTVA;
-            CommandeFournisseur.DateCreation = DateTime.Now;
-
-            CommandeFournisseur.LignesCommande = LignesCommande.Select(l => new LigneCommandeFournisseur
-            {
-                ArticleId = l.ArticleId,
-                Quantite = l.Quantite,
-                PrixUnitaire = l.PrixUnitaire,
-                MontantLigne = l.MontantLigne
-            }).ToList();
-
-            // Numéro attribué ICI (le numéro posté par le navigateur est ignoré), dans la même transaction que la commande :
-            // annulé avec elle si l'enregistrement échoue (pas de trou).
-            try
-            {
-                await using var transaction = await _context.Database.BeginTransactionAsync();
-                CommandeFournisseur.NumeroCommande = await _numerotation.ProchainNumeroAsync("CF", DateTime.Today);
-                _context.CommandesFournisseur.Add(CommandeFournisseur);
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (Exception ex) when (Helpers.ErreursSql.EstInterblocage(ex))
-            {
-                // Victime d'un interblocage SQL Server (1205) : la transaction est annulée (rien n'est enregistré, le numéro est rendu).
-                _context.ChangeTracker.Clear();
-                ModelState.AddModelError(string.Empty, Helpers.ErreursSql.MessageInterblocage);
-                await LoadDataAsync();
-                return Page();
-            }
-
-            TempData["Success"] = "Commande fournisseur créée avec succès !";
-            return RedirectToPage("./Index");
+            Erreur = erreur;
+            if (Saisie.Lignes.Count == 0) Saisie.Lignes.Add(new FormulaireCommande.Ligne { Quantite = 1 });
+            Listes = await ListesCommande.ChargerAsync(_context);
+            return Page();
         }
-
-        private async Task LoadDataAsync()
-        {
-            var fournisseurs = await _context.Fournisseurs
-                .OrderBy(f => f.Nom)
-                .ToListAsync();
-
-            Fournisseurs = new SelectList(fournisseurs, "Id", "Nom");
-
-            Articles = await _context.Articles
-                .Where(a => a.EstActif)
-                .OrderBy(a => a.Libelle)
-                .ToListAsync();
-        }
-
     }
 }

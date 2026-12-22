@@ -442,3 +442,25 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   facture directe, PDF (polices embarquées : aucun paquet système nécessaire). La validation de la facture a été refusée
   à juste titre (« Stock insuffisant ») : le stock ne peut entrer que par le cycle d'achat (S20).
 - **Supposé [S]** : le comportement sur Render lui-même (non essayé ici).
+
+### S20 – Cycle d'achat (2026-12-22, branche `s20-cycle-achat` créée depuis `s19-deploiement`)
+- **Fait [V]** :
+  - `AchatService` : seul point d'entrée des achats. Commande (brouillon → confirmée → partiellement reçue → reçue, ou
+    annulée), bons de réception partiels, validation (entrée en stock), annulation (sortie « annulation de réception »,
+    refusée si la marchandise a déjà été vendue). Verrou de ligne PostgreSQL : deux validations simultanées n'ajoutent le
+    stock qu'une fois.
+  - Montants au millime : prix saisi à 3 décimales, TVA figée par ligne depuis l'article, totaux par `CalculTotaux`,
+    retenue à la source du fournisseur reprise du service existant.
+  - Pages Commandes fournisseur et Bons de réception réécrites (listes paginées et filtrées, fiche, saisie en formulaire
+    classique sans JSON). Les anciens scripts `goods-receipt-*.js` sont supprimés (plus utilisés).
+  - Taux de TVA en paramètre : page « Paramètres > Taux de TVA » (administrateur). Les taux tunisiens 0, 7, 13 et 19 %
+    sont déjà en base. La fiche article propose une liste au lieu d'un champ libre. Un taux désactivé reste valable pour les
+    articles qui l'ont déjà. Tant qu'aucun taux n'est actif, l'ancienne règle (0 à 100, 2 décimales) s'applique.
+  - Migration `S20CycleAchat` (TVA et quantité reçue par ligne de commande, lien ligne de réception → ligne de commande ;
+    reprise : les lignes existantes prennent le taux de TVA de leur article). Script relu : `docs/migrations/S20-cycle-achat.sql`.
+- **Vérifié** : tests (934 SQLite, 90 PostgreSQL), et parcours navigateur dans le conteneur Docker sur base jetable :
+  fournisseur, commande 5 × 10,125 = 50,625, confirmation, réception 3 puis 2, stock 5, commande « Reçue », puis
+  validation de la facture brouillon restée bloquée en S19 et PDF.
+- **À valider par le comptable** : la valorisation du stock (champ CMUP) n'est calculée nulle part, ni avant ni après S20, et
+  aucun écran ne l'affiche. Choix à faire : coût retenu à la réception (prix HT de la commande ?), traitement des
+  annulations.

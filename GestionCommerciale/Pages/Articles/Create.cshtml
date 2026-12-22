@@ -54,7 +54,7 @@
 
                     <div class="form-group">
                         <label asp-for="Article.TauxTVA"></label>
-                        <input asp-for="Article.TauxTVA" type="number" min="0" max="100" step="0.01" class="form-control" />
+                        <select asp-for="Article.TauxTVA" asp-items="Model.TauxTva" class="form-control"></select>
                         <span asp-validation-for="Article.TauxTVA" class="field-validation-error"></span>
                     </div>
 

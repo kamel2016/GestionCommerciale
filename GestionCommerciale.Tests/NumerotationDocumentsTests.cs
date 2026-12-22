@@ -155,16 +155,19 @@ public class NumerotationDocumentsTests : ArticleTestBase
         return (fournisseur.Id, article.ID);
     }
 
-    private CreerCf PageCf(int fournisseurId, int articleId, NumerotationSqlite numerotation, string numeroPoste = "")
+    private AchatService Achats(NumerotationSqlite numerotation)
+        => new(Db, new StockService(Db), numerotation, new RetenueSourceService(Db));
+
+    private CreerCf PageCf(int fournisseurId, int articleId, NumerotationSqlite numerotation)
     {
         var (contexte, temp) = Contexte();
-        return new CreerCf(Db, numerotation)
+        return new CreerCf(Db, Achats(numerotation))
         {
             PageContext = contexte, TempData = temp,
-            CommandeFournisseur = new CommandeFournisseur { FournisseurId = fournisseurId, DateCommande = DateTime.Today, NumeroCommande = numeroPoste },
-            LignesCommande = new List<LigneCommandeFournisseurViewModel>
+            Saisie = new GestionCommerciale.Pages.Commande_Fournisseur.FormulaireCommande
             {
-                new() { ArticleId = articleId, NomArticle = "Article", Quantite = 3, PrixUnitaire = 2m, MontantLigne = 6m }
+                FournisseurId = fournisseurId,
+                Lignes = { new() { ArticleId = articleId, Quantite = 3, PrixUnitaireHT = 2m } }
             }
         };
     }
@@ -176,7 +179,7 @@ public class NumerotationDocumentsTests : ArticleTestBase
         var numerotation = new NumerotationSqlite(Db);
 
         Assert.IsType<RedirectToPageResult>(await PageCf(fournisseur, article, numerotation).OnPostAsync());
-        Assert.IsType<RedirectToPageResult>(await PageCf(fournisseur, article, numerotation, numeroPoste: "CF-FORGE").OnPostAsync());
+        Assert.IsType<RedirectToPageResult>(await PageCf(fournisseur, article, numerotation).OnPostAsync());   // aucun champ de numéro n'existe plus dans la saisie
 
         Db.ChangeTracker.Clear();
         var numeros = await Db.CommandesFournisseur.AsNoTracking().OrderBy(c => c.Id).Select(c => c.NumeroCommande).ToListAsync();
@@ -189,13 +192,12 @@ public class NumerotationDocumentsTests : ArticleTestBase
     {
         var numerotation = new NumerotationSqlite(Db);
         var (contexte, temp) = Contexte();
-        var page = new CreerCf(Db, numerotation) { PageContext = contexte, TempData = temp };
+        var page = new CreerCf(Db, Achats(numerotation)) { PageContext = contexte, TempData = temp };
 
-        await page.OnGetAsync();
+        await page.OnGetAsync(null);
 
         Assert.Empty(numerotation.Appels);
         Assert.Null(await CompteurAsync("CF", Annee));
-        Assert.True(string.IsNullOrEmpty(page.CommandeFournisseur.NumeroCommande));
     }
 
     [Fact]
@@ -218,24 +220,22 @@ public class NumerotationDocumentsTests : ArticleTestBase
     {
         var (fournisseur, article) = await FournisseurEtArticleAsync();
         var commande = new CommandeFournisseur { NumeroCommande = "CF-TEST-" + Guid.NewGuid().ToString("N")[..5], FournisseurId = fournisseur, Statut = StatutCommande.Confirmee };
-        commande.LignesCommande.Add(new LigneCommandeFournisseur { ArticleId = article, Quantite = 10, PrixUnitaire = 2m, MontantLigne = 20m });
+        commande.LignesCommande.Add(new LigneCommandeFournisseur { ArticleId = article, Quantite = 10, PrixUnitaire = 2m, MontantLigne = 20m, TauxTVA = 19m });
         Db.CommandesFournisseur.Add(commande);
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
         return (fournisseur, commande.Id, article);
     }
 
-    private CreerBr PageBr(int fournisseurId, int commandeId, int articleId, NumerotationSqlite numerotation)
+    private CreerBr PageBr(int commandeId, NumerotationSqlite numerotation)
     {
         var (contexte, temp) = Contexte();
-        return new CreerBr(Db, NullLogger<CreerBr>.Instance, new RetenueSourceService(Db), numerotation)
+        var ligneId = Db.LignesCommandeFournisseur.AsNoTracking().Where(l => l.CommandeFournisseurId == commandeId).Select(l => l.Id).Single();
+        return new CreerBr(Db, Achats(numerotation))
         {
             PageContext = contexte, TempData = temp,
-            Input = new CreerBr.InputModel
-            {
-                FournisseurId = fournisseurId, CommandeFournisseurId = commandeId, DateReception = DateTime.Today,
-                LignesJson = JsonSerializer.Serialize(new[] { new { articleId, quantite = 4, prixUnitaire = 2m, tauxTVA = 19m } })
-            }
+            CommandeId = commandeId, DateReception = DateTime.Today,
+            Quantites = new Dictionary<int, int?> { [ligneId] = 4 }
         };
     }
 
@@ -245,7 +245,7 @@ public class NumerotationDocumentsTests : ArticleTestBase
         var (fournisseur, commande, article) = await CommandeFournisseurExistanteAsync();
         var numerotation = new NumerotationSqlite(Db);
 
-        var resultat = await PageBr(fournisseur, commande, article, numerotation).OnPostAsync("save");
+        var resultat = await PageBr(commande, numerotation).OnPostAsync();
 
         Assert.IsType<RedirectToPageResult>(resultat);
         Db.ChangeTracker.Clear();
@@ -260,7 +260,7 @@ public class NumerotationDocumentsTests : ArticleTestBase
         var numerotation = new NumerotationSqlite(Db);
         Interception.Action = () => throw new DbUpdateException("panne simulée à l'enregistrement");
 
-        var resultat = await PageBr(fournisseur, commande, article, numerotation).OnPostAsync("save");
+        var resultat = await PageBr(commande, numerotation).OnPostAsync();
 
         Interception.Action = null;
         Assert.IsType<PageResult>(resultat);
@@ -270,16 +270,26 @@ public class NumerotationDocumentsTests : ArticleTestBase
     }
 
     [Fact]
-    public void La_page_de_bon_de_reception_ne_depend_que_de_services_enregistres_dans_Program_cs()
+    public void Les_pages_d_achat_ne_dependent_que_de_services_enregistres_dans_Program_cs()
     {
-        // Constaté le 2026-12-15 (HTTP 500) : la page demandait la classe concrète RetenueSourceService alors que seule l'interface
-        // IRetenueSourceService est enregistrée : « Unable to resolve service for type ... CreateModel ». Chaque paramètre du
-        // constructeur doit être une interface (ou un type enregistré) : ici on vérifie que le type concret n'est plus demandé.
-        var parametres = typeof(CreerBr).GetConstructors().Single().GetParameters().Select(p => p.ParameterType).ToArray();
+        // Constaté le 2026-12-15 (HTTP 500) : une page demandait un type non enregistré. Depuis S20, les pages d'achat passent
+        // toutes par AchatService (enregistré dans Program.cs), qui reçoit les interfaces des services.
+        var parametresBr = typeof(CreerBr).GetConstructors().Single().GetParameters().Select(p => p.ParameterType).ToArray();
+        var parametresService = typeof(AchatService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType).ToArray();
+        var programme = File.ReadAllText(Path.Combine(Racine(), "GestionCommerciale", "Program.cs"));
 
-        Assert.DoesNotContain(typeof(RetenueSourceService), parametres);
-        Assert.Contains(typeof(IRetenueSourceService), parametres);
-        Assert.Contains(typeof(INumerotationService), parametres);
+        Assert.Contains(typeof(AchatService), parametresBr);
+        Assert.Contains("AddScoped<AchatService>", programme);
+        Assert.DoesNotContain(typeof(RetenueSourceService), parametresService);
+        Assert.Contains(typeof(IRetenueSourceService), parametresService);
+        Assert.Contains(typeof(INumerotationService), parametresService);
+    }
+
+    private static string Racine()
+    {
+        var dossier = AppContext.BaseDirectory;
+        while (dossier != null && !File.Exists(Path.Combine(dossier, "GestionCommerciale.sln"))) dossier = Path.GetDirectoryName(dossier);
+        return dossier!;
     }
 
     // ------------------------------------------------------------------ vues : « attribué à l'enregistrement »
@@ -293,7 +303,7 @@ public class NumerotationDocumentsTests : ArticleTestBase
 
     [Theory]
     [InlineData("Commande_Client/Create.cshtml", "CommandeClient.NumeroCommande")]
-    [InlineData("Commande_Fournisseur/Create.cshtml", "CommandeFournisseur.NumeroCommande")]
+    [InlineData("Commande_Fournisseur/Create.cshtml", "Saisie.NumeroCommande")]
     public void Les_formulaires_n_affichent_plus_de_numero_provisoire_mais_une_mention_claire(string vue, string champ)
     {
         var html = Vue(vue);

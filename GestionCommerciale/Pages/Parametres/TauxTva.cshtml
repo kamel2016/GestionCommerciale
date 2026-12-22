@@ -1,0 +1,58 @@
+@page
+@model GestionCommerciale.Pages.Parametres.TauxTvaModel
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = "Taux de TVA";
+}
+
+<h2>Taux de TVA</h2>
+<p class="text-muted">
+    Seuls les taux actifs sont proposés sur la fiche article (et acceptés à l'import). Un taux désactivé reste valable pour les
+    articles qui l'ont déjà et pour les documents passés. Taux tunisiens prévus à l'installation : 0 % (exonéré), 7 %, 13 % et 19 %.
+</p>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success">@succes</div>
+}
+@if (TempData["Erreur"] is string erreurTemp)
+{
+    <div class="alert alert-danger">@erreurTemp</div>
+}
+@if (!string.IsNullOrEmpty(Model.Erreur))
+{
+    <div class="alert alert-danger">@Model.Erreur</div>
+}
+
+<table class="table align-middle" style="max-width:720px">
+    <thead><tr><th>Taux</th><th>Libellé</th><th class="text-end">Articles</th><th>État</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var t in Model.Taux)
+        {
+            <tr class="@(t.Actif ? "" : "text-muted")">
+                <td>@TauxTvaService.Libelle(t.Taux)</td>
+                <td>@t.Libelle</td>
+                <td class="text-end">@Model.ArticlesParTaux.GetValueOrDefault(t.Taux)</td>
+                <td>@(t.Actif ? "Actif" : "Désactivé")</td>
+                <td class="text-end">
+                    <form method="post" asp-page-handler="Basculer" asp-route-id="@t.ID">
+                        <button type="submit" class="btn btn-sm @(t.Actif ? "btn-outline-danger" : "btn-outline-success")">@(t.Actif ? "Désactiver" : "Réactiver")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h4 class="mt-4">Ajouter un taux</h4>
+<form method="post" asp-page-handler="Ajouter" class="row g-2" style="max-width:720px">
+    <div class="col-md-3">
+        <label class="form-label" for="NouveauTaux">Taux (%)</label>
+        <input id="NouveauTaux" name="NouveauTaux" class="form-control" value="@Model.NouveauTaux" placeholder="ex. 19" required />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="NouveauLibelle">Libellé (facultatif)</label>
+        <input id="NouveauLibelle" name="NouveauLibelle" class="form-control" value="@Model.NouveauLibelle" maxlength="50" placeholder="ex. TVA 19 %" />
+    </div>
+    <div class="col-md-3 d-flex align-items-end"><button type="submit" class="btn btn-primary">Ajouter</button></div>
+</form>
