@@ -1,59 +1,99 @@
-﻿@page
-@model GestionCommerciale.Pages.Clients.CreateModel
+@page "{id:int}"
+@model GestionCommerciale.Pages.Fournisseurs.DetailsModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Services
 @{
-    ViewData["Title"] = "Détails d'un Client";
+    var f = Model.Fournisseur;
+    ViewData["Title"] = "Fournisseur " + f.Nom;
 }
 
-<div class="container fade-in">
-    <h1>Détails d'un client'</h1>
-
-    @if (Model.Client != null)
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h2 class="me-auto mb-0">@f.Nom
+        <span class="badge @(f.EstActif ? "bg-success" : "bg-secondary") align-middle">@(f.EstActif ? "Actif" : "Inactif")</span>
+    </h2>
+    <a asp-page="./Index" class="btn btn-link">Retour</a>
+    <a asp-page="./Edit" asp-route-id="@f.Id" class="btn btn-outline-primary">Modifier</a>
+    @if (f.EstActif)
     {
-        <div class="details-container">
-            <div class="details-row">
-                <div class="details-label">@Html.DisplayNameFor(model => model.Client.Nom)</div>
-                <div class="details-value">@Html.DisplayFor(model => model.Client.Nom)</div>
-            </div>
-
-            <div class="details-row">
-                <div class="details-label">@Html.DisplayNameFor(model => model.Client.Prenom)</div>
-                <div class="details-value">@Html.DisplayFor(model => model.Client.Prenom)</div>
-            </div>
-
-            <div class="details-row">
-                <div class="details-label">@Html.DisplayNameFor(model => model.Client.Email)</div>
-                <div class="details-value">@Html.DisplayFor(model => model.Client.Email)</div>
-            </div>
-
-            <div class="details-row">
-                <div class="details-label">@Html.DisplayNameFor(model => model.Client.Telephone)</div>
-                <div class="details-value">@Html.DisplayFor(model => model.Client.Telephone)</div>
-            </div>
-
-            <div class="details-row">
-                <div class="details-label">@Html.DisplayNameFor(model => model.Client.Adresse)</div>
-                <div class="details-value">@Html.DisplayFor(model => model.Client.Adresse) €</div>
-            </div>
-        </div>
-
-        <div class="d-flex gap-2">
-            @* <a asp-page="Edit" asp-route-id="@Model.Client.Id" class="btn btn-primary"> *@
-            <a asp-page="Edit" asp-route-id="1" class="btn btn-primary">
-                <i class="fas fa-edit"></i>
-                Modifier
-            </a>
-            <a asp-page="Index" class="btn btn-secondary">
-                <i class="fas fa-arrow-left"></i>
-                Retour à la liste
-            </a>
-        </div>
-    }
-    else
-    {
-        <div class="empty-state">
-            <h3>Article introuvable</h3>
-            <p>L'article demandé n'existe pas.</p>
-            <a asp-page="Index" class="btn btn-secondary">Retour à la liste</a>
-        </div>
+        <a asp-page="/Commande_Fournisseur/Create" asp-route-fournisseurId="@f.Id" class="btn btn-primary">Nouvelle commande</a>
     }
 </div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-body">
+            <h5 class="card-title">Identité et contact</h5>
+            <dl class="row mb-0">
+                <dt class="col-5">Matricule fiscal</dt><dd class="col-7">@(f.MatriculeFiscale ?? "—")</dd>
+                <dt class="col-5">Contact</dt><dd class="col-7">@(f.PersonneContact ?? "—")</dd>
+                <dt class="col-5">Téléphone</dt><dd class="col-7">@(f.Telephone ?? "—")</dd>
+                <dt class="col-5">Fax</dt><dd class="col-7">@(f.Fax ?? "—")</dd>
+                <dt class="col-5">E-mail</dt><dd class="col-7">@(f.Email ?? "—")</dd>
+                <dt class="col-5">Adresse</dt>
+                <dd class="col-7">@(f.Adresse ?? "—")@if (!string.IsNullOrEmpty(f.CodePostal) || !string.IsNullOrEmpty(f.Ville)) {<br />@f.CodePostal @f.Ville}@if (!string.IsNullOrEmpty(f.Gouvernorat)) {<br />@f.Gouvernorat}</dd>
+            </dl>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-body">
+            <h5 class="card-title">Conditions et activité</h5>
+            <dl class="row mb-0">
+                <dt class="col-6">Délai de livraison</dt><dd class="col-6">@f.DelaiLivraison jour(s)</dd>
+                <dt class="col-6">Délai de paiement</dt><dd class="col-6">@f.DelaiPaiement jour(s)</dd>
+                <dt class="col-6">Remise accordée</dt><dd class="col-6">@f.RemiseAccordee.ToString("0.##", FormatMontants.CultureFrancaise) %</dd>
+                <dt class="col-6">Retenue à la source</dt>
+                <dd class="col-6">@(f.SoumisRetenueSource ? (f.TauxRetenueSource?.ToString("0.##", FormatMontants.CultureFrancaise) ?? "?") + " %" : "Non")</dd>
+                <dt class="col-6">Articles rattachés</dt><dd class="col-6">@Model.NombreArticles</dd>
+                <dt class="col-6">Commandes en cours</dt><dd class="col-6">@Model.CommandesEnCours</dd>
+                <dt class="col-6">Total reçu (TTC)</dt><dd class="col-6">@FormatMontants.Dinars(Model.TotalReceptionsValidees) DT</dd>
+            </dl>
+        </div></div>
+    </div>
+</div>
+
+<h4>Dernières commandes</h4>
+@if (Model.DernieresCommandes.Count == 0)
+{
+    <p class="text-muted fst-italic">Aucune commande.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Numéro</th><th>Date</th><th>Statut</th><th class="text-end">Total TTC</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.DernieresCommandes)
+            {
+                <tr>
+                    <td><a asp-page="/Commande_Fournisseur/Details" asp-route-id="@c.Id">@c.NumeroCommande</a></td>
+                    <td>@c.DateCommande.ToString("dd/MM/yyyy")</td>
+                    <td><span class="badge @AchatService.ClasseStatutCommande(c.Statut)">@AchatService.LibelleStatutCommande(c.Statut)</span></td>
+                    <td class="text-end">@FormatMontants.Dinars(c.MontantTTC) DT</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h4 class="mt-4">Dernières réceptions</h4>
+@if (Model.DernieresReceptions.Count == 0)
+{
+    <p class="text-muted fst-italic">Aucune réception.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Numéro</th><th>Date</th><th>Réf. fournisseur</th><th>Statut</th><th class="text-end">Total TTC</th></tr></thead>
+        <tbody>
+            @foreach (var b in Model.DernieresReceptions)
+            {
+                <tr>
+                    <td><a asp-page="/GoodsReceipt/Details" asp-route-id="@b.Id">@b.NumeroInterne</a></td>
+                    <td>@b.DateReception.ToString("dd/MM/yyyy")</td>
+                    <td>@(b.ReferenceFournisseur ?? "—")</td>
+                    <td><span class="badge @AchatService.ClasseStatutReception(b.Statut)">@AchatService.LibelleStatutReception(b.Statut)</span></td>
+                    <td class="text-end">@FormatMontants.Dinars(b.MontantTTC) DT</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

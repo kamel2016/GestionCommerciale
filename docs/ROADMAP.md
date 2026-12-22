@@ -464,3 +464,25 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **À valider par le comptable** : la valorisation du stock (champ CMUP) n'est calculée nulle part, ni avant ni après S20, et
   aucun écran ne l'affiche. Choix à faire : coût retenu à la réception (prix HT de la commande ?), traitement des
   annulations.
+
+### S21 – Nettoyage (2026-12-22, branche `s21-nettoyage` créée depuis `s20-cycle-achat`)
+- **Supprimé** (accord donné sur le plan d'audit) :
+  - `Pages/Supplier/` (6 pages en double, hors menu, adresses françaises) ;
+  - pages factices `Fournisseurs/Delete` (faux client), `Commande_Client/Delete` (faux client « Jean Dupont »),
+    `Categories/Delete` et `Categories/Details` (liste en dur, suppression simulée). La suppression réelle se fait depuis
+    chaque liste, comme avant.
+  - modèle `Categorie` (non mappé en base), dossier `ViewModel/` (8 classes utilisées nulle part),
+    `appsettings.Persistence.json` (reste SQL Server) ;
+  - scripts et styles inutilisés : `supplier-create.js`, `fournisseur-form.js` (contenait du CSS cassé),
+    `category-index.js`, `commande-form.js`, `supplier-create.css`, `Popup.css`, `goods-receipt-details.css`,
+    `goods-receipt-index.css`.
+- **Déplacé** dans `docs/archives/anciens-documents/` : `ARCHITECTURE.md`, `ARCHITECTURE1.md`, `EF-Migrations.md`,
+  `LISEZMOI_Lot1.md` (décrivent SQL Server et l'état de 2026-10).
+- **Corrigé [V]** :
+  - la liste des fournisseurs utilisait le modèle C# du dossier `Supplier/`. Elle a maintenant le sien : l'ancien
+    `Fournisseurs/Index.cshtml.cs`, jamais utilisé, est remplacé par ce code. Le test PostgreSQL de recherche visait le
+    modèle mort ; il vise maintenant la vraie liste.
+  - `Fournisseurs/Edit` appelait un script `supplier-form.js` inexistant (erreur 404) : appel retiré.
+- **Ajouté** : vraie fiche fournisseur `Fournisseurs/Details/{id}` (identité, conditions, retenue, articles rattachés,
+  commandes en cours, total reçu, dernières commandes et réceptions, bouton « Nouvelle commande »), liée depuis la liste.
+- **Vérifié** : 944 tests SQLite, 90 PostgreSQL.

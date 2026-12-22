@@ -1,5 +1,5 @@
 ﻿@page
-@model GestionCommerciale.Pages.Suppliers.IndexModel
+@model GestionCommerciale.Pages.Fournisseurs.IndexModel
 @{
     ViewData["Title"] = "Fournisseurs";
 }
@@ -185,6 +185,9 @@
                             </td>
                             <td data-label="Actions">
                                 <div class="actions-cell">
+                                    <a asp-page="./Details" asp-route-id="@f.Id" class="btn-link" title="Fiche">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
                                     <a asp-page="./Edit" asp-route-id="@f.Id" class="btn-link" title="Modifier">
                                         <i class="fas fa-edit"></i>
                                     </a>

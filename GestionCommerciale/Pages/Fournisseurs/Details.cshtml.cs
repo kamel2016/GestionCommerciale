@@ -1,93 +1,45 @@
-﻿using GestionCommerciale.Models;
+using GestionCommerciale.Data;
+using GestionCommerciale.Enums;
+using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Fournisseurs
 {
+    /// <summary>S21 : vraie fiche fournisseur (remplace l'ancienne page factice qui affichait un faux client).</summary>
     public class DetailsModel : PageModel
     {
-        //private readonly ApplicationDbContext _context;
+        private readonly ApplicationDbContext _db;
+        public DetailsModel(ApplicationDbContext db) => _db = db;
 
-        //public EditModel(ApplicationDbContext context)
-        //{
-        //    _context = context;
-        //}
-
-        public DetailsModel()
-        {
-        }
-
-        [BindProperty]
-        public Client Client { get; set; } = default!;
+        public Fournisseur Fournisseur { get; set; } = null!;
+        public int NombreArticles { get; set; }
+        public List<CommandeFournisseur> DernieresCommandes { get; set; } = new();
+        public List<BonReception> DernieresReceptions { get; set; } = new();
+        public int CommandesEnCours { get; set; }
+        /// <summary>Total TTC des réceptions validées (montants au millime).</summary>
+        public decimal TotalReceptionsValidees { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
+            var f = await _db.Fournisseurs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            if (f == null) return NotFound();
+            Fournisseur = f;
 
-            //Client = await _context.Clients.FirstOrDefaultAsync(m => m.Id == id);
-
-            Client = new Client
-            {
-                Id = 6,
-                Nom = "Petit",
-                Prenom = "Antoine",
-                Email = "antoine.petit@example.com",
-                Telephone = "0644556677",
-                Adresse = "17 Rue Sainte-Catherine, 33000 Bordeaux",
-                DateCreation = DateTime.Now.AddDays(-5)
-            };
-
-            if (Client == null)
-            {
-                return NotFound();
-            }
-
+            NombreArticles = await _db.Articles.CountAsync(a => a.FournisseurId == f.Id);
+            DernieresCommandes = await _db.CommandesFournisseur.AsNoTracking().Where(c => c.FournisseurId == f.Id)
+                .OrderByDescending(c => c.DateCommande).ThenByDescending(c => c.Id).Take(10).ToListAsync();
+            CommandesEnCours = await _db.CommandesFournisseur.CountAsync(c => c.FournisseurId == f.Id
+                && (c.Statut == StatutCommande.EnAttente || c.Statut == StatutCommande.Confirmee || c.Statut == StatutCommande.EnPreparation));
+            DernieresReceptions = await _db.BonsReception.AsNoTracking().Where(b => b.FournisseurId == f.Id)
+                .OrderByDescending(b => b.DateReception).ThenByDescending(b => b.Id).Take(10).ToListAsync();
+            // Somme en mémoire : SQLite (tests) ne sait pas additionner des décimaux côté base.
+            TotalReceptionsValidees = (await _db.BonsReception.AsNoTracking()
+                .Where(b => b.FournisseurId == f.Id && (b.Statut == StatutBonReception.Valide || b.Statut == StatutBonReception.Liquide))
+                .Select(b => b.MontantTTC).ToListAsync()).Sum();
             return Page();
-        }
-
-        public async Task<IActionResult> OnPostAsync()
-        {
-            if (!ModelState.IsValid)
-            {
-                return Page();
-            }
-
-            // Vérifier si l'email existe déjà (sauf pour le client actuel)
-            //if (await _context.Clients.AnyAsync(c => c.Email == Client.Email && c.Id != Client.Id))
-            //{
-            //    ModelState.AddModelError("Client.Email", "Un client avec cet email existe déjà.");
-            //    return Page();
-            //}
-
-            Client.DateModification = DateTime.Now;
-            //_context.Attach(Client).State = EntityState.Modified;
-
-            try
-            {
-                //await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!ClientExists(Client.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-
-            return RedirectToPage("./Index");
-        }
-
-        private bool ClientExists(int id)
-        {
-            return false;// _context.Clients.Any(e => e.Id == id);
         }
     }
 }

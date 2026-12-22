@@ -158,7 +158,7 @@ public class PostgresRechercheTriTests : IClassFixture<BasePostgresJetableFixtur
         {
             using var lecture = _base.NouveauContexte();
             var page = Page(new GestionCommerciale.Pages.Fournisseurs.IndexModel(lecture, NullLogger<GestionCommerciale.Pages.Fournisseurs.IndexModel>.Instance) { SearchTerm = saisie });
-            await page.OnGetAsync(null);
+            await page.OnGetAsync();
             Assert.True(page.Fournisseurs.Count == 1, $"« {saisie} » : {page.Fournisseurs.Count} fournisseur(s)");
         }
     }

@@ -3,7 +3,6 @@ using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services;
 using GestionCommerciale.Services.Interface;
-using GestionCommerciale.ViewModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
