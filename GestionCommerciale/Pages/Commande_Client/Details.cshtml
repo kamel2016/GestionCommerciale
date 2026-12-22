@@ -104,8 +104,8 @@
                                                 <td>@ligne.Quantite</td>
                                                 <td>@ligne.QuantiteLivree</td>
                                                 <td>@ligne.QuantiteRestante</td>
-                                                <td>@ligne.PrixUnitaire.ToString("C")</td>
-                                                <td>@((ligne.Quantite * ligne.PrixUnitaire).ToString("C"))</td>
+                                                <td>@GestionCommerciale.Helpers.FormatMontants.Dinars(ligne.PrixUnitaire) DT</td>
+                                                <td>@GestionCommerciale.Helpers.FormatMontants.Dinars(ligne.Quantite * ligne.PrixUnitaire) DT</td>
                                             </tr>
                                         }
                                     </tbody>

@@ -36,17 +36,17 @@ namespace GestionCommerciale.Models
 
         [Column(TypeName = "decimal(18,3)")]
         [Display(Name = "Montant HT")]
-        [DisplayFormat(DataFormatString = "{0:C}", ApplyFormatInEditMode = false)]
+        [DisplayFormat(DataFormatString = "{0:N3}", ApplyFormatInEditMode = false)]
         public decimal MontantHT { get; set; }
 
         [Column(TypeName = "decimal(18,3)")]
         [Display(Name = "Montant TTC")]
-        [DisplayFormat(DataFormatString = "{0:C}", ApplyFormatInEditMode = false)]
+        [DisplayFormat(DataFormatString = "{0:N3}", ApplyFormatInEditMode = false)]
         public decimal MontantTTC { get; set; }
 
         [Column(TypeName = "decimal(18,3)")]
         [Display(Name = "Montant TVA")]
-        [DisplayFormat(DataFormatString = "{0:C}", ApplyFormatInEditMode = false)]
+        [DisplayFormat(DataFormatString = "{0:N3}", ApplyFormatInEditMode = false)]
         public decimal MontantTVA { get; set; }
 
         [StringLength(1000)]

@@ -361,10 +361,7 @@ function showError(message) {
  * Formater un nombre en devise
  */
 function formatCurrency(amount) {
-    return new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: 'EUR'
-    }).format(amount);
+    return Number(amount).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' DT';   // S22
 }
 
 /**

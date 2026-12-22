@@ -133,10 +133,10 @@
         {
             <tr>
                 <td>@l.Designation</td>
-                <td class="text-end">@l.Quantite.ToString("N2")</td>
+                <td class="text-end">@l.Quantite.ToString("0.###")</td>
                 <td class="text-end">@l.PrixUnitaireHt.ToString("N3")</td>
-                <td class="text-end">@l.RemisePourcent.ToString("N2")</td>
-                <td class="text-end">@l.TauxTva.ToString("N2")</td>
+                <td class="text-end">@l.RemisePourcent.ToString("0.##") %</td>
+                <td class="text-end">@l.TauxTva.ToString("0.##") %</td>
                 <td class="text-end">@l.TotalHt.ToString("N3")</td>
             </tr>
         }
@@ -148,7 +148,7 @@
         <table class="table table-sm">
             @if (f.RemiseGlobalePourcent > 0)
             {
-                <tr><td>Remise globale</td><td class="text-end">@f.RemiseGlobalePourcent.ToString("N2") %</td></tr>
+                <tr><td>Remise globale</td><td class="text-end">@f.RemiseGlobalePourcent.ToString("0.##") %</td></tr>
             }
             <tr><td>Total HT</td><td class="text-end">@f.TotalHt.ToString("N3")</td></tr>
             @if (f.MontantFodec > 0)

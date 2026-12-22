@@ -19,9 +19,27 @@ public class AffichageDeviseTests
     {
         var details = Lire(Path.Combine(AppContext.BaseDirectory, "Pages", "Articles", "Details.cshtml"));
 
-        Assert.Contains("@supplier.PrixGrosHT.ToString(\"N2\")</strong> DT", details);
-        Assert.Contains("@supplier.PrixDetailHT.ToString(\"N2\") DT", details);
+        // S22 : 3 décimales (millime), format français.
+        Assert.Contains("FormatMontants.Dinars(supplier.PrixGrosHT)</strong> DT", details);
+        Assert.Contains("FormatMontants.Dinars(supplier.PrixDetailHT) DT", details);
         Assert.DoesNotContain("€", details);
+    }
+
+    [Fact]
+    public void Aucune_vue_n_affiche_un_montant_au_format_monetaire_de_la_culture_ni_en_euros()
+    {
+        // S22 : le format « C » affichait « ¤ » sous Linux et « € » sous Windows ; les scripts formataient en EUR.
+        var racine = RacineProjet();
+        var vues = Directory.EnumerateFiles(Path.Combine(racine, "Pages"), "*.cshtml", SearchOption.AllDirectories)
+            .Where(f => Regex.IsMatch(Lire(f), @"ToString\(""C\d?""\)|\{0:C\d?\}")).ToList();
+        var scripts = Directory.EnumerateFiles(Path.Combine(racine, "wwwroot", "js"), "*.js")
+            .Where(f => File.ReadAllText(f).Contains("currency:")).ToList();
+        var modeles = Directory.EnumerateFiles(Path.Combine(racine, "Models"), "*.cs")
+            .Where(f => File.ReadAllText(f).Contains("{0:C}")).ToList();
+
+        Assert.Empty(vues);
+        Assert.Empty(scripts);
+        Assert.Empty(modeles);
     }
 
     [Fact]

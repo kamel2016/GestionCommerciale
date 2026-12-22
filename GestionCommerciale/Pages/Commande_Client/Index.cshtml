@@ -160,8 +160,8 @@
                                 <span class="badge @badgeClass">@badgeText</span>
                             </td>
                             <td>
-                                <strong>@commande.MontantTTC.ToString("C")</strong>
-                                <small>HT: @commande.MontantHT.ToString("C")</small>
+                                <strong>@GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantTTC) DT</strong>
+                                <small>HT: @GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantHT) DT</small>
                             </td>
                             <td>
                                 @if (commande.DateLivraison.HasValue)
@@ -447,8 +447,8 @@
                             </td>
                             <td data-label="Montant TTC" class="cmd-num">
                                 <div class="cmd-amount">
-                                    <strong>@commande.MontantTTC.ToString("C")</strong>
-                                    <small>HT : @commande.MontantHT.ToString("C")</small>
+                                    <strong>@GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantTTC) DT</strong>
+                                    <small>HT : @GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantHT) DT</small>
                                 </div>
                             </td>
                             <td data-label="Livraison">

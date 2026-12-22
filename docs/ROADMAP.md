@@ -486,3 +486,19 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Ajouté** : vraie fiche fournisseur `Fournisseurs/Details/{id}` (identité, conditions, retenue, articles rattachés,
   commandes en cours, total reçu, dernières commandes et réceptions, bouton « Nouvelle commande »), liée depuis la liste.
 - **Vérifié** : 944 tests SQLite, 90 PostgreSQL.
+
+### S22 – Formats (2026-12-22, branche `s22-formats` créée depuis `s21-nettoyage`)
+- **Cause [V]** : aucune culture n'était configurée. Sous Windows l'application prenait le français du poste ; dans le
+  conteneur Linux, la culture neutre affichait « 2.00 », « ¤ », et refusait les nombres saisis avec une virgule
+  (« The value '100.000' is not valid », déjà constaté).
+- **Fait [V]** :
+  - `Infrastructure/CultureFrancaise.cs` : français pour toutes les requêtes, quelle que soit la langue du navigateur ;
+    nombres saisis acceptés avec virgule ou point (« 1 234,567 », « 1234.567 », « 1.234,5 ») ; une saisie ambiguë
+    (« 1.234.567 ») est refusée ; messages de saisie en français.
+  - Les champs numériques restent remplis avec un point (seul format accepté par le navigateur).
+  - Montants à 3 décimales et « DT » : commandes client (liste, fiche, modification), fiche article (prix fournisseurs),
+    modèles des commandes fournisseur, scripts des articles (ils formataient en euros, 2 décimales).
+    Facture à l'écran : TVA et remise en « % », quantités sans zéros inutiles.
+  - Test qui interdit le format monétaire de la culture (« C ») et les euros dans les vues, les scripts et les modèles.
+- **Vérifié** : 961 tests SQLite, 90 PostgreSQL ; dans le conteneur : facture « 15,750 / 38,485 / 19 % », article saisi
+  dans le navigateur enregistré à 3,125.

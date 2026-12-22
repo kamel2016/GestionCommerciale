@@ -13,6 +13,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Connexion, rôles et protection de toutes les pages : voir Securite/Securite.cs.
 builder.Services.AjouterSecurite();
 
+// S22 : français partout (affichage, saisie des nombres avec virgule ou point, messages de saisie).
+CultureFrancaise.Configurer(builder.Services);
+
 // Base PostgreSQL. Le mot de passe n'est jamais dans le dépôt : il vient de la variable d'environnement
 // ConnectionStrings__DefaultConnection (serveur) ou d'appsettings.Development.json (poste de développement, ignoré par git).
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -89,6 +92,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+CultureFrancaise.Utiliser(app);
 
 app.UseRouting();
 

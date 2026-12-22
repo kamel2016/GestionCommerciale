@@ -22,12 +22,12 @@ namespace GestionCommerciale.Models
         [Required]
         [Column(TypeName = "decimal(18,3)")]
         [Display(Name = "Prix unitaire")]
-        [DisplayFormat(DataFormatString = "{0:C}", ApplyFormatInEditMode = false)]
+        [DisplayFormat(DataFormatString = "{0:N3}", ApplyFormatInEditMode = false)]
         public decimal PrixUnitaire { get; set; }
 
         [Column(TypeName = "decimal(18,3)")]
         [Display(Name = "Montant ligne")]
-        [DisplayFormat(DataFormatString = "{0:C}", ApplyFormatInEditMode = false)]
+        [DisplayFormat(DataFormatString = "{0:N3}", ApplyFormatInEditMode = false)]
         public decimal MontantLigne { get; set; }
 
         /// <summary>S20 : taux de TVA de l'article au moment de la commande (figé), en % (19, 13, 7, 0…).</summary>
