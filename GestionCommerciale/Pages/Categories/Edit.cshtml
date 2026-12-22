@@ -36,10 +36,13 @@
                 <i class="fas fa-calendar-plus"></i>
                 <span>Créé le @Model.Category.CreatedAt.ToString("dd/MM/yyyy à HH:mm")</span>
             </div>
-            <div class="metadata-item">
-                <i class="fas fa-calendar-check"></i>
-                <span>Modifié le @Model.Category.UpdatedAt.Value.ToString("dd/MM/yyyy à HH:mm")</span>
-            </div>
+            @if (Model.Category.UpdatedAt.HasValue)
+            {
+                <div class="metadata-item">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Modifié le @Model.Category.UpdatedAt.Value.ToString("dd/MM/yyyy à HH:mm")</span>
+                </div>
+            }
             <div class="metadata-item">
                 <i class="fas fa-fingerprint"></i>
                 <span>ID: @Model.Category.Id</span>

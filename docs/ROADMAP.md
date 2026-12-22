@@ -502,3 +502,25 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   - Test qui interdit le format monétaire de la culture (« C ») et les euros dans les vues, les scripts et les modèles.
 - **Vérifié** : 961 tests SQLite, 90 PostgreSQL ; dans le conteneur : facture « 15,750 / 38,485 / 19 % », article saisi
   dans le navigateur enregistré à 3,125.
+
+### S23 – Sécurité et robustesse (2026-12-22, branche `s23-securite-performance` créée depuis `s22-formats`)
+- **Corrigé [V], failles confirmées par un test qui échouait avant** :
+  - création de catégorie : un formulaire trafiqué pouvait imposer l'identifiant et créer en même temps des
+    sous-catégories et des **articles** ;
+  - création de client : même défaut (identifiant imposé, commandes glissées). Un nouvel objet ne reçoit plus que les
+    champs saisis ; la création et la modification partagent la même liste de champs.
+  - « Modifier une catégorie » plantait (erreur 500) pour toute catégorie jamais modifiée (trouvé en relisant les
+    avertissements de compilation).
+- **Ajouté** : pagination (25 par page, filtres conservés) des factures, bons de livraison et avoirs. Les utilisateurs ne
+  sont pas paginés (quelques comptes).
+- **Page d'erreur** réécrite en français, sans détails techniques ; message précis quand il suffit de recommencer
+  (opération simultanée, fiche modifiée entre-temps : rien n'a été enregistré).
+- **Vérifié, sans changement** :
+  - accès aux Rapports : déjà réservé par rapport et par rôle (TVA et retenues : Admin ; ventes et balance : Admin et
+    Vente ; stock : Admin et Stock), couvert par des tests. Le point de l'audit était erroné.
+  - pages de modification (articles, fournisseurs, catégories, paramètres, clients) : elles recopient déjà les champs
+    un par un.
+- **Décision ouverte (non traitée, volontairement)** : la validation d'un BL ne change pas le statut de la commande client
+  (choix documenté en S9 : le contrôle de quantité protège, le statut reste manuel). Faut-il passer la commande à
+  « Livrée » quand tout est livré, et que faire en cas d'annulation d'un BL ?
+- **Vérifié** : 971 tests SQLite, 90 PostgreSQL.

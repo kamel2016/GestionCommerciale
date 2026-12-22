@@ -21,6 +21,10 @@ namespace GestionCommerciale.Pages.BonsLivraison
 
         [BindProperty(SupportsGet = true)] public string? Recherche { get; set; }
         [BindProperty(SupportsGet = true)] public StatutBonLivraison? Statut { get; set; }
+        /// <summary>S23 : listes paginées (25 lignes par page), filtres conservés d'une page à l'autre.</summary>
+        public const int TaillePage = 25;
+        [BindProperty(SupportsGet = true)] public int? PageIndex { get; set; }
+        public GestionCommerciale.Helpers.PaginationVue Pagination { get; set; } = default!;
 
         public async Task OnGetAsync()
         {
@@ -36,7 +40,12 @@ namespace GestionCommerciale.Pages.BonsLivraison
             if (Statut.HasValue)
                 query = query.Where(b => b.Statut == Statut.Value);
 
-            BonsLivraison = await query.OrderByDescending(b => b.Date).ToListAsync();
+            var total = await query.CountAsync();
+            var page = GestionCommerciale.Helpers.PaginationVue.Borner(PageIndex, total, TaillePage);
+            BonsLivraison = await query.OrderByDescending(b => b.Date).ThenByDescending(b => b.ID)
+                .Skip((page - 1) * TaillePage).Take(TaillePage).ToListAsync();
+            Pagination = new GestionCommerciale.Helpers.PaginationVue(page, Math.Max(1, (int)Math.Ceiling(total / (double)TaillePage)), total,
+                new Dictionary<string, string?> { ["Recherche"] = Recherche, ["Statut"] = Statut?.ToString() });
         }
     }
 }

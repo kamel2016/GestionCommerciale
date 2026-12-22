@@ -28,25 +28,31 @@ namespace GestionCommerciale.Services
             if (!resultat.Succes)
                 return resultat;
 
-            client.DateCreation = DateTime.Now;
-            client.DateModification = null;
-            client.EstActif = true;
+            // S23 : on enregistre un NOUVEL objet ne recevant que les champs du formulaire. L'objet reçu pouvait porter un Id
+            // imposé ou des collections (commandes…) glissées dans un formulaire trafiqué : rien de cela n'est repris.
+            var nouveau = new Client();
+            CopierSaisie(client, nouveau);
+            nouveau.DateCreation = DateTime.Now;
+            nouveau.DateModification = null;
+            nouveau.EstActif = true;
 
             // Le code est généré ICI et nulle part ailleurs.
             for (int essai = 1; essai <= NombreMaxEssais; essai++)
             {
-                client.Code = await CalculerProchainCodeAsync(essai, cancellationToken);
-                _context.Clients.Add(client);
+                nouveau.Code = await CalculerProchainCodeAsync(essai, cancellationToken);
+                _context.Clients.Add(nouveau);
 
                 try
                 {
                     await _context.SaveChangesAsync(cancellationToken);
+                    client.Id = nouveau.Id;          // la page affiche le code attribué
+                    client.Code = nouveau.Code;
                     return resultat; // créé
                 }
                 catch (DbUpdateException ex) when (EstViolationIndexCode(ex))
                 {
                     // Un autre utilisateur a pris ce code entre-temps : on détache l'entité et on recommence.
-                    _context.Entry(client).State = EntityState.Detached;
+                    _context.Entry(nouveau).State = EntityState.Detached;
                 }
                 // Toute autre DbUpdateException n'est PAS interceptée : elle remonte telle quelle.
             }
@@ -110,6 +116,16 @@ namespace GestionCommerciale.Services
                 return resultat;
 
             // Copie champ par champ : Id, Code et DateCreation ne sont JAMAIS repris de la saisie.
+            CopierSaisie(saisie, existant);
+            existant.DateModification = DateTime.Now;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return resultat;
+        }
+
+        /// <summary>Seuls champs repris d'une saisie (création ou modification).</summary>
+        private static void CopierSaisie(Client saisie, Client existant)
+        {
             existant.TypeClient = saisie.TypeClient;
             existant.ModeFacturation = saisie.ModeFacturation;
             existant.Nom = saisie.Nom;
@@ -128,10 +144,6 @@ namespace GestionCommerciale.Services
             existant.EstActif = saisie.EstActif;
             existant.SoumisRetenueSource = saisie.SoumisRetenueSource;
             existant.TauxRetenueSource = saisie.TauxRetenueSource;
-            existant.DateModification = DateTime.Now;
-
-            await _context.SaveChangesAsync(cancellationToken);
-            return resultat;
         }
 
         public const string MessageModeFacturationVerrouille =
