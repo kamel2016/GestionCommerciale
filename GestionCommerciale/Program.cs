@@ -21,6 +21,8 @@ CultureFrancaise.Configurer(builder.Services);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Chaîne de connexion 'DefaultConnection' introuvable.");
+// S25 : Render fournit l'adresse de la base sous forme d'URL postgresql:// ; elle est convertie au format Npgsql.
+connectionString = BaseDeDonnees.NormaliserChaine(connectionString);
 
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
     options.UseNpgsql(connectionString).AddInterceptors(services.GetRequiredService<InterceptionJournal>()));
@@ -76,6 +78,11 @@ QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 builder.Services.AddScoped<IFacturePdfService, FacturePdfService>();
 
 var app = builder.Build();
+
+// S25 : base neuve (Render) : tables créées au démarrage avec les scripts relus du dépôt, seulement si la base est vide et
+// si Base__InitialisationAuto vaut true. Voir Infrastructure/BaseDeDonnees.cs.
+if (app.Configuration.GetValue<bool>(BaseDeDonnees.CleInitialisationAuto))
+    await BaseDeDonnees.InitialiserSiVideAsync(connectionString, app.Logger);
 
 // Aucun paramètre de société n'est créé au démarrage (S18c) : l'administrateur les saisit dans la page Paramètres. Tant qu'il
 // ne l'a pas fait, la page d'accueil l'en avertit et la facturation est refusée avec un message clair.

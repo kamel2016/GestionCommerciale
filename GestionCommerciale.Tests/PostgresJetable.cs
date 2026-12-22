@@ -95,6 +95,20 @@ public sealed class BasePostgresJetableFixture : IDisposable
         }
     }
 
+    /// <summary>S25 : crée la base jetable SANS aucune table (comme une base Render neuve).</summary>
+    public void AssurerBaseVide()
+    {
+        lock (_verrou)
+        {
+            if (_creee) return;
+            ControlerCible(ChaineConnexion);
+            _creee = true;
+            using var contexte = NouveauContexte();
+            Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions
+                .GetService<Microsoft.EntityFrameworkCore.Storage.IRelationalDatabaseCreator>(contexte.Database).Create();
+        }
+    }
+
     public ApplicationDbContext NouveauContexte(params IInterceptor[] intercepteurs)
     {
         ControlerCible(ChaineConnexion);

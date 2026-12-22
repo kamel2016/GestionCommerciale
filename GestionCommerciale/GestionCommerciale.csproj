@@ -6,6 +6,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- S25 : scripts SQL relus, embarqués pour l'initialisation automatique d'une base vide (Render). Les mêmes fichiers
+       que ceux appliqués par l'intégration continue : le script initial d'abord (« 000- »), puis docs/migrations par nom. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\docs\migration-postgresql-initiale.sql" LogicalName="GestionCommerciale.ScriptsSql.000-initiale.sql" />
+    <EmbeddedResource Include="..\docs\migrations\*.sql" LogicalName="GestionCommerciale.ScriptsSql.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <Folder Include="Pages\Fournisseurs\" />
     <Folder Include="ViewModel\Suppliers\" />
