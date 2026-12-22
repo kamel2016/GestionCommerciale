@@ -14,7 +14,7 @@
     <span class="badge fs-6 @(bl.Statut == StatutBonLivraison.Valide ? "bg-success" :
                               bl.Statut == StatutBonLivraison.Brouillon ? "bg-secondary" :
                               bl.Statut == StatutBonLivraison.Facture ? "bg-primary" : "bg-danger")">
-        @bl.Statut
+        @bl.Statut.Libelle()
     </span>
 </div>
 

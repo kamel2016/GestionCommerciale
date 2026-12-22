@@ -57,7 +57,7 @@
                             _ => "bg-danger"
                         };
                     }
-                    <span class="badge @badge">@bl.Statut</span>
+                    <span class="badge @badge">@bl.Statut.Libelle()</span>
                 </td>
                 <td class="text-end">
                     <a asp-page="Details" asp-route-id="@bl.ID" class="btn btn-sm btn-outline-primary">Détails</a>

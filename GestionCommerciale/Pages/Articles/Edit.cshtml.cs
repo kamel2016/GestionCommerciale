@@ -291,6 +291,7 @@ public class EditModel : PageModel
         Mouvements = await _context.MouvementsStock.AsNoTracking()
             .Where(m => m.ArticleId == articleId)
             .OrderByDescending(m => m.Date)
+            .ThenByDescending(m => m.ID)
             .Take(50)
             .ToListAsync();
     }

@@ -4,7 +4,7 @@
     ViewData["Title"] = Model.Titre;
 }
 
-<h1 class="text-danger h3">@Model.Titre</h1>
+<h1 class="mb-3 @(Model.Introuvable ? "" : "text-danger")" style="font-size:1.75rem">@Model.Titre</h1>
 <p class="lead">@Model.Message</p>
 <p>
     @if (Model.AReessayer)

@@ -524,3 +524,32 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   (choix documenté en S9 : le contrôle de quantité protège, le statut reste manuel). Faut-il passer la commande à
   « Livrée » quand tout est livré, et que faire en cas d'annulation d'un BL ?
 - **Vérifié** : 971 tests SQLite, 90 PostgreSQL.
+
+### S24 – Parcours de bout en bout (2026-12-22, branche `s24-parcours-final` créée depuis `s23-securite-performance`)
+- **Méthode** : base PostgreSQL neuve construite avec les scripts SQL du dépôt, application dans son image Docker, navigateur
+  piloté par script. Deux parcours (35 étapes : installation, paramètres, achat, vente complète jusqu'au règlement et à
+  l'avoir, facture directe, facture mensuelle, annulation de BL, inventaire, rapports et exports Excel, utilisateurs),
+  puis un robot qui ouvre tous les liens avec chacun des trois profils (Admin 68 écrans, Vente 35, Stock 29).
+  Résultat final : aucune erreur serveur, aucune erreur JavaScript, aucun lien cassé ou refusé, stock juste à chaque étape.
+- **Corrigé [V]** (chaque point a été constaté au parcours, puis couvert par un test) :
+  - les **Paramètres** ne s'enregistraient pas depuis le navigateur : la validation du navigateur refusait « 19,00 »
+    (affiché à la française) ; elle lit désormais les nombres comme le serveur (`wwwroot/js/validation-fr.js`) ;
+  - **Supprimer** une catégorie depuis sa fiche menait à une page retirée en S21 (404) et le script de la fiche plantait à
+    l'ouverture ;
+  - listes paginées (commandes clients, clients, fournisseurs, mouvements) : à date ou nom égal, l'ordre était aléatoire,
+    une ligne pouvait apparaître sur deux pages ou sur aucune ; l'identifiant départage désormais ;
+  - noms techniques affichés (« Confirmee », « EnPreparation », « AjustementPositif », « Cheque », y compris dans le
+    journal) : libellés français partout ;
+  - une adresse inexistante affichait une page blanche : page « Page introuvable » en français (le code 404 est conservé) ;
+  - la fiche facture affichait l'identifiant interne du BL au lieu de son numéro ; il est maintenant cliquable ;
+  - l'**accueil** proposait à tous les profils les tuiles Fournisseurs et Réceptions (« Accès refusé » pour un vendeur), et
+    la tuile « commandes d'achat » ouvrait les commandes clients : tuiles et compteurs selon le profil ;
+  - les **icônes** venaient d'un site externe (cdnjs) : sans Internet ou derrière un pare-feu, elles disparaissaient. La
+    police Font Awesome Free 6.5.1 est livrée avec l'application (licence dans `wwwroot/lib/fontawesome`) ; la police
+    Google d'une page est remplacée par la police système ;
+  - barre de navigation : elle débordait entre 992 et 1440 px (bouton Déconnexion hors écran) ; repliée sous 1200 px,
+    titre de l'accueil illisible corrigé ; exemples de saisie français remplacés par des exemples tunisiens.
+- **Reste à faire (repéré, non traité, sans risque fonctionnel)** : plusieurs feuilles de style propres à une page
+  (articles, fournisseurs, commandes, catégories) sont chargées sur toutes les pages par le gabarit commun et redéfinissent
+  les boutons partout. Les retirer demande de revoir chaque écran ; la barre de navigation en est protégée.
+- **Vérifié** : 992 tests SQLite, 90 PostgreSQL, parcours navigateur et robot ci-dessus.

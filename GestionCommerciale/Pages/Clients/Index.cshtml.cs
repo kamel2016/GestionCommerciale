@@ -1,4 +1,5 @@
 ﻿using GestionCommerciale.Data;
+using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -54,7 +55,7 @@ public class IndexModel : PageModel
         TotalPages = (int)Math.Ceiling(TotalClients / (double)PageSize);
         CurrentPage = Math.Min(CurrentPage, Math.Max(TotalPages, 1));
 
-        Clients = await ApplySort(baseQuery)
+        Clients = await ApplySort(baseQuery).OrderByIdEnDernier()
             .Skip((CurrentPage - 1) * PageSize).Take(PageSize)
             .ToListAsync(cancellationToken);
     }

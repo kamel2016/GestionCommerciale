@@ -204,6 +204,7 @@ namespace GestionCommerciale.Pages.CommandeClient
 
                 CommandeClients = await query
                     .OrderByDescending(c => c.DateCommande)
+                    .ThenByDescending(c => c.Id) // S24 : ordre stable entre deux pages quand plusieurs commandes ont la même date
                     .Skip((Page - 1) * PageSize)
                     .Take(PageSize)
                     .ToListAsync();

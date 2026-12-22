@@ -14,7 +14,7 @@
     <section class="home-hero">
         <div>
             <h1>Gestion Commerciale</h1>
-            <p>Pilotez vos fournisseurs, achats et stocks depuis un seul endroit.</p>
+            <p>Pilotez vos ventes, achats et stocks depuis un seul endroit.</p>
         </div>
         <i class="fas fa-chart-line hero-icon"></i>
     </section>
@@ -36,48 +36,81 @@
         </div>
     }
 
-    <!-- Indicateurs -->
+    <!-- Indicateurs et modules : S24, seulement ceux que le profil connecté peut ouvrir. -->
     <section class="home-stats">
-        <div class="stat-card">
-            <i class="fas fa-truck"></i>
-            <div>
-                <span class="stat-value">@Model.TotalSuppliers</span>
-                <span class="stat-label">Fournisseurs</span>
+        @if (Model.VoitVentes)
+        {
+            <div class="stat-card">
+                <i class="fas fa-file-invoice"></i>
+                <div>
+                    <span class="stat-value">@Model.CommandesClientsEnCours</span>
+                    <span class="stat-label">Commandes clients en cours</span>
+                </div>
             </div>
-        </div>
-        <div class="stat-card">
-            <i class="fas fa-file-invoice"></i>
-            <div>
-                <span class="stat-value">@Model.OrdersInProgress</span>
-                <span class="stat-label">Commandes en cours</span>
+        }
+        @if (Model.VoitAchats)
+        {
+            <div class="stat-card">
+                <i class="fas fa-truck"></i>
+                <div>
+                    <span class="stat-value">@Model.TotalSuppliers</span>
+                    <span class="stat-label">Fournisseurs</span>
+                </div>
             </div>
-        </div>
-        <div class="stat-card">
-            <i class="fas fa-boxes-stacked"></i>
-            <div>
-                <span class="stat-value">@Model.GoodsReceiptsToday</span>
-                <span class="stat-label">Réceptions aujourd'hui</span>
+            <div class="stat-card">
+                <i class="fas fa-cart-shopping"></i>
+                <div>
+                    <span class="stat-value">@Model.OrdersInProgress</span>
+                    <span class="stat-label">Commandes fournisseur en cours</span>
+                </div>
             </div>
-        </div>
+            <div class="stat-card">
+                <i class="fas fa-boxes-stacked"></i>
+                <div>
+                    <span class="stat-value">@Model.GoodsReceiptsToday</span>
+                    <span class="stat-label">Réceptions aujourd'hui</span>
+                </div>
+            </div>
+        }
     </section>
 
-    <!-- Modules -->
     <section class="home-modules">
-        <a asp-page="/Fournisseurs/Index" class="module-card">
-            <i class="fas fa-truck"></i>
-            <h3>Fournisseurs</h3>
-            <p>Gérer les fiches fournisseurs et leurs contacts.</p>
-        </a>
-        <a asp-page="/Commande_Client/Index" class="module-card">
-            <i class="fas fa-file-invoice"></i>
-            <h3>Commandes</h3>
-            <p>Créer et suivre les commandes d'achat.</p>
-        </a>
-        <a asp-page="/GoodsReceipt/Index" class="module-card">
-            <i class="fas fa-boxes-stacked"></i>
-            <h3>Réceptions</h3>
-            <p>Enregistrer les marchandises reçues.</p>
-        </a>
+        @if (Model.VoitVentes)
+        {
+            <a asp-page="/Commande_Client/Index" class="module-card">
+                <i class="fas fa-file-invoice"></i>
+                <h3>Commandes clients</h3>
+                <p>Saisir et suivre les commandes des clients.</p>
+            </a>
+            <a asp-page="/BonsLivraison/Index" class="module-card">
+                <i class="fas fa-truck-fast"></i>
+                <h3>Bons de livraison</h3>
+                <p>Livrer les commandes confirmées.</p>
+            </a>
+            <a asp-page="/Factures/Index" class="module-card">
+                <i class="fas fa-receipt"></i>
+                <h3>Factures</h3>
+                <p>Facturer, encaisser et suivre les impayés.</p>
+            </a>
+        }
+        @if (Model.VoitAchats)
+        {
+            <a asp-page="/Fournisseurs/Index" class="module-card">
+                <i class="fas fa-truck"></i>
+                <h3>Fournisseurs</h3>
+                <p>Gérer les fiches fournisseurs et leurs contacts.</p>
+            </a>
+            <a asp-page="/Commande_Fournisseur/Index" class="module-card">
+                <i class="fas fa-cart-shopping"></i>
+                <h3>Commandes fournisseur</h3>
+                <p>Créer et suivre les commandes d'achat.</p>
+            </a>
+            <a asp-page="/GoodsReceipt/Index" class="module-card">
+                <i class="fas fa-boxes-stacked"></i>
+                <h3>Réceptions</h3>
+                <p>Enregistrer les marchandises reçues.</p>
+            </a>
+        }
     </section>
 
 </div>

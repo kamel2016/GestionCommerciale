@@ -1,5 +1,6 @@
 using System.Globalization;
 using GestionCommerciale.Data;
+using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -149,7 +150,7 @@ namespace GestionCommerciale.Securite
         private static void NoterReglement(DbContext db, EntityEntry e, Reglement r, List<(string, string)> lignes)
         {
             var facture = db.Set<Facture>().Local.FirstOrDefault(f => f.Id == r.FactureId)?.Numero;
-            var detail = $"facture {(string.IsNullOrEmpty(facture) ? "n° " + r.FactureId : facture)} — {r.Montant.ToString("N3", Fr)} DT ({r.Mode})";
+            var detail = $"facture {(string.IsNullOrEmpty(facture) ? "n° " + r.FactureId : facture)} — {r.Montant.ToString("N3", Fr)} DT ({r.Mode.Libelle()})";  // S24 : « Chèque », plus « Cheque »
             if (r.MontantRetenueSource > 0) detail += $", retenue {r.MontantRetenueSource.ToString("N3", Fr)} DT";
 
             if (e.State == EntityState.Added)

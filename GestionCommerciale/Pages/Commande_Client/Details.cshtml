@@ -38,7 +38,7 @@
                                             <span class="badge bg-@(Model.CommandeClient.Statut == StatutCommande.EnAttente ? "warning" : 
                                                                    Model.CommandeClient.Statut == StatutCommande.Confirmee ? "success" : 
                                                                    Model.CommandeClient.Statut == StatutCommande.Livree ? "primary" : "danger")">
-                                                @Html.DisplayFor(model => model.CommandeClient.Statut)
+                                                @Model.CommandeClient.Statut.Libelle()
                                             </span>
                                         </dd>
                                     </dl>

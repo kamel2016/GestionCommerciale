@@ -208,7 +208,7 @@
                         {
                             <tr class="@(r.Annule ? "text-decoration-line-through text-muted" : "")">
                                 <td>@r.DateReglement.ToString("dd/MM/yyyy")</td>
-                                <td>@r.Mode</td>
+                                <td>@r.Mode.Libelle()</td>
                                 <td>@r.Reference</td>
                                 <td>@r.Banque</td>
                                 <td class="text-end">@r.Montant.ToString("N3")</td>

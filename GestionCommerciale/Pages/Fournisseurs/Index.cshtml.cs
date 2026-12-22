@@ -1,4 +1,5 @@
 ﻿using GestionCommerciale.Data;
+using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -50,7 +51,7 @@ namespace GestionCommerciale.Pages.Fournisseurs
                 TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
                 if (CurrentPage > TotalPages) CurrentPage = TotalPages;
 
-                Fournisseurs = await ApplySorting(query)
+                Fournisseurs = await ApplySorting(query).OrderByIdEnDernier()
                     .Skip((CurrentPage - 1) * PageSize)
                     .Take(PageSize)
                     .Select(f => new FournisseurListItem

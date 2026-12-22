@@ -74,3 +74,20 @@ public sealed partial class SecuriteTests
         Assert.NotNull(await dbl.Fournisseurs.FindAsync(occupe));
     }
 }
+
+public class LiensVersPagesSupprimeesTests
+{
+    [Fact]
+    public void Aucune_vue_ni_aucun_script_ne_mene_a_une_page_supprimee_en_S21()
+    {
+        // Constaté au parcours final : « Supprimer » sur la fiche catégorie menait à /Categories/Delete, retirée en S21 (404).
+        var racine = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(racine, "GestionCommerciale.sln"))) racine = Path.GetDirectoryName(racine)!;
+        var projet = Path.Combine(racine, "GestionCommerciale");
+        var fichiers = Directory.EnumerateFiles(Path.Combine(projet, "Pages"), "*.cshtml", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(Path.Combine(projet, "wwwroot", "js"), "*.js"));
+        var interdits = new[] { "Categories/Delete", "Categories/Details", "Fournisseurs/Delete", "Commande_Client/Delete", "/Supplier", "Suppliers/" };
+        var fautifs = fichiers.SelectMany(f => interdits.Where(i => File.ReadAllText(f).Contains(i)).Select(i => $"{Path.GetFileName(f)} → {i}")).ToList();
+        Assert.True(fautifs.Count == 0, string.Join(", ", fautifs));
+    }
+}

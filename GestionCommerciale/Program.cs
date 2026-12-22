@@ -89,6 +89,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
+// S24 : une adresse inexistante (404) ou une autre erreur HTTP affichait une page blanche ; elle affiche désormais la page
+// d'erreur en français, dans la mise en page de l'application. Le code HTTP d'origine est conservé.
+app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

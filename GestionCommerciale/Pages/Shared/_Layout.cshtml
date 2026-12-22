@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
     <!-- Font Awesome -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" asp-append-version="true" /> @* S24 : servie par l'application (fonctionne sans Internet) *@
 
     <!-- CSS globaux et par module -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -32,7 +32,7 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark app-navbar shadow-sm">
+        <nav class="navbar navbar-expand-xl navbar-dark app-navbar shadow-sm"> @* S24 : menu replié sous 1200 px (il débordait) *@
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-page="/Index">
                     <i class="fa-solid fa-boxes-stacked"></i>
@@ -217,8 +217,9 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <form method="post" asp-page="/Compte/Deconnexion" class="d-flex align-items-center gap-2 m-0">
-                            <span class="small text-muted">@User.Identity.Name</span>
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Déconnexion</button>
+                            @* S24 : le compte connecté est indiqué par l'icône (infobulle) et en clair dans le menu replié. *@
+                            <span class="text-white-50 text-nowrap" title="Connecté : @User.Identity.Name"><i class="fa-solid fa-circle-user"></i><span class="ms-1 small d-xl-none">@User.Identity.Name</span></span>
+                            <button type="submit" class="btn btn-sm btn-outline-light text-nowrap" title="Se déconnecter (@User.Identity.Name)">Déconnexion</button>
                         </form>
                     }
                 </div>

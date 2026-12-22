@@ -101,7 +101,7 @@
                 @if (f.BonLivraisonId != null)
 
                 {
-                    <div>Bon de livraison : n° @f.BonLivraisonId</div>
+                    <div>Bon de livraison : <a asp-page="/BonsLivraison/Details" asp-route-id="@f.BonLivraisonId">@(Model.NumeroBonLivraison ?? "n° " + f.BonLivraisonId)</a></div>
                 }
                 else if (f.BonsLivraison.Any())
                 {

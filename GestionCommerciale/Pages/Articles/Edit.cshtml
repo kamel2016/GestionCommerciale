@@ -4,7 +4,6 @@
     ViewData["Title"] = "Modifier l'article";
 }
 
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 <link href="~/css/article-edit.css" rel="stylesheet" asp-append-version="true" />
 
 <div class="article-container">
@@ -199,7 +198,7 @@
                             {
                                 <tr>
                                     <td data-label="Date">@m.Date.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td data-label="Type">@m.Type</td>
+                                    <td data-label="Type">@m.Type.Libelle()</td>
                                     <td data-label="Quantité">@m.QuantiteSignee.ToString("+0;-0")</td>
                                     <td data-label="Stock après">@m.QuantiteApres</td>
                                     <td data-label="Commentaire">@m.Commentaire</td>

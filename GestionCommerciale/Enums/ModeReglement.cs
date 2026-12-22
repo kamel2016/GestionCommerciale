@@ -1,11 +1,13 @@
-﻿namespace GestionCommerciale.Models.Enums
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace GestionCommerciale.Models.Enums
 {
     public enum ModeReglement
     {
-        Especes = 1,
-        Cheque = 2,
-        Virement = 3,
-        Carte = 4,
-        Traite = 5
+        [Display(Name = "Espèces")] Especes = 1,
+        [Display(Name = "Chèque")] Cheque = 2,
+        [Display(Name = "Virement")] Virement = 3,
+        [Display(Name = "Carte bancaire")] Carte = 4,
+        [Display(Name = "Traite")] Traite = 5
     }
 }

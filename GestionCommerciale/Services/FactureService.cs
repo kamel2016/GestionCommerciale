@@ -363,7 +363,7 @@ namespace GestionCommerciale.Services
             if (bl.Statut == StatutBonLivraison.Facture)
                 throw new InvalidOperationException("Ce bon de livraison est déjà facturé.");
             if (bl.Statut != StatutBonLivraison.Valide)
-                throw new InvalidOperationException($"Seul un bon de livraison validé peut être facturé (le bon {bl.Numero} est au statut : {bl.Statut}).");
+                throw new InvalidOperationException($"Seul un bon de livraison validé peut être facturé (le bon {bl.Numero} est au statut : {bl.Statut.Libelle()}).");
             if (!bl.Lignes.Any())
                 throw new InvalidOperationException($"Le bon de livraison {bl.Numero} ne contient aucune ligne.");
             if (bl.Lignes.Any(l => l.LigneCommandeClient == null))
