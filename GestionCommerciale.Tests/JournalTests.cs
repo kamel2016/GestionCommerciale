@@ -40,7 +40,7 @@ public partial class SecuriteTests
         int reglement;
         using (var s = Scope())
         {
-            var r = new Reglement { FactureId = id, Montant = 50m, Mode = ModeReglement.Virement };
+            var r = new Reglement { FactureId = id, Montant = 50m, Mode = ModeReglement.Carte };
             await new ReglementService(Db(s)).AjouterAsync(r);
             reglement = r.Id;
         }
@@ -51,6 +51,7 @@ public partial class SecuriteTests
         Assert.Equal(new[] { "Facture validée", "Règlement enregistré", "Règlement annulé" }, journal.Select(j => j.Action));
         Assert.StartsWith("FAC-", journal[0].Detail);
         Assert.Contains("50,000", journal[1].Detail);
+        Assert.Contains("(Carte bancaire)", journal[1].Detail); // S24 : libellé français, pas le nom technique « Carte »
         Assert.Contains("Saisie en double", journal[2].Detail);
         Assert.All(journal, j => Assert.Equal("(système)", j.Utilisateur));
     }

@@ -10,320 +10,304 @@ namespace GestionCommerciale.Pages.Fournisseurs
 {
     public class IndexModel : PageModel
     {
-        private readonly ApplicationDbContext _context;
+        private static readonly int[] AllowedPageSizes = { 10, 25, 50, 100 };
+
+        private readonly ApplicationDbContext _db;
         private readonly ILogger<IndexModel> _logger;
 
-        public IndexModel(ApplicationDbContext context, ILogger<IndexModel> logger)
+        public IndexModel(ApplicationDbContext db, ILogger<IndexModel> logger)
         {
-            _context = context;
+            _db = db;
             _logger = logger;
         }
 
-        // ============================================
-        // PROPRIÉTÉS DE PAGINATION
-        // ============================================
-        public int CurrentPage { get; set; } = 1;
-        public int PageSize { get; set; } = 10;
+        // ---------- Filtres / tri / pagination ----------
+        [BindProperty(SupportsGet = true)] public string? SearchTerm { get; set; }
+        [BindProperty(SupportsGet = true)] public string StatusFilter { get; set; } = "all";
+        [BindProperty(SupportsGet = true)] public string? GouvernoratFilter { get; set; }
+        [BindProperty(SupportsGet = true)] public string SortBy { get; set; } = "name";
+        [BindProperty(SupportsGet = true)] public string SortOrder { get; set; } = "asc";
+        [BindProperty(SupportsGet = true, Name = "page")] public int CurrentPage { get; set; } = 1;
+        [BindProperty(SupportsGet = true, Name = "pageSize")] public int PageSize { get; set; } = 10;
+
+        // ---------- Résultats ----------
+        public List<FournisseurListItem> Fournisseurs { get; set; } = new();
         public int TotalCount { get; set; }
         public int TotalPages { get; set; }
+        public FournisseurStats Stats { get; set; } = new();
 
-        // ============================================
-        // PROPRIÉTÉS DE FILTRAGE
-        // ============================================
-        [BindProperty(SupportsGet = true)]
-        public string SearchTerm { get; set; } = "";
-
-        [BindProperty(SupportsGet = true)]
-        public string StatusFilter { get; set; } = "all";
-
-        [BindProperty(SupportsGet = true)]
-        public string GouvernoratFilter { get; set; } = "";
-
-        [BindProperty(SupportsGet = true)]
-        public int PageSizeParam { get; set; } = 10;
-
-        [BindProperty(SupportsGet = true)]
-        public string SortBy { get; set; } = "name";
-
-        [BindProperty(SupportsGet = true)]
-        public bool SortDescending { get; set; } = false;
-
-        // ============================================
-        // DONNÉES
-        // ============================================
-        public List<Fournisseur> Fournisseurs { get; set; } = new();
-
-        // ============================================
-        // LISTES DE FILTRAGE
-        // ============================================
-        public List<SelectListItem> StatusOptions { get; set; } = new();
         public List<SelectListItem> GouvernoratOptions { get; set; } = new();
+        public List<SelectListItem> PageSizeOptions { get; set; } = new();
 
-        // ============================================
-        // HANDLER: GET (Chargement de la page)
-        // ============================================
-        public async Task OnGetAsync(int? pageIndex)
+        public async Task<IActionResult> OnGetAsync()
         {
             try
             {
-                // Définir le PageSize à partir du paramètre
-                PageSize = PageSizeParam > 0 ? PageSizeParam : 10;
+                NormalizeParameters();
 
-                // Initialiser les options de filtrage
-                await InitializeFilterOptions();
+                var query = ApplyFilters(_db.Fournisseurs.AsNoTracking());
 
-                // Récupérer la requête de base
-                IQueryable<Fournisseur> query = _context.Fournisseurs
-                    .AsNoTracking()
-                    .Include(f => f.Articles)
-                    .Include(f => f.CommandesFournisseur);
-
-                // Appliquer les filtres
-                query = ApplyFilters(query);
-
-                // Compter le total avant pagination
                 TotalCount = await query.CountAsync();
+                TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+                if (CurrentPage > TotalPages) CurrentPage = TotalPages;
 
-                // Appliquer le tri
-                query = ApplySorting(query);
-
-                // Appliquer la pagination
-                CurrentPage = pageIndex ?? 1;
-                if (CurrentPage < 1) CurrentPage = 1;
-
-                Fournisseurs = await query
+                Fournisseurs = await ApplySorting(query).OrderByIdEnDernier()
                     .Skip((CurrentPage - 1) * PageSize)
                     .Take(PageSize)
+                    .Select(f => new FournisseurListItem
+                    {
+                        Id = f.Id,
+                        Nom = f.Nom,
+                        MatriculeFiscale = f.MatriculeFiscale,
+                        PersonneContact = f.PersonneContact,
+                        Email = f.Email,
+                        Telephone = f.Telephone,
+                        Ville = f.Ville,
+                        Gouvernorat = f.Gouvernorat,
+                        DelaiLivraison = f.DelaiLivraison,
+                        DelaiPaiement = f.DelaiPaiement,
+                        RemiseAccordee = f.RemiseAccordee,
+                        EstActif = f.EstActif,
+                        DateCreation = f.DateCreation,
+                        DateModification = f.DateModification,
+                        ArticlesCount = f.Articles.Count(),
+                        CommandesCount = f.CommandesFournisseur.Count()
+                    })
                     .ToListAsync();
 
-                // Calculer le nombre total de pages
-                TotalPages = (int)Math.Ceiling((double)TotalCount / PageSize);
-                if (TotalPages < 1) TotalPages = 1;
+                await LoadStatsAsync();
+                await LoadOptionsAsync();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors du chargement des fournisseurs");
                 TempData["ErrorMessage"] = "Erreur lors du chargement des fournisseurs.";
             }
+
+            return Page();
         }
 
-        // ============================================
-        // HANDLER: POST - Toggle Statut
-        // ============================================
+        // ---------- Toggle statut ----------
         public async Task<IActionResult> OnPostToggleStatusAsync(int id)
         {
-            try
+            var f = await _db.Fournisseurs.FindAsync(id);
+            if (f == null)
             {
-                var fournisseur = await _context.Fournisseurs.FindAsync(id);
-                if (fournisseur == null)
-                {
-                    TempData["ErrorMessage"] = "Fournisseur non trouvé.";
-                    return RedirectToPage();
-                }
-
-                fournisseur.EstActif = !fournisseur.EstActif;
-                fournisseur.DateModification = DateTime.Now;
-
-                _context.Fournisseurs.Update(fournisseur);
-                await _context.SaveChangesAsync();
-
-                TempData["SuccessMessage"] = $"Fournisseur {(fournisseur.EstActif ? "activé" : "désactivé")} avec succès.";
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Erreur lors du changement de statut du fournisseur {id}");
-                TempData["ErrorMessage"] = "Erreur lors du changement de statut.";
+                TempData["ErrorMessage"] = "Fournisseur introuvable.";
+                return RedirectToCurrent();
             }
 
-            return RedirectToPage(new
-            {
-                searchTerm = SearchTerm,
-                statusFilter = StatusFilter,
-                gouvernoratFilter = GouvernoratFilter,
-                pageSizeParam = PageSize,
-                pageIndex = CurrentPage,
-                sortBy = SortBy,
-                sortDescending = SortDescending
-            });
+            f.EstActif = !f.EstActif;
+            f.DateModification = DateTime.Now;
+            await _db.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Fournisseur « {f.Nom} » " + (f.EstActif ? "activé." : "désactivé.");
+            return RedirectToCurrent();
         }
 
-        // ============================================
-        // HANDLER: POST - Supprimer
-        // ============================================
+        // ---------- Suppression ----------
         public async Task<IActionResult> OnPostDeleteAsync(int id)
         {
             try
             {
-                var fournisseur = await _context.Fournisseurs
-                    .Include(f => f.Articles)
-                    .Include(f => f.CommandesFournisseur)
-                    .FirstOrDefaultAsync(f => f.Id == id);
+                var f = await _db.Fournisseurs
+                    .Include(x => x.Articles)
+                    .Include(x => x.CommandesFournisseur)
+                    .FirstOrDefaultAsync(x => x.Id == id);
 
-                if (fournisseur == null)
+                if (f == null)
                 {
-                    TempData["ErrorMessage"] = "Fournisseur non trouvé.";
-                    return RedirectToPage();
+                    TempData["ErrorMessage"] = "Fournisseur introuvable.";
+                    return RedirectToCurrent();
                 }
 
-                // Vérifier les dépendances
-                if (fournisseur.Articles.Any() || fournisseur.CommandesFournisseur.Any())
+                if (f.Articles.Any())
                 {
-                    TempData["ErrorMessage"] = "Impossible de supprimer ce fournisseur. Il possède des articles ou des commandes associés.";
-                    return RedirectToPage(new { pageIndex = CurrentPage });
+                    TempData["ErrorMessage"] =
+                        $"Suppression impossible : {f.Articles.Count} article(s) sont liés à « {f.Nom} ».";
+                    return RedirectToCurrent();
                 }
 
-                _context.Fournisseurs.Remove(fournisseur);
-                await _context.SaveChangesAsync();
+                if (f.CommandesFournisseur.Any())
+                {
+                    TempData["ErrorMessage"] =
+                        $"Suppression impossible : {f.CommandesFournisseur.Count} commande(s) sont liées à « {f.Nom} ». Désactivez-le plutôt.";
+                    return RedirectToCurrent();
+                }
 
-                TempData["SuccessMessage"] = "Fournisseur supprimé avec succès.";
+                _db.Fournisseurs.Remove(f);
+                await _db.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = $"Fournisseur « {f.Nom} » supprimé.";
             }
-            catch (Exception ex)
+            catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, $"Erreur lors de la suppression du fournisseur {id}");
-                TempData["ErrorMessage"] = "Erreur lors de la suppression du fournisseur.";
+                _logger.LogError(ex, "Erreur de suppression du fournisseur {Id}", id);
+                TempData["ErrorMessage"] = "Suppression impossible : le fournisseur est référencé ailleurs.";
             }
 
-            return RedirectToPage(new
-            {
-                searchTerm = SearchTerm,
-                statusFilter = StatusFilter,
-                gouvernoratFilter = GouvernoratFilter,
-                pageSizeParam = PageSize,
-                pageIndex = CurrentPage,
-                sortBy = SortBy,
-                sortDescending = SortDescending
-            });
+            return RedirectToCurrent();
         }
 
-        // ============================================
-        // MÉTHODES PRIVÉES
-        // ============================================
-
-        /// <summary>
-        /// Initialise les listes déroulantes de filtrage
-        /// </summary>
-        private async Task InitializeFilterOptions()
-        {
-            // Options de statut
-            StatusOptions = new List<SelectListItem>
+        // ---------- Helpers ----------
+        private IActionResult RedirectToCurrent() =>
+            RedirectToPage(new
             {
-                new() { Text = "-- Tous les statuts --", Value = "all", Selected = StatusFilter == "all" },
-                new() { Text = "Actifs", Value = "active", Selected = StatusFilter == "active" },
-                new() { Text = "Inactifs", Value = "inactive", Selected = StatusFilter == "inactive" }
-            };
+                SearchTerm,
+                StatusFilter,
+                GouvernoratFilter,
+                SortBy,
+                SortOrder,
+                page = CurrentPage,
+                pageSize = PageSize
+            });
 
-            // Récupérer les gouvernorats distincts depuis la base
-            var gouvernorats = await _context.Fournisseurs
-                .Where(f => f.Gouvernorat != null)
-                .Select(f => f.Gouvernorat)
+        private void NormalizeParameters()
+        {
+            if (CurrentPage < 1) CurrentPage = 1;
+            if (!AllowedPageSizes.Contains(PageSize)) PageSize = 10;
+            SortOrder = SortOrder == "desc" ? "desc" : "asc";
+            if (StatusFilter != "active" && StatusFilter != "inactive") StatusFilter = "all";
+            SearchTerm = SearchTerm?.Trim();
+        }
+
+        private IQueryable<Fournisseur> ApplyFilters(IQueryable<Fournisseur> q)
+        {
+            if (!string.IsNullOrWhiteSpace(SearchTerm))
+            {
+                var s = SearchTerm;
+                q = q.Where(f =>
+                    f.Nom.Contains(s) ||
+                    (f.MatriculeFiscale != null && f.MatriculeFiscale.Contains(s)) ||
+                    (f.PersonneContact != null && f.PersonneContact.Contains(s)) ||
+                    (f.Email != null && f.Email.Contains(s)) ||
+                    (f.Telephone != null && f.Telephone.Contains(s)) ||
+                    (f.Ville != null && f.Ville.Contains(s)));
+            }
+
+            if (StatusFilter == "active") q = q.Where(f => f.EstActif);
+            else if (StatusFilter == "inactive") q = q.Where(f => !f.EstActif);
+
+            if (!string.IsNullOrWhiteSpace(GouvernoratFilter))
+                q = q.Where(f => f.Gouvernorat == GouvernoratFilter);
+
+            return q;
+        }
+
+        private IQueryable<Fournisseur> ApplySorting(IQueryable<Fournisseur> q)
+        {
+            var desc = SortOrder == "desc";
+            return SortBy.ToLower() switch
+            {
+                "id" => desc ? q.OrderByDescending(f => f.Id) : q.OrderBy(f => f.Id),
+                "contact" => desc ? q.OrderByDescending(f => f.PersonneContact) : q.OrderBy(f => f.PersonneContact),
+                "city" => desc ? q.OrderByDescending(f => f.Ville) : q.OrderBy(f => f.Ville),
+                "gouvernorat" => desc ? q.OrderByDescending(f => f.Gouvernorat) : q.OrderBy(f => f.Gouvernorat),
+                "delai" => desc ? q.OrderByDescending(f => f.DelaiLivraison) : q.OrderBy(f => f.DelaiLivraison),
+                "paiement" => desc ? q.OrderByDescending(f => f.DelaiPaiement) : q.OrderBy(f => f.DelaiPaiement),
+                "remise" => desc ? q.OrderByDescending(f => f.RemiseAccordee) : q.OrderBy(f => f.RemiseAccordee),
+                "created" => desc ? q.OrderByDescending(f => f.DateCreation) : q.OrderBy(f => f.DateCreation),
+                "modified" => desc ? q.OrderByDescending(f => f.DateModification) : q.OrderBy(f => f.DateModification),
+                _ => desc ? q.OrderByDescending(f => f.Nom) : q.OrderBy(f => f.Nom)
+            };
+        }
+
+        private async Task LoadStatsAsync()
+        {
+            var now = DateTime.Now;
+            var monthAgo = now.AddMonths(-1);
+            var weekAgo = now.AddDays(-7);
+
+            Stats = new FournisseurStats
+            {
+                Total = await _db.Fournisseurs.CountAsync(),
+                Actifs = await _db.Fournisseurs.CountAsync(f => f.EstActif),
+                Inactifs = await _db.Fournisseurs.CountAsync(f => !f.EstActif),
+                NouveauxCeMois = await _db.Fournisseurs.CountAsync(f => f.DateCreation >= monthAgo),
+                ModifiesCetteSemaine = await _db.Fournisseurs.CountAsync(f => f.DateModification >= weekAgo)
+            };
+        }
+
+        private async Task LoadOptionsAsync()
+        {
+            var gouvs = await _db.Fournisseurs.AsNoTracking()
+                .Where(f => f.Gouvernorat != null && f.Gouvernorat != "")
+                .Select(f => f.Gouvernorat!)
                 .Distinct()
                 .OrderBy(g => g)
                 .ToListAsync();
 
-            GouvernoratOptions = new List<SelectListItem>
-            {
-                new() { Text = "-- Tous les gouvernorats --", Value = "", Selected = string.IsNullOrEmpty(GouvernoratFilter) }
-            };
+            GouvernoratOptions = gouvs
+                .Select(g => new SelectListItem(g, g, g == GouvernoratFilter))
+                .ToList();
 
-            foreach (var gov in gouvernorats)
-            {
-                if (!string.IsNullOrEmpty(gov))
-                {
-                    GouvernoratOptions.Add(new SelectListItem
-                    {
-                        Text = gov,
-                        Value = gov,
-                        Selected = GouvernoratFilter == gov
-                    });
-                }
-            }
+            PageSizeOptions = AllowedPageSizes
+                .Select(n => new SelectListItem(n.ToString(), n.ToString(), n == PageSize))
+                .ToList();
         }
 
-        /// <summary>
-        /// Applique les filtres à la requête
-        /// </summary>
-        private IQueryable<Fournisseur> ApplyFilters(IQueryable<Fournisseur> query)
+        // ---------- Liens de tri ----------
+        public string GetSortUrl(string sortBy)
         {
-            // Filtre par terme de recherche
-            if (!string.IsNullOrWhiteSpace(SearchTerm))
+            var newOrder = (SortBy == sortBy && SortOrder == "asc") ? "desc" : "asc";
+            return Url.Page("./Index", new
             {
-                var searchLower = SearchTerm.ToLower();
-                query = query.Where(f =>
-                    f.Nom.ToLower().Contains(searchLower) ||
-                    (f.MatriculeFiscale != null && f.MatriculeFiscale.ToLower().Contains(searchLower)) ||
-                    (f.Email != null && f.Email.ToLower().Contains(searchLower)) ||
-                    (f.Telephone != null && f.Telephone.ToLower().Contains(searchLower)) ||
-                    (f.PersonneContact != null && f.PersonneContact.ToLower().Contains(searchLower)) ||
-                    (f.Ville != null && f.Ville.ToLower().Contains(searchLower)));
-            }
-
-            // Filtre par statut
-            if (StatusFilter != "all")
-            {
-                var isActive = StatusFilter == "active";
-                query = query.Where(f => f.EstActif == isActive);
-            }
-
-            // Filtre par gouvernorat
-            if (!string.IsNullOrWhiteSpace(GouvernoratFilter))
-            {
-                query = query.Where(f => f.Gouvernorat == GouvernoratFilter);
-            }
-
-            return query;
+                SearchTerm,
+                StatusFilter,
+                GouvernoratFilter,
+                SortBy = sortBy,
+                SortOrder = newOrder,
+                page = 1,
+                pageSize = PageSize
+            })!;
         }
 
-        /// <summary>
-        /// Applique le tri à la requête
-        /// </summary>
-        private IQueryable<Fournisseur> ApplySorting(IQueryable<Fournisseur> query)
+        public string GetPageUrl(int page) =>
+            Url.Page("./Index", new
+            {
+                SearchTerm,
+                StatusFilter,
+                GouvernoratFilter,
+                SortBy,
+                SortOrder,
+                page,
+                pageSize = PageSize
+            })!;
+
+        public string GetSortIcon(string sortBy)
         {
-            return SortBy switch
-            {
-                "name" => SortDescending
-                    ? query.OrderByDescending(f => f.Nom)
-                    : query.OrderBy(f => f.Nom),
-
-                "city" => SortDescending
-                    ? query.OrderByDescending(f => f.Ville)
-                    : query.OrderBy(f => f.Ville),
-
-                "created" => SortDescending
-                    ? query.OrderByDescending(f => f.DateCreation)
-                    : query.OrderBy(f => f.DateCreation),
-
-                _ => query.OrderBy(f => f.Nom)
-            };
+            if (SortBy != sortBy) return "fas fa-sort text-muted";
+            return SortOrder == "asc" ? "fas fa-sort-up text-primary" : "fas fa-sort-down text-primary";
         }
+    }
 
-        /// <summary>
-        /// Génère l'URL de tri pour les en-têtes cliquables
-        /// </summary>
-        public string GetSortUrl(string sortField)
-        {
-            var newSortDescending = (SortBy == sortField) ? !SortDescending : false;
+    // ---------- ViewModels ----------
+    public class FournisseurListItem
+    {
+        public int Id { get; set; }
+        public string Nom { get; set; } = string.Empty;
+        public string? MatriculeFiscale { get; set; }
+        public string? PersonneContact { get; set; }
+        public string? Email { get; set; }
+        public string? Telephone { get; set; }
+        public string? Ville { get; set; }
+        public string? Gouvernorat { get; set; }
+        public int DelaiLivraison { get; set; }
+        public int DelaiPaiement { get; set; }
+        public decimal RemiseAccordee { get; set; }
+        public bool EstActif { get; set; }
+        public DateTime DateCreation { get; set; }
+        public DateTime? DateModification { get; set; }
+        public int ArticlesCount { get; set; }
+        public int CommandesCount { get; set; }
+    }
 
-            return $"?searchTerm={Uri.EscapeDataString(SearchTerm)}" +
-                   $"&statusFilter={Uri.EscapeDataString(StatusFilter)}" +
-                   $"&gouvernoratFilter={Uri.EscapeDataString(GouvernoratFilter)}" +
-                   $"&pageSizeParam={PageSize}" +
-                   $"&pageIndex=1" +
-                   $"&sortBy={sortField}" +
-                   $"&sortDescending={newSortDescending}";
-        }
-
-        /// <summary>
-        /// Génère l'URL pour la pagination
-        /// </summary>
-        public string GetPageUrl(int pageNumber)
-        {
-            return $"?searchTerm={Uri.EscapeDataString(SearchTerm)}" +
-                   $"&statusFilter={Uri.EscapeDataString(StatusFilter)}" +
-                   $"&gouvernoratFilter={Uri.EscapeDataString(GouvernoratFilter)}" +
-                   $"&pageSizeParam={PageSize}" +
-                   $"&pageIndex={pageNumber}" +
-                   $"&sortBy={SortBy}" +
-                   $"&sortDescending={SortDescending}";
-        }
+    public class FournisseurStats
+    {
+        public int Total { get; set; }
+        public int Actifs { get; set; }
+        public int Inactifs { get; set; }
+        public int NouveauxCeMois { get; set; }
+        public int ModifiesCetteSemaine { get; set; }
     }
 }

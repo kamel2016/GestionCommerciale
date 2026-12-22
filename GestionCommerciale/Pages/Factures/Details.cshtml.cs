@@ -21,6 +21,8 @@ namespace GestionCommerciale.Pages.Factures
         }
 
         public Facture Facture { get; set; } = null!;
+        /// <summary>S24 : numéro du BL d'une facture « un seul BL » (la page affichait son identifiant interne).</summary>
+        public string? NumeroBonLivraison { get; set; }
 
         [TempData] public string? Message { get; set; }
         [TempData] public string? Erreur { get; set; }
@@ -30,6 +32,8 @@ namespace GestionCommerciale.Pages.Factures
             var f = await Charger(id);
             if (f == null) return NotFound();
             Facture = f;
+            if (f.BonLivraisonId != null)
+                NumeroBonLivraison = await _db.BonsLivraison.Where(b => b.ID == f.BonLivraisonId).Select(b => b.Numero).FirstOrDefaultAsync();
             return Page();
         }
 

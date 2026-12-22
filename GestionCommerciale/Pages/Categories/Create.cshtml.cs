@@ -59,11 +59,22 @@ namespace GestionCommerciale.Pages.Categories
                 return Page();
             }
 
-            Category.CreatedAt = DateTime.Now;
-            Category.UpdatedAt = null;
-            Category.CreatedBy = User.Identity?.Name;
-
-            _context.Categories.Add(Category);
+            // S23 : nouvel objet ne recevant que les champs du formulaire (ni Id imposé, ni sous-catégories ou articles glissés).
+            var nouvelle = new Category
+            {
+                Code = Category.Code,
+                Name = Category.Name,
+                Description = Category.Description,
+                ParentCategoryId = Category.ParentCategoryId,
+                DisplayOrder = Category.DisplayOrder,
+                Icon = Category.Icon,
+                Color = Category.Color,
+                IsActive = Category.IsActive,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = null,
+                CreatedBy = User.Identity?.Name
+            };
+            _context.Categories.Add(nouvelle);
 
             try
             {
@@ -71,6 +82,7 @@ namespace GestionCommerciale.Pages.Categories
             }
             catch (DbUpdateException ex)
             {
+                _context.Entry(nouvelle).State = EntityState.Detached;
                 _logger.LogError(ex, "Erreur lors de la création de la catégorie {Code}", Category.Code);
                 ModelState.AddModelError(string.Empty, "Impossible d'enregistrer la catégorie. Vérifiez que le code est unique.");
                 await LoadParentCategoriesAsync();

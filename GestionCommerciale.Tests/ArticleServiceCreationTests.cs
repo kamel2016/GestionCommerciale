@@ -226,10 +226,45 @@ public class ArticleServiceCreationTests : ArticleTestBase
     [InlineData("99.99")]
     public async Task N4_une_tva_de_0_a_100_avec_2_decimales_au_plus_est_acceptee(string tva)
     {
+        // S20 : la plage 0-100 ne joue seule que si aucun taux n'est tenu en paramètre (sinon la liste s'applique, voir le test suivant).
+        await Db.TauxTva.ExecuteUpdateAsync(s => s.SetProperty(t => t.Actif, false));
         var saisie = Saisie();
         saisie.TauxTVA = decimal.Parse(tva, System.Globalization.CultureInfo.InvariantCulture);
 
         Assert.True((await Service.CreerAsync(saisie)).Succes);
+    }
+
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("7", true)]
+    [InlineData("13.00", true)]
+    [InlineData("19", true)]
+    [InlineData("7.5", false)]
+    [InlineData("20", false)]
+    [InlineData("18", false)]
+    public async Task S20_seuls_les_taux_de_TVA_tenus_en_parametre_sont_acceptes(string tva, bool accepte)
+    {
+        var saisie = Saisie();
+        saisie.TauxTVA = decimal.Parse(tva, System.Globalization.CultureInfo.InvariantCulture);
+
+        var resultat = await Service.CreerAsync(saisie);
+
+        Assert.Equal(accepte, resultat.Succes);
+        if (!accepte)
+            Assert.Contains(resultat.Erreurs, e => e.Champ == nameof(Article.TauxTVA) && e.Message.Contains("0 %, 7 %, 13 %, 19 %"));
+    }
+
+    [Fact]
+    public async Task S20_un_taux_desactive_reste_accepte_pour_l_article_qui_l_a_deja_mais_pas_pour_un_nouveau()
+    {
+        var existant = Saisie("TVA-ANCIEN");
+        Assert.True((await Service.CreerAsync(existant)).Succes);   // 19 %
+        await Db.TauxTva.Where(t => t.Taux == 19m).ExecuteUpdateAsync(s => s.SetProperty(t => t.Actif, false));
+        Db.ChangeTracker.Clear();
+
+        var modification = Saisie("TVA-ANCIEN", "Libellé modifié");
+        Assert.True((await Service.ModifierAsync(existant.ID, modification)).Succes);    // garde son taux : accepté
+        Assert.False((await Service.CreerAsync(Saisie("TVA-NOUVEAU"))).Succes);          // nouveau à 19 % : refusé
     }
 
     [Theory]

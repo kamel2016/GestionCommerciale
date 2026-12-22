@@ -1,72 +1,39 @@
 ﻿using GestionCommerciale.Data;
 using GestionCommerciale.Models;
+using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Commande_Fournisseur
 {
+    /// <summary>S20 : annulation d'une commande fournisseur (jamais de suppression : la commande reste dans l'historique).</summary>
     public class DeleteModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly AchatService _achats;
 
-        public DeleteModel(ApplicationDbContext context)
+        public DeleteModel(ApplicationDbContext context, AchatService achats)
         {
             _context = context;
+            _achats = achats;
         }
 
-        [BindProperty]
-        public CommandeFournisseur CommandeFournisseur { get; set; } = default!;
+        public CommandeFournisseur Commande { get; set; } = default!;
 
-        public int NombreBonsReception { get; set; }
-
-        public async Task<IActionResult> OnGetAsync(int? id)
+        public async Task<IActionResult> OnGetAsync(int id)
         {
-            if (id == null)
-                return NotFound();
-
-            var commande = await _context.CommandesFournisseur
-                .Include(c => c.Fournisseur)
-                .Include(c => c.LignesCommande)
-                    .ThenInclude(l => l.Article)
-                .Include(c => c.BonsReception)
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (commande == null)
-                return NotFound();
-
-            CommandeFournisseur = commande;
-            NombreBonsReception = commande.BonsReception.Count;
-
+            var c = await _context.CommandesFournisseur.AsNoTracking().Include(x => x.Fournisseur).FirstOrDefaultAsync(x => x.Id == id);
+            if (c == null) return NotFound();
+            Commande = c;
             return Page();
         }
 
-        public async Task<IActionResult> OnPostAsync(int? id)
+        public async Task<IActionResult> OnPostAsync(int id)
         {
-            if (id == null)
-                return NotFound();
-
-            var commande = await _context.CommandesFournisseur
-                .Include(c => c.LignesCommande)
-                .Include(c => c.BonsReception)
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (commande == null)
-                return NotFound();
-
-            // Une commande ayant déjà des bons de réception ne peut pas être supprimée
-            if (commande.BonsReception.Any())
-            {
-                TempData["Error"] = "Impossible de supprimer cette commande : elle possède des bons de réception.";
-                return RedirectToPage("./Index");
-            }
-
-            _context.LignesCommandeFournisseur.RemoveRange(commande.LignesCommande);
-            _context.CommandesFournisseur.Remove(commande);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = $"La commande {commande.NumeroCommande} a été supprimée.";
-            return RedirectToPage("./Index");
+            var (succes, erreur) = await _achats.AnnulerCommandeAsync(id);
+            TempData[succes ? "Succes" : "Erreur"] = succes ? "Commande annulée." : erreur;
+            return RedirectToPage("Details", new { id });
         }
     }
 }

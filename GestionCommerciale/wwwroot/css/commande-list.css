@@ -604,7 +604,8 @@
    Toutes les classes sont préfixées "cmd-" : aucune collision possible avec Bootstrap.
    Les variables sont portées par .cmd-page (et non :root) pour ne pas polluer le reste du site. */
 
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+/* S24 : police IBM Plex Sans plus chargée depuis Google (l'application doit fonctionner sans Internet) :
+   la police système prend le relais (voir font-family plus bas). */
 
 /* ============ Design tokens ============ */
 

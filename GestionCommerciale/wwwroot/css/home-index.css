@@ -162,6 +162,7 @@
     }
 
     .home-hero h1 {
+        color: #ffffff; /* S24 : le titre héritait d'une couleur sombre, illisible sur le bandeau */
         font-size: 2rem;
         font-weight: 700;
         letter-spacing: -0.025em;

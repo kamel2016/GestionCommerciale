@@ -1,4 +1,6 @@
-﻿namespace GestionCommerciale.Enums
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace GestionCommerciale.Enums
 {
-    public enum StatutFacture { Brouillon = 0, Validee = 1, Annulee = 2 }
+    public enum StatutFacture { [Display(Name = "Brouillon")] Brouillon = 0, [Display(Name = "Validée")] Validee = 1, [Display(Name = "Annulée")] Annulee = 2 }
 }

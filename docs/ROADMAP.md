@@ -425,3 +425,131 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Constat (intégration continue GitHub, 2026-12-21)** : la tâche « suite complète » échouait sur les 12 tests connus. 10 venaient de 29 fichiers `Pages/**/*.cshtml.cs` enregistrés en Windows-1252 : compilés sous Linux, leurs accents devenaient « � » dans les messages affichés (ex. « d�j� enti�rement couverte »). 2 venaient du format des montants dans les messages des services, qui dépendait de la culture du serveur (« 715.000 » sous Linux au lieu de « 715,000 »).
 - **Fait** : les 29 fichiers sont convertis en UTF-8 (avec BOM), texte vérifié identique caractère par caractère ; une marque BOM en double retirée de `StockService.cs`. Nouveau test `EncodageSourcesTests` qui refuse tout fichier source qui ne serait pas en UTF-8. Montants des messages de `ReglementService`, `AvoirService` et `StockService` écrits au format français par `Helpers/FormatMontants.cs` (même culture fr-FR que les PDF), quelle que soit la culture du serveur. Suite complète : 892 réussis, **0 échec** ; PostgreSQL : 89 sur 89.
 - **Reste à décider (constaté, non corrigé)** : l'application ne fixe aucune culture. Les vues affichent environ 80 montants avec `N2`/`N3` selon la culture du serveur : sous Linux (hébergeur), « 1,234.500 » au lieu de « 1 234,500 ». Les champs de saisie numériques (`type="number"`) envoient un point décimal, lu aujourd'hui avec la culture du serveur. Fixer une culture française pour tout le site corrigerait l'affichage mais doit s'accompagner d'une lecture des nombres saisis qui accepte le point et la virgule, sinon les saisies de prix seraient refusées. Observation liée, non vérifiée : un prix saisi avec une virgule enregistré à 0.
+
+### S19 – Déploiement (2026-12-22)
+- **Fait [V]** :
+  - `Dockerfile` : publie l'application seule (avant : toute la solution, tests compris), port 8080, compte sans droits
+    d'administration, fuseau horaire Africa/Tunis ; `.dockerignore` (ni `bin/`, ni `obj/`, ni secrets locaux, ni tests).
+  - Clés de protection des données gardées en base (`DataProtectionKeys`) : un redéploiement ne déconnecte personne.
+  - Logo de la société gardé en base (`LogoContenu`, `LogoTypeMime`), servi par `/logo-societe` aux utilisateurs connectés,
+    contrôlé d'après son contenu (PNG ou JPG réels). Un ancien logo en fichier reste lu.
+  - `Hebergement__Mandataire=true` : en-têtes X-Forwarded-For / X-Forwarded-Proto lus derrière l'hébergeur.
+  - `INSTALLATION_JETON` : création du premier administrateur à distance ; un faux en-tête « 127.0.0.1 » n'ouvre pas la page.
+  - Port imposé par la variable `PORT` ; contrôle de santé `/sante`.
+  - Intégration continue : tâche `image-docker` (construction, base créée par les scripts SQL, démarrage, `/sante`).
+  - Migrations `S19ClesProtectionDonnees` et `S19Deploiement`, script relu : `docs/migrations/S19-deploiement.sql`.
+- **Vérifié dans le conteneur, sur une base jetable** : installation avec jeton, connexion, paramètres avec logo, article,
+  facture directe, PDF (polices embarquées : aucun paquet système nécessaire). La validation de la facture a été refusée
+  à juste titre (« Stock insuffisant ») : le stock ne peut entrer que par le cycle d'achat (S20).
+- **Supposé [S]** : le comportement sur Render lui-même (non essayé ici).
+
+### S20 – Cycle d'achat (2026-12-22, branche `s20-cycle-achat` créée depuis `s19-deploiement`)
+- **Fait [V]** :
+  - `AchatService` : seul point d'entrée des achats. Commande (brouillon → confirmée → partiellement reçue → reçue, ou
+    annulée), bons de réception partiels, validation (entrée en stock), annulation (sortie « annulation de réception »,
+    refusée si la marchandise a déjà été vendue). Verrou de ligne PostgreSQL : deux validations simultanées n'ajoutent le
+    stock qu'une fois.
+  - Montants au millime : prix saisi à 3 décimales, TVA figée par ligne depuis l'article, totaux par `CalculTotaux`,
+    retenue à la source du fournisseur reprise du service existant.
+  - Pages Commandes fournisseur et Bons de réception réécrites (listes paginées et filtrées, fiche, saisie en formulaire
+    classique sans JSON). Les anciens scripts `goods-receipt-*.js` sont supprimés (plus utilisés).
+  - Taux de TVA en paramètre : page « Paramètres > Taux de TVA » (administrateur). Les taux tunisiens 0, 7, 13 et 19 %
+    sont déjà en base. La fiche article propose une liste au lieu d'un champ libre. Un taux désactivé reste valable pour les
+    articles qui l'ont déjà. Tant qu'aucun taux n'est actif, l'ancienne règle (0 à 100, 2 décimales) s'applique.
+  - Migration `S20CycleAchat` (TVA et quantité reçue par ligne de commande, lien ligne de réception → ligne de commande ;
+    reprise : les lignes existantes prennent le taux de TVA de leur article). Script relu : `docs/migrations/S20-cycle-achat.sql`.
+- **Vérifié** : tests (934 SQLite, 90 PostgreSQL), et parcours navigateur dans le conteneur Docker sur base jetable :
+  fournisseur, commande 5 × 10,125 = 50,625, confirmation, réception 3 puis 2, stock 5, commande « Reçue », puis
+  validation de la facture brouillon restée bloquée en S19 et PDF.
+- **À valider par le comptable** : la valorisation du stock (champ CMUP) n'est calculée nulle part, ni avant ni après S20, et
+  aucun écran ne l'affiche. Choix à faire : coût retenu à la réception (prix HT de la commande ?), traitement des
+  annulations.
+
+### S21 – Nettoyage (2026-12-22, branche `s21-nettoyage` créée depuis `s20-cycle-achat`)
+- **Supprimé** (accord donné sur le plan d'audit) :
+  - `Pages/Supplier/` (6 pages en double, hors menu, adresses françaises) ;
+  - pages factices `Fournisseurs/Delete` (faux client), `Commande_Client/Delete` (faux client « Jean Dupont »),
+    `Categories/Delete` et `Categories/Details` (liste en dur, suppression simulée). La suppression réelle se fait depuis
+    chaque liste, comme avant.
+  - modèle `Categorie` (non mappé en base), dossier `ViewModel/` (8 classes utilisées nulle part),
+    `appsettings.Persistence.json` (reste SQL Server) ;
+  - scripts et styles inutilisés : `supplier-create.js`, `fournisseur-form.js` (contenait du CSS cassé),
+    `category-index.js`, `commande-form.js`, `supplier-create.css`, `Popup.css`, `goods-receipt-details.css`,
+    `goods-receipt-index.css`.
+- **Déplacé** dans `docs/archives/anciens-documents/` : `ARCHITECTURE.md`, `ARCHITECTURE1.md`, `EF-Migrations.md`,
+  `LISEZMOI_Lot1.md` (décrivent SQL Server et l'état de 2026-10).
+- **Corrigé [V]** :
+  - la liste des fournisseurs utilisait le modèle C# du dossier `Supplier/`. Elle a maintenant le sien : l'ancien
+    `Fournisseurs/Index.cshtml.cs`, jamais utilisé, est remplacé par ce code. Le test PostgreSQL de recherche visait le
+    modèle mort ; il vise maintenant la vraie liste.
+  - `Fournisseurs/Edit` appelait un script `supplier-form.js` inexistant (erreur 404) : appel retiré.
+- **Ajouté** : vraie fiche fournisseur `Fournisseurs/Details/{id}` (identité, conditions, retenue, articles rattachés,
+  commandes en cours, total reçu, dernières commandes et réceptions, bouton « Nouvelle commande »), liée depuis la liste.
+- **Vérifié** : 944 tests SQLite, 90 PostgreSQL.
+
+### S22 – Formats (2026-12-22, branche `s22-formats` créée depuis `s21-nettoyage`)
+- **Cause [V]** : aucune culture n'était configurée. Sous Windows l'application prenait le français du poste ; dans le
+  conteneur Linux, la culture neutre affichait « 2.00 », « ¤ », et refusait les nombres saisis avec une virgule
+  (« The value '100.000' is not valid », déjà constaté).
+- **Fait [V]** :
+  - `Infrastructure/CultureFrancaise.cs` : français pour toutes les requêtes, quelle que soit la langue du navigateur ;
+    nombres saisis acceptés avec virgule ou point (« 1 234,567 », « 1234.567 », « 1.234,5 ») ; une saisie ambiguë
+    (« 1.234.567 ») est refusée ; messages de saisie en français.
+  - Les champs numériques restent remplis avec un point (seul format accepté par le navigateur).
+  - Montants à 3 décimales et « DT » : commandes client (liste, fiche, modification), fiche article (prix fournisseurs),
+    modèles des commandes fournisseur, scripts des articles (ils formataient en euros, 2 décimales).
+    Facture à l'écran : TVA et remise en « % », quantités sans zéros inutiles.
+  - Test qui interdit le format monétaire de la culture (« C ») et les euros dans les vues, les scripts et les modèles.
+- **Vérifié** : 961 tests SQLite, 90 PostgreSQL ; dans le conteneur : facture « 15,750 / 38,485 / 19 % », article saisi
+  dans le navigateur enregistré à 3,125.
+
+### S23 – Sécurité et robustesse (2026-12-22, branche `s23-securite-performance` créée depuis `s22-formats`)
+- **Corrigé [V], failles confirmées par un test qui échouait avant** :
+  - création de catégorie : un formulaire trafiqué pouvait imposer l'identifiant et créer en même temps des
+    sous-catégories et des **articles** ;
+  - création de client : même défaut (identifiant imposé, commandes glissées). Un nouvel objet ne reçoit plus que les
+    champs saisis ; la création et la modification partagent la même liste de champs.
+  - « Modifier une catégorie » plantait (erreur 500) pour toute catégorie jamais modifiée (trouvé en relisant les
+    avertissements de compilation).
+- **Ajouté** : pagination (25 par page, filtres conservés) des factures, bons de livraison et avoirs. Les utilisateurs ne
+  sont pas paginés (quelques comptes).
+- **Page d'erreur** réécrite en français, sans détails techniques ; message précis quand il suffit de recommencer
+  (opération simultanée, fiche modifiée entre-temps : rien n'a été enregistré).
+- **Vérifié, sans changement** :
+  - accès aux Rapports : déjà réservé par rapport et par rôle (TVA et retenues : Admin ; ventes et balance : Admin et
+    Vente ; stock : Admin et Stock), couvert par des tests. Le point de l'audit était erroné.
+  - pages de modification (articles, fournisseurs, catégories, paramètres, clients) : elles recopient déjà les champs
+    un par un.
+- **Décision ouverte (non traitée, volontairement)** : la validation d'un BL ne change pas le statut de la commande client
+  (choix documenté en S9 : le contrôle de quantité protège, le statut reste manuel). Faut-il passer la commande à
+  « Livrée » quand tout est livré, et que faire en cas d'annulation d'un BL ?
+- **Vérifié** : 971 tests SQLite, 90 PostgreSQL.
+
+### S24 – Parcours de bout en bout (2026-12-22, branche `s24-parcours-final` créée depuis `s23-securite-performance`)
+- **Méthode** : base PostgreSQL neuve construite avec les scripts SQL du dépôt, application dans son image Docker, navigateur
+  piloté par script. Deux parcours (35 étapes : installation, paramètres, achat, vente complète jusqu'au règlement et à
+  l'avoir, facture directe, facture mensuelle, annulation de BL, inventaire, rapports et exports Excel, utilisateurs),
+  puis un robot qui ouvre tous les liens avec chacun des trois profils (Admin 68 écrans, Vente 35, Stock 29).
+  Résultat final : aucune erreur serveur, aucune erreur JavaScript, aucun lien cassé ou refusé, stock juste à chaque étape.
+- **Corrigé [V]** (chaque point a été constaté au parcours, puis couvert par un test) :
+  - les **Paramètres** ne s'enregistraient pas depuis le navigateur : la validation du navigateur refusait « 19,00 »
+    (affiché à la française) ; elle lit désormais les nombres comme le serveur (`wwwroot/js/validation-fr.js`) ;
+  - **Supprimer** une catégorie depuis sa fiche menait à une page retirée en S21 (404) et le script de la fiche plantait à
+    l'ouverture ;
+  - listes paginées (commandes clients, clients, fournisseurs, mouvements) : à date ou nom égal, l'ordre était aléatoire,
+    une ligne pouvait apparaître sur deux pages ou sur aucune ; l'identifiant départage désormais ;
+  - noms techniques affichés (« Confirmee », « EnPreparation », « AjustementPositif », « Cheque », y compris dans le
+    journal) : libellés français partout ;
+  - une adresse inexistante affichait une page blanche : page « Page introuvable » en français (le code 404 est conservé) ;
+  - la fiche facture affichait l'identifiant interne du BL au lieu de son numéro ; il est maintenant cliquable ;
+  - l'**accueil** proposait à tous les profils les tuiles Fournisseurs et Réceptions (« Accès refusé » pour un vendeur), et
+    la tuile « commandes d'achat » ouvrait les commandes clients : tuiles et compteurs selon le profil ;
+  - les **icônes** venaient d'un site externe (cdnjs) : sans Internet ou derrière un pare-feu, elles disparaissaient. La
+    police Font Awesome Free 6.5.1 est livrée avec l'application (licence dans `wwwroot/lib/fontawesome`) ; la police
+    Google d'une page est remplacée par la police système ;
+  - barre de navigation : elle débordait entre 992 et 1440 px (bouton Déconnexion hors écran) ; repliée sous 1200 px,
+    titre de l'accueil illisible corrigé ; exemples de saisie français remplacés par des exemples tunisiens.
+- **Reste à faire (repéré, non traité, sans risque fonctionnel)** : plusieurs feuilles de style propres à une page
+  (articles, fournisseurs, commandes, catégories) sont chargées sur toutes les pages par le gabarit commun et redéfinissent
+  les boutons partout. Les retirer demande de revoir chaque écran ; la barre de navigation en est protégée.
+- **Vérifié** : 992 tests SQLite, 90 PostgreSQL, parcours navigateur et robot ci-dessus.

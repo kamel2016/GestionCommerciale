@@ -1,4 +1,4 @@
-﻿// Pages/Suppliers/Edit.cshtml.cs
+﻿// Pages/Fournisseurs/Edit.cshtml.cs
 
 using GestionCommerciale.Data;
 using GestionCommerciale.Models;

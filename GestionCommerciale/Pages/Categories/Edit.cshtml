@@ -36,10 +36,13 @@
                 <i class="fas fa-calendar-plus"></i>
                 <span>Créé le @Model.Category.CreatedAt.ToString("dd/MM/yyyy à HH:mm")</span>
             </div>
-            <div class="metadata-item">
-                <i class="fas fa-calendar-check"></i>
-                <span>Modifié le @Model.Category.UpdatedAt.Value.ToString("dd/MM/yyyy à HH:mm")</span>
-            </div>
+            @if (Model.Category.UpdatedAt.HasValue)
+            {
+                <div class="metadata-item">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Modifié le @Model.Category.UpdatedAt.Value.ToString("dd/MM/yyyy à HH:mm")</span>
+                </div>
+            }
             <div class="metadata-item">
                 <i class="fas fa-fingerprint"></i>
                 <span>ID: @Model.Category.Id</span>
@@ -285,7 +288,10 @@
                 <i class="fas fa-times"></i>
                 Annuler
             </a>
-            <button type="button" class="btn-danger" onclick="confirmDelete(@Model.Category.Id)">
+            @* S24 : suppression réelle par la liste (l'ancienne page Delete était factice et a été retirée en S21).
+               La confirmation est demandée par category-edit.js. *@
+            <button type="submit" class="btn-danger" formnovalidate
+                    formaction="@Url.Page("./Index", "Delete", new { id = Model.Category.Id })">
                 <i class="fas fa-trash"></i>
                 Supprimer
             </button>
@@ -306,15 +312,6 @@
             updateIconPreview();
             updateColorPreview();
         });
-
-        // ============================================
-        // CONFIRMATION DE SUPPRESSION
-        // ============================================
-        function confirmDelete(id) {
-            if (confirm('⚠️ Êtes-vous sûr de vouloir supprimer cette catégorie ?\n\nCette action est irréversible.')) {
-                window.location.href = `/Categories/Delete/${id}`;
-            }
-        }
 
         // ============================================
         // MISE À JOUR DE LA PRÉVISUALISATION ICÔNE

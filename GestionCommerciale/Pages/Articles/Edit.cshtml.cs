@@ -36,6 +36,8 @@ public class EditModel : PageModel
 
     public List<SelectListItem> Categories { get; set; } = new();
     public List<SelectListItem> Units { get; set; } = new();
+    /// <summary>S20 : taux de TVA autorisés (paramètre), plus le taux actuel de l'article s'il a été désactivé.</summary>
+    public List<SelectListItem> TauxTva { get; set; } = new();
     public List<SelectListItem> AvailableSuppliers { get; set; } = new();
     public List<ArticleFournisseur> SupplierPricings { get; set; } = new();
     public List<MouvementStock> Mouvements { get; set; } = new();
@@ -262,6 +264,14 @@ public class EditModel : PageModel
 
         Units = new[] { "Pièce", "Kg", "L", "M", "Boîte", "Paquet" }
             .Select(u => new SelectListItem(u, u)).ToList();
+
+        decimal? tauxEnregistre = Article?.ID > 0
+            ? await _context.Articles.AsNoTracking().Where(a => a.ID == Article.ID).Select(a => (decimal?)a.TauxTVA).FirstOrDefaultAsync()
+            : null;
+        TauxTva = await GestionCommerciale.Services.TauxTvaService.ChoixAsync(_context, tauxEnregistre);
+        // Le choix affiché est celui de la saisie en cours (après une erreur), sinon le taux enregistré.
+        var affiche = Article != null ? GestionCommerciale.Services.TauxTvaService.Valeur(Article.TauxTVA) : null;
+        foreach (var t in TauxTva) t.Selected = t.Value == affiche;
     }
 
     private async Task LoadRelatedAsync(int articleId)
@@ -281,6 +291,7 @@ public class EditModel : PageModel
         Mouvements = await _context.MouvementsStock.AsNoTracking()
             .Where(m => m.ArticleId == articleId)
             .OrderByDescending(m => m.Date)
+            .ThenByDescending(m => m.ID)
             .Take(50)
             .ToListAsync();
     }

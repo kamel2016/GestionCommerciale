@@ -1,0 +1,24 @@
+@model GestionCommerciale.Helpers.PaginationVue
+@* S20 : bloc de pagination commun. Rien n'est affiché s'il n'y a qu'une page. *@
+@if (Model.TotalPages > 1)
+{
+    var debut = Math.Max(1, Model.PageIndex - 2);
+    var fin = Math.Min(Model.TotalPages, Model.PageIndex + 2);
+    <nav aria-label="Pagination" class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted small">Page @Model.PageIndex sur @Model.TotalPages (@Model.TotalItems éléments)</span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                <a class="page-link" asp-page="@ViewContext.RouteData.Values["page"]" asp-all-route-data="Model.RoutePour(Model.PageIndex - 1)">Précédente</a>
+            </li>
+            @for (var p = debut; p <= fin; p++)
+            {
+                <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                    <a class="page-link" asp-page="@ViewContext.RouteData.Values["page"]" asp-all-route-data="Model.RoutePour(p)">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" asp-page="@ViewContext.RouteData.Values["page"]" asp-all-route-data="Model.RoutePour(Model.PageIndex + 1)">Suivante</a>
+            </li>
+        </ul>
+    </nav>
+}

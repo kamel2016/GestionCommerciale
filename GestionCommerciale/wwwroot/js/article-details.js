@@ -61,15 +61,10 @@ function initAlertClosing() {
 }
 
 /**
- * Formate un nombre en devise EUR
+ * Formate un montant en dinars, 3 décimales (S22) : 1 234,500 DT
  */
 function formatCurrency(value) {
-    return new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(value);
+    return Number(value).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' DT';
 }
 
 /**

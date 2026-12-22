@@ -221,6 +221,15 @@ namespace GestionCommerciale.Services
             if (article.CategoryId.HasValue
                 && !await _context.Categories.AnyAsync(c => c.Id == article.CategoryId.Value, cancellationToken))
                 resultat.Erreurs.Add((nameof(Article.CategoryId), "Catégorie introuvable."));
+
+            // S20 : le taux de TVA doit être l'un des taux tenus en paramètre (sauf s'il reste celui déjà enregistré pour l'article).
+            if (resultat.Erreurs.All(e => e.Champ != nameof(Article.TauxTVA)))
+            {
+                decimal? tauxActuel = idExclu == null ? null : await _context.Articles.AsNoTracking()
+                    .Where(a => a.ID == idExclu).Select(a => (decimal?)a.TauxTVA).FirstOrDefaultAsync(cancellationToken);
+                var erreurTva = await TauxTvaService.ControlerAsync(_context, article.TauxTVA, tauxActuel, cancellationToken);
+                if (erreurTva != null) resultat.Erreurs.Add((nameof(Article.TauxTVA), erreurTva));
+            }
         }
 
         // Insensible à la casse et aux espaces en début/fin (même résultat que la collation de SQL Server, mais explicite).

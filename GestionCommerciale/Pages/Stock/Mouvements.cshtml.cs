@@ -37,7 +37,7 @@ namespace GestionCommerciale.Pages.Stock
             if (Du.HasValue) query = query.Where(m => m.Date >= Du.Value);
             if (Au.HasValue) query = query.Where(m => m.Date < Au.Value.AddDays(1));
 
-            Mouvements = await query.OrderByDescending(m => m.Date).ToListAsync();
+            Mouvements = await query.OrderByDescending(m => m.Date).ThenByDescending(m => m.ID).ToListAsync();
             return Page();
         }
     }

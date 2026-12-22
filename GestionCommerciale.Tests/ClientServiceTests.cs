@@ -101,17 +101,31 @@ public class ClientServiceTests : IDisposable
     [Fact]
     public async Task Une_autre_erreur_de_base_n_est_pas_reessayee_et_remonte()
     {
-        // Erreur de base différente de l'index du code : clé primaire (Id) déjà utilisée.
-        _db.Clients.Add(new Client { Id = 50, Code = "CLI-00050", Nom = "Existant" });
-        await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear(); // l'existant n'est plus suivi : seule la base le connaît
+        // Erreur de base différente de l'index du code : un déclencheur refuse toute insertion.
+        // (Avant S23, le test imposait un Id déjà pris ; depuis S23 l'Id saisi est ignoré, voir le test suivant.)
+        await _db.Database.ExecuteSqlRawAsync("CREATE TRIGGER panne BEFORE INSERT ON Clients BEGIN SELECT RAISE(ABORT, 'panne simulée'); END;");
 
         var service = new ClientServiceCodesImposes(_db); // codes réels
         var client = NouveauClient();
-        client.Id = 50;
 
         await Assert.ThrowsAsync<DbUpdateException>(() => service.CreerAsync(client));
         Assert.Equal(1, service.NombreAppels); // un seul essai : pas de nouvelle tentative
+    }
+
+    [Fact]
+    public async Task S23_l_Id_et_les_commandes_d_une_saisie_ne_sont_jamais_repris_a_la_creation()
+    {
+        var service = new ClientServiceCodesImposes(_db);
+        var client = NouveauClient("Saisie forgée");
+        client.Id = 50;
+        client.CommandesClient.Add(new CommandeClient { NumeroCommande = "CC-FORGEE" });
+
+        var resultat = await service.CreerAsync(client);
+
+        Assert.True(resultat.Succes);
+        Assert.NotEqual(50, client.Id);                         // l'Id renvoyé est celui attribué par la base
+        Assert.Equal(0, await _db.CommandesClient.CountAsync());
+        Assert.False(string.IsNullOrEmpty(client.Code));         // le code attribué est rendu à la page
     }
 
     [Fact]

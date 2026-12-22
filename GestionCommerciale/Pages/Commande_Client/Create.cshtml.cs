@@ -66,7 +66,7 @@ namespace GestionCommerciale.Pages.Commande_Client
             if (!lignes.Any())
                 ModelState.AddModelError(string.Empty, "Ajoutez au moins un article à la commande.");
 
-            if (CommandeClient.ClientId == null)
+            if (CommandeClient.ClientId <= 0)   // 0 quand le champ n'est pas envoyé (ClientId n'est jamais null)
                 ModelState.AddModelError("CommandeClient.ClientId", "Le client est obligatoire.");
 
             if (!ModelState.IsValid)

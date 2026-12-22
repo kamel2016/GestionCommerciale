@@ -159,7 +159,7 @@
                                             data-tva="@a.TauxTVA.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                             data-stock="@a.StockDisponible"
                                             data-nom="@a.Libelle">
-                                        @a.Libelle - @a.PrixUnitaireHT.ToString("C")
+                                        @a.Libelle - @GestionCommerciale.Helpers.FormatMontants.Dinars(a.PrixUnitaireHT) DT
                                     </option>
                                 }
                             </select>

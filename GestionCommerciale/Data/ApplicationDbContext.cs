@@ -4,8 +4,12 @@ using System;
 
 namespace GestionCommerciale.Data
 {
-    public class ApplicationDbContext : Microsoft.AspNetCore.Identity.EntityFrameworkCore.IdentityDbContext<Microsoft.AspNetCore.Identity.IdentityUser>
+    public class ApplicationDbContext : Microsoft.AspNetCore.Identity.EntityFrameworkCore.IdentityDbContext<Microsoft.AspNetCore.Identity.IdentityUser>,
+        Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.IDataProtectionKeyContext
     {
+        /// <summary>S19 : clés qui protègent les cookies de connexion et les formulaires, gardées en base pour survivre à un redéploiement.</summary>
+        public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; } = null!;
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
@@ -194,6 +198,13 @@ namespace GestionCommerciale.Data
                 .WithOne(l => l.BonLivraison)
                 .HasForeignKey(l => l.BonLivraisonId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // S20 : une ligne de réception renvoie à la ligne de commande fournisseur reçue (jamais de suppression en cascade).
+            modelBuilder.Entity<LigneBonReception>()
+                .HasOne(l => l.LigneCommandeFournisseur)
+                .WithMany()
+                .HasForeignKey(l => l.LigneCommandeFournisseurId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<LigneBonLivraison>()
                 .HasOne(l => l.LigneCommandeClient)

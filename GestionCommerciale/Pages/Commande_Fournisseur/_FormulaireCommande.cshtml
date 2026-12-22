@@ -1,0 +1,117 @@
+@model (GestionCommerciale.Pages.Commande_Fournisseur.FormulaireCommande Saisie, GestionCommerciale.Pages.Commande_Fournisseur.ListesCommande Listes)
+@using System.Globalization
+@{
+    var s = Model.Saisie;
+    var inv = CultureInfo.InvariantCulture;
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-5">
+        <label class="form-label" for="Saisie_FournisseurId">Fournisseur <span class="text-danger">*</span></label>
+        <select id="Saisie_FournisseurId" name="Saisie.FournisseurId" class="form-select" required>
+            <option value="">-- Choisir un fournisseur --</option>
+            @foreach (var f in Model.Listes.Fournisseurs)
+            {
+                <option value="@f.Value" selected="@(f.Value == s.FournisseurId?.ToString())">@f.Text</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="Saisie_DateLivraisonPrevue">Livraison prévue</label>
+        <input id="Saisie_DateLivraisonPrevue" name="Saisie.DateLivraisonPrevue" type="date" class="form-control"
+               value="@(s.DateLivraisonPrevue?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div class="col-md-12">
+        <label class="form-label" for="Saisie_Commentaire">Commentaire</label>
+        <textarea id="Saisie_Commentaire" name="Saisie.Commentaire" class="form-control" rows="2" maxlength="1000">@s.Commentaire</textarea>
+    </div>
+</div>
+
+<table class="table align-middle" id="lignes">
+    <thead>
+        <tr>
+            <th>Article</th>
+            <th style="width:120px">Quantité</th>
+            <th style="width:170px">Prix unitaire HT (DT)</th>
+            <th style="width:90px" class="text-end">TVA</th>
+            <th style="width:150px" class="text-end">Montant HT</th>
+            <th style="width:50px"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (int i = 0; i < s.Lignes.Count; i++)
+        {
+            var l = s.Lignes[i];
+            <tr class="ligne">
+                <td>
+                    <select name="Saisie.Lignes[@i].ArticleId" class="form-select article">
+                        <option value="">-- Choisir un article --</option>
+                        @foreach (var a in Model.Listes.Articles)
+                        {
+                            <option value="@a.Id" data-prix="@a.PrixAchatHT.ToString(inv)" data-tva="@a.TauxTVA.ToString("0.##", inv)"
+                                    selected="@(a.Id == l.ArticleId)">@a.Texte</option>
+                        }
+                    </select>
+                </td>
+                <td><input type="number" name="Saisie.Lignes[@i].Quantite" value="@l.Quantite" min="1" step="1" class="form-control quantite" /></td>
+                <td><input type="number" name="Saisie.Lignes[@i].PrixUnitaireHT" value="@(l.PrixUnitaireHT?.ToString(inv))" min="0" step="0.001" class="form-control prix" /></td>
+                <td class="text-end tva"></td>
+                <td class="text-end montant"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger retirer" title="Retirer la ligne">&times;</button></td>
+            </tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr><th colspan="4" class="text-end">Total HT (estimation, recalculé à l'enregistrement)</th><th class="text-end" id="totalHT"></th><th></th></tr>
+    </tfoot>
+</table>
+<button type="button" id="ajouter" class="btn btn-outline-secondary mb-3">Ajouter une ligne</button>
+
+<script>
+    (function () {
+        const corps = document.querySelector('#lignes tbody');
+        const fr = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        function renumeroter() {
+            corps.querySelectorAll('tr.ligne').forEach(function (tr, i) {
+                tr.querySelectorAll('[name^="Saisie.Lignes["]').forEach(function (c) {
+                    c.name = c.name.replace(/^Saisie\.Lignes\[\d+\]/, 'Saisie.Lignes[' + i + ']');
+                });
+            });
+        }
+        function recalculer() {
+            let total = 0;
+            corps.querySelectorAll('tr.ligne').forEach(function (tr) {
+                const opt = tr.querySelector('select.article').selectedOptions[0];
+                const q = parseFloat(tr.querySelector('.quantite').value) || 0;
+                const p = parseFloat(tr.querySelector('.prix').value) || 0;
+                tr.querySelector('.tva').textContent = opt && opt.dataset.tva !== undefined ? opt.dataset.tva + ' %' : '';
+                const m = Math.round(q * p * 1000) / 1000;
+                tr.querySelector('.montant').textContent = opt && opt.value ? fr.format(m) : '';
+                total += opt && opt.value ? m : 0;
+            });
+            document.getElementById('totalHT').textContent = fr.format(total);
+        }
+        corps.addEventListener('change', function (e) {
+            if (e.target.classList.contains('article')) {
+                const opt = e.target.selectedOptions[0];
+                const prix = e.target.closest('tr').querySelector('.prix');
+                if (opt && opt.dataset.prix !== undefined) prix.value = opt.dataset.prix;   // prix d'achat de la fiche, modifiable
+            }
+            recalculer();
+        });
+        corps.addEventListener('input', recalculer);
+        document.getElementById('ajouter').addEventListener('click', function () {
+            const copie = corps.querySelector('tr.ligne').cloneNode(true);
+            copie.querySelector('select').value = '';
+            copie.querySelector('.quantite').value = 1;
+            copie.querySelector('.prix').value = '';
+            corps.appendChild(copie);
+            renumeroter();
+            recalculer();
+        });
+        corps.addEventListener('click', function (e) {
+            if (!e.target.classList.contains('retirer')) return;
+            if (corps.querySelectorAll('tr.ligne').length > 1) { e.target.closest('tr').remove(); renumeroter(); recalculer(); }
+        });
+        recalculer();
+    })();
+</script>

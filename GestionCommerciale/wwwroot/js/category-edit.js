@@ -11,8 +11,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const codeInput = document.getElementById('Category_Code');
     const nameInput = document.getElementById('Category_Name');
     const descriptionInput = document.getElementById('Category_Description');
-    const iconInput = document.getElementById('Category_Icon');
-    const colorInput = document.getElementById('Category_Color');
+    // S24 : la page nomme ces champs « iconInput » et « colorText » ; le script cherchait d'autres identifiants et
+    // plantait à l'ouverture (aucune de ses fonctions ne marchait).
+    const iconInput = document.getElementById('Category_Icon') || document.getElementById('iconInput');
+    const colorInput = document.getElementById('Category_Color') || document.getElementById('colorText');
     const isActiveSwitch = document.getElementById('Category_IsActive');
     const parentSelect = document.getElementById('Category_ParentCategoryId');
 
@@ -31,12 +33,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // ============================================
     // ÉCOUTEURS D'ÉVÉNEMENTS
     // ============================================
-    codeInput.addEventListener('input', handleCodeInput);
-    nameInput.addEventListener('input', handleNameInput);
-    descriptionInput.addEventListener('input', updatePreview);
-    iconInput.addEventListener('input', handleIconInput);
-    colorInput.addEventListener('input', handleColorInput);
-    isActiveSwitch.addEventListener('change', handleStatusChange);
+    if (codeInput) codeInput.addEventListener('input', handleCodeInput);
+    if (nameInput) nameInput.addEventListener('input', handleNameInput);
+    if (descriptionInput) descriptionInput.addEventListener('input', updatePreview);
+    if (iconInput) iconInput.addEventListener('input', handleIconInput);
+    if (colorInput) colorInput.addEventListener('input', handleColorInput);
+    if (isActiveSwitch) isActiveSwitch.addEventListener('change', handleStatusChange);
 
     // Validation en temps réel
     form.addEventListener('submit', handleFormSubmit);
@@ -143,37 +145,24 @@ document.addEventListener('DOMContentLoaded', function () {
     // MISE À JOUR DE LA PRÉVISUALISATION
     // ============================================
     function updatePreview() {
-        // Récupérer les valeurs actuelles
-        const code = codeInput.value || 'CODE';
-        const name = nameInput.value || 'Nom de la catégorie';
-        const description = descriptionInput.value || 'Description de la catégorie';
-        const icon = iconInput.value || 'fas fa-folder';
-        const color = colorInput.value || '#2196F3';
-        const isActive = isActiveSwitch.checked;
+        // S24 : chaque élément d'aperçu n'est mis à jour que s'il existe sur la page. L'icône et sa couleur de fond sont
+        // gérées par le script de la page (updateIconPreview, updateColorPreview).
+        const code = (codeInput && codeInput.value) || 'CODE';
+        const name = (nameInput && nameInput.value) || 'Nom de la catégorie';
+        const description = (descriptionInput && descriptionInput.value) || 'Description de la catégorie';
+        const color = (colorInput && colorInput.value) || '#2196F3';
+        const isActive = isActiveSwitch ? isActiveSwitch.checked : true;
 
-        // Mettre à jour la carte de prévisualisation
-        previewCard.style.borderColor = color;
-        previewCard.style.background = `linear-gradient(135deg, ${color}15 0%, ${color}05 100%)`;
-
-        previewIcon.className = icon;
-        previewIcon.style.color = color;
-
-        previewName.textContent = name;
-        previewName.style.color = color;
-
-        previewDescription.textContent = description;
-
-        previewCode.textContent = code;
-        previewCode.style.background = `${color}20`;
-        previewCode.style.color = color;
-
-        // Mettre à jour le statut
-        if (isActive) {
-            previewStatus.innerHTML = '<i class="fas fa-check-circle"></i> Active';
-            previewStatus.className = 'preview-status status-active';
-        } else {
-            previewStatus.innerHTML = '<i class="fas fa-times-circle"></i> Inactive';
-            previewStatus.className = 'preview-status status-inactive';
+        if (previewCard) {
+            previewCard.style.borderColor = color;
+            previewCard.style.background = `linear-gradient(135deg, ${color}15 0%, ${color}05 100%)`;
+        }
+        if (previewName) previewName.textContent = name;
+        if (previewDescription) previewDescription.textContent = description;
+        if (previewCode) previewCode.textContent = code;
+        if (previewStatus) {
+            previewStatus.innerHTML = isActive ? '<i class="fas fa-check-circle"></i> Active' : '<i class="fas fa-times-circle"></i> Inactive';
+            previewStatus.className = 'preview-status ' + (isActive ? 'status-active' : 'status-inactive');
         }
     }
 

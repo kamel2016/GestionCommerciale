@@ -39,6 +39,18 @@ namespace GestionCommerciale.Models
         [Display(Name = "Logo (chemin)")]
         public string? LogoPath { get; set; }
 
+        /// <summary>S19 : image du logo gardée en base (un fichier du conteneur serait perdu au redéploiement). Jamais saisie par formulaire.</summary>
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public byte[]? LogoContenu { get; set; }
+
+        /// <summary>S19 : type de l'image du logo (image/png ou image/jpeg), déduit de son contenu.</summary>
+        [StringLength(50)]
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string? LogoTypeMime { get; set; }
+
+        /// <summary>Vrai s'il y a un logo, en base (S19) ou, pour une ancienne installation, sous forme de fichier.</summary>
+        public bool AUnLogo() => LogoContenu is { Length: > 0 } || !string.IsNullOrEmpty(LogoPath);
+
         // ============================================
         // PARAMÈTRES FISCAUX TUNISIE
         // ============================================

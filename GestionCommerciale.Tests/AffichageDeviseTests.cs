@@ -19,9 +19,27 @@ public class AffichageDeviseTests
     {
         var details = Lire(Path.Combine(AppContext.BaseDirectory, "Pages", "Articles", "Details.cshtml"));
 
-        Assert.Contains("@supplier.PrixGrosHT.ToString(\"N2\")</strong> DT", details);
-        Assert.Contains("@supplier.PrixDetailHT.ToString(\"N2\") DT", details);
+        // S22 : 3 décimales (millime), format français.
+        Assert.Contains("FormatMontants.Dinars(supplier.PrixGrosHT)</strong> DT", details);
+        Assert.Contains("FormatMontants.Dinars(supplier.PrixDetailHT) DT", details);
         Assert.DoesNotContain("€", details);
+    }
+
+    [Fact]
+    public void Aucune_vue_n_affiche_un_montant_au_format_monetaire_de_la_culture_ni_en_euros()
+    {
+        // S22 : le format « C » affichait « ¤ » sous Linux et « € » sous Windows ; les scripts formataient en EUR.
+        var racine = RacineProjet();
+        var vues = Directory.EnumerateFiles(Path.Combine(racine, "Pages"), "*.cshtml", SearchOption.AllDirectories)
+            .Where(f => Regex.IsMatch(Lire(f), @"ToString\(""C\d?""\)|\{0:C\d?\}")).ToList();
+        var scripts = Directory.EnumerateFiles(Path.Combine(racine, "wwwroot", "js"), "*.js")
+            .Where(f => File.ReadAllText(f).Contains("currency:")).ToList();
+        var modeles = Directory.EnumerateFiles(Path.Combine(racine, "Models"), "*.cs")
+            .Where(f => File.ReadAllText(f).Contains("{0:C}")).ToList();
+
+        Assert.Empty(vues);
+        Assert.Empty(scripts);
+        Assert.Empty(modeles);
     }
 
     [Fact]
@@ -41,13 +59,14 @@ public class AffichageDeviseTests
     }
 
     [Fact]
-    public void Le_script_de_details_des_receptions_lit_le_meme_suffixe_que_celui_affiche_par_la_vue()
+    public void Le_detail_des_receptions_affiche_les_montants_en_dinars_au_millime_sans_script()
     {
+        // S20 : la page est réécrite côté serveur ; plus de script qui relise les montants affichés (ancien goods-receipt-details.js).
         var racine = RacineProjet();
-        var js = File.ReadAllText(Path.Combine(racine, "wwwroot", "js", "goods-receipt-details.js"));
         var vue = File.ReadAllText(Path.Combine(racine, "Pages", "GoodsReceipt", "Details.cshtml"));
 
-        Assert.Contains("replace(' DT', '')", js);                                 // le script retire le suffixe pour relire le montant
-        Assert.Contains("LineAmountIncludingTax.ToString(\"N2\") DT", vue);       // la vue affiche ce suffixe
+        Assert.DoesNotContain("goods-receipt-details.js", vue);
+        Assert.Contains("FormatMontants.Dinars(b.MontantTTC) DT", vue);
+        Assert.False(File.Exists(Path.Combine(racine, "wwwroot", "js", "goods-receipt-details.js")));
     }
 }
