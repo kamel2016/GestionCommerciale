@@ -1033,3 +1033,22 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 6 tests (validation complète avec stock et rebut, plafond des quantités, saisies refusées, avoir laissé en
   brouillon, facture déjà réglée, droits) ; 1163 tests SQLite, 100 PostgreSQL ; navigateur : retour saisi, quantité trop
   grande refusée, retour validé (avoir AV créé, stock 10 → 12), page mobile.
+
+### S47 – Remises par quantité (2026-12-23, branche `s47-remises-quantite` créée depuis `s46-retours-clients`)
+- **Tarifs et remises > « Remises par quantité »** : un pourcentage pour toute une **catégorie** d'articles (ou pour tous les
+  articles), à partir d'un seuil compté **en pièces ou en cartons**. Exemple : Boissons, −3 % dès 5 cartons, −5 % dès 10.
+  Complète les prix dégressifs de S34 sans saisir un prix article par article.
+- **Règle de prix** (`TarifService`, la même partout : commandes, factures, devis, terrain, portail) : un article qui a ses
+  propres prix dégressifs garde ceux-là ; sinon les remises de sa catégorie, ou à défaut celles de « tous les articles »,
+  deviennent des paliers : seuil en pièces (cartons × pièces par carton), prix = prix du client (vente ou grille) moins la
+  remise. Une règle en cartons ne s'applique pas à un article sans nombre de pièces par carton. Le palier ne joue que s'il
+  baisse le prix ; la remise du client s'ajoute ensuite comme avant.
+- **Réglage** : suit l'interrupteur existant « Utiliser des prix dégressifs selon la quantité » (désactivé : aucun prix ne
+  change, les règles sont conservées). Création, remplacement et suppression notés au journal ; page réservée à
+  l'administrateur.
+- **Migration `S47RemisesQuantite`** : table `RemisesQuantite`. Script `docs/migrations/S47-remises-quantite.sql`.
+- **Supposé, à confirmer** : la remise par quantité se compte **par ligne** (quantité d'un même article), pas sur le total
+  d'une catégorie dans la commande ; elle n'est pas cumulée avec un prix dégressif propre à l'article.
+- **Vérifié** : 6 tests (cartons traduits en pièces, bon palier, règle en cartons ignorée sans pièces par carton, catégorie
+  prioritaire, prix propre prioritaire, désactivé, appliqué au prix de grille, droits et remplacement) ; 1169 tests SQLite,
+  100 PostgreSQL ; navigateur : règle « 2 cartons −5 % » créée, prix proposé 0,800 DT à 6 pièces puis 0,760 DT à 12.

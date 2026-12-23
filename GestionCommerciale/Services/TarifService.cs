@@ -26,6 +26,8 @@ namespace GestionCommerciale.Services
     /// 2. Grilles activées et client rattaché à une grille active : prix propre à la grille pour cet article s'il existe,
     ///    sinon prix de vente diminué de la remise de la grille.
     /// 3. Prix dégressifs activés : le palier le plus élevé atteint par la quantité s'applique s'il est plus bas que le prix obtenu.
+    ///    S47 : un article sans prix dégressif propre reçoit les remises par quantité de sa catégorie (à défaut, celles de « tous
+    ///    les articles »), traduites en paliers : seuil en pièces (cartons × pièces par carton), prix = prix de l'étape 2 − remise.
     /// La remise du client (fiche client) s'ajoute ensuite, sur le document, si elle est activée dans les paramètres.
     /// </summary>
     public class TarifService
@@ -62,7 +64,7 @@ namespace GestionCommerciale.Services
                     paliers[gp.Key] = gp.OrderBy(x => x.QuantiteMin).Select(x => (x.QuantiteMin, x.PrixHT)).ToList();
             }
 
-            return new TarifClient
+            var tarif = new TarifClient
             {
                 Remise = p.RemiseClientAutomatique ? client?.RemiseDefaut ?? 0m : 0m,
                 Grille = grille?.Nom,
@@ -71,6 +73,26 @@ namespace GestionCommerciale.Services
                 PrixGrille = prixGrille,
                 Paliers = paliers
             };
+
+            // S47 : remises par quantité (par catégorie, sinon pour tous les articles), pour les articles sans prix dégressif propre.
+            if (p.PrixDegressifsActifs && await _db.RemisesQuantite.AnyAsync())
+            {
+                var regles = await _db.RemisesQuantite.AsNoTracking().ToListAsync();
+                var infos = await articles.Where(a => !paliers.Keys.Contains(a.ID)).Select(a => new { a.ID, a.CategoryId, a.PiecesParCarton }).ToListAsync();
+                foreach (var a in infos)
+                {
+                    var applicables = regles.Where(r => r.CategoryId == a.CategoryId && a.CategoryId != null).ToList();
+                    if (applicables.Count == 0) applicables = regles.Where(r => r.CategoryId == null).ToList();
+                    var prix = PrixAvantPaliers(tarif, a.ID).PrixHT;
+                    var liste = applicables
+                        .Select(r => (Seuil: r.EnCartons ? (a.PiecesParCarton is > 0 ? r.Seuil * a.PiecesParCarton.Value : 0) : r.Seuil, r.RemisePourcent))
+                        .Where(r => r.Seuil >= 1)
+                        .GroupBy(r => r.Seuil).Select(g => (QuantiteMin: g.Key, PrixHT: CalculTotaux.Arrondir(prix * (1 - g.Max(x => x.RemisePourcent) / 100m))))
+                        .OrderBy(r => r.QuantiteMin).ToList();
+                    if (liste.Count > 0) paliers[a.ID] = liste;
+                }
+            }
+            return tarif;
         }
 
         /// <summary>Prix HT d'un article avant les prix dégressifs : prix de vente, ou prix de la grille du client.</summary>

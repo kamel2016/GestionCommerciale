@@ -21,6 +21,13 @@ namespace GestionCommerciale.Pages.Tarifs
         public List<LigneGrille> Grilles { get; private set; } = new();
         public List<LignePalier> Paliers { get; private set; } = new();
         public List<SelectListItem> Articles { get; private set; } = new();
+        public record LigneRemiseQuantite(int Id, string Categorie, int Seuil, bool EnCartons, decimal Remise, int NbArticles);
+        public List<LigneRemiseQuantite> RemisesQuantite { get; private set; } = new();
+        public List<SelectListItem> Categories { get; private set; } = new();
+        [BindProperty] public int? RqCategorieId { get; set; }
+        [BindProperty] public int? RqSeuil { get; set; }
+        [BindProperty] public bool RqEnCartons { get; set; }
+        [BindProperty] public decimal? RqRemise { get; set; }
 
         [BindProperty] public string? NomGrille { get; set; }
         [BindProperty] public decimal? RemiseGrille { get; set; }
@@ -65,6 +72,46 @@ namespace GestionCommerciale.Pages.Tarifs
             return RedirectToPage(null, null, "degressifs");
         }
 
+        /// <summary>S47 : remise par quantité (catégorie ou tous les articles, seuil en pièces ou en cartons). Même seuil : la remise est remplacée.</summary>
+        public async Task<IActionResult> OnPostRemiseQuantiteAsync()
+        {
+            int? categorie = RqCategorieId is > 0 ? RqCategorieId : null;
+            string nom = "tous les articles";
+            if (categorie != null)
+            {
+                var c = await _db.Categories.AsNoTracking().FirstOrDefaultAsync(x => x.Id == categorie);
+                if (c == null) ModelState.AddModelError(nameof(RqCategorieId), "Catégorie inconnue.");
+                else nom = c.Name;
+            }
+            if (RqSeuil is not >= 1 || RqSeuil > 100000) ModelState.AddModelError(nameof(RqSeuil), RqEnCartons ? "Le seuil commence à 1 carton." : "Le seuil commence à 2 pièces au moins.");
+            else if (!RqEnCartons && RqSeuil < 2) ModelState.AddModelError(nameof(RqSeuil), "Le seuil commence à 2 pièces au moins.");
+            if (RqRemise is not (> 0 and < 100)) ModelState.AddModelError(nameof(RqRemise), "La remise doit être comprise entre 0 et 100 % (exclus).");
+            if (!ModelState.IsValid) { await ChargerAsync(); return Page(); }
+
+            int seuil = RqSeuil!.Value; decimal remise = Math.Round(RqRemise!.Value, 2);
+            var existante = await _db.RemisesQuantite.FirstOrDefaultAsync(r => r.CategoryId == categorie && r.Seuil == seuil && r.EnCartons == RqEnCartons);
+            if (existante != null) existante.RemisePourcent = remise;
+            else _db.RemisesQuantite.Add(new RemiseQuantite { CategoryId = categorie, Seuil = seuil, EnCartons = RqEnCartons, RemisePourcent = remise });
+            await _db.SaveChangesAsync();
+            var unite = RqEnCartons ? (seuil > 1 ? "cartons" : "carton") : "pièces";
+            await _journal.NoterAsync("Tarifs", $"Remise par quantité, {nom} : dès {seuil} {unite}, −{remise:0.##} %");
+            TempData["Succes"] = $"Remise enregistrée : {nom}, dès {seuil} {unite}, −{remise.ToString("0.##", new System.Globalization.CultureInfo("fr-FR"))} %.";
+            return RedirectToPage(null, null, "remises-quantite");
+        }
+
+        public async Task<IActionResult> OnPostSupprimerRemiseQuantiteAsync(int id)
+        {
+            var r = await _db.RemisesQuantite.Include(x => x.Category).FirstOrDefaultAsync(x => x.Id == id);
+            if (r != null)
+            {
+                _db.RemisesQuantite.Remove(r);
+                await _db.SaveChangesAsync();
+                await _journal.NoterAsync("Tarifs", $"Remise par quantité supprimée ({r.Category?.Name ?? "tous les articles"}, dès {r.Seuil} {(r.EnCartons ? "cartons" : "pièces")})");
+                TempData["Succes"] = "Remise supprimée.";
+            }
+            return RedirectToPage(null, null, "remises-quantite");
+        }
+
         public async Task<IActionResult> OnPostSupprimerPalierAsync(int id)
         {
             var p = await _db.PrixDegressifs.Include(x => x.Article).FirstOrDefaultAsync(x => x.Id == id);
@@ -86,6 +133,15 @@ namespace GestionCommerciale.Pages.Tarifs
             Paliers = await _db.PrixDegressifs.AsNoTracking()
                 .OrderBy(p => p.Article!.Reference).ThenBy(p => p.QuantiteMin)
                 .Select(p => new LignePalier(p.Id, p.ArticleId, p.Article!.Reference, p.Article.Libelle, p.Article.PrixVenteHT, p.QuantiteMin, p.PrixHT)).ToListAsync();
+            var regles = await _db.RemisesQuantite.AsNoTracking().Include(r => r.Category).ToListAsync();
+            var parCategorie = await _db.Articles.AsNoTracking().Where(a => a.EstActif).GroupBy(a => a.CategoryId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key ?? 0, x => x.N);
+            var avecRegle = regles.Where(r => r.CategoryId != null).Select(r => r.CategoryId!.Value).ToHashSet();
+            var horsRegle = parCategorie.Where(x => !avecRegle.Contains(x.Key)).Sum(x => x.Value);
+            RemisesQuantite = regles.OrderBy(r => r.CategoryId == null ? "" : r.Category!.Name).ThenBy(r => r.EnCartons).ThenBy(r => r.Seuil)
+                .Select(r => new LigneRemiseQuantite(r.Id, r.Category?.Name ?? "Tous les articles", r.Seuil, r.EnCartons, r.RemisePourcent,
+                    r.CategoryId == null ? horsRegle : parCategorie.GetValueOrDefault(r.CategoryId.Value))).ToList();
+            Categories = await _db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name)
+                .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name }).ToListAsync();
             Articles = await _db.Articles.AsNoTracking().Where(a => a.EstActif).OrderBy(a => a.Reference)
                 .Select(a => new SelectListItem { Value = a.ID.ToString(), Text = a.Reference + " – " + a.Libelle }).ToListAsync();
         }

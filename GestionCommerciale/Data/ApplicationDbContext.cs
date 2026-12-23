@@ -56,6 +56,7 @@ namespace GestionCommerciale.Data
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
         public DbSet<PrixGrille> PrixGrilles => Set<PrixGrille>();
         public DbSet<PrixDegressif> PrixDegressifs => Set<PrixDegressif>();
+        public DbSet<RemiseQuantite> RemisesQuantite => Set<RemiseQuantite>();     // S47
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -357,6 +358,12 @@ namespace GestionCommerciale.Data
                 e.ToTable("PrixDegressifs");
                 e.HasIndex(p => new { p.ArticleId, p.QuantiteMin }).IsUnique();
                 e.HasOne(p => p.Article).WithMany().HasForeignKey(p => p.ArticleId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<RemiseQuantite>(e =>
+            {
+                e.ToTable("RemisesQuantite");
+                e.HasIndex(r => new { r.CategoryId, r.Seuil, r.EnCartons }).IsUnique();
+                e.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // ===== Client =====

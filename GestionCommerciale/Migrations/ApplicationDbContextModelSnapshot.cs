@@ -2361,6 +2361,34 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("Reglements");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.RemiseQuantite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EnCartons")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("RemisePourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Seuil")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId", "Seuil", "EnCartons")
+                        .IsUnique();
+
+                    b.ToTable("RemisesQuantite", (string)null);
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.RetourClient", b =>
                 {
                     b.Property<int>("Id")
@@ -3422,6 +3450,16 @@ namespace GestionCommerciale.Migrations
                         .IsRequired();
 
                     b.Navigation("Facture");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.RemiseQuantite", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.RetourClient", b =>
