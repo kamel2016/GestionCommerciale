@@ -24,8 +24,12 @@ services:
           name: gestioncommerciale-db
           property: connectionString
       # Base neuve : tables créées au premier démarrage avec les scripts relus du dépôt, UNIQUEMENT si la base est vide.
-      # Une base déjà remplie n'est jamais modifiée : les migrations suivantes s'appliquent à la main après relecture.
       - key: Base__InitialisationAuto
+        value: "true"
+      # S41 (accord du propriétaire) : base déjà remplie : les scripts relus de docs/migrations qui lui manquent sont
+      # appliqués au démarrage, chacun en transaction (tout ou rien). Mettre "false" en production chez un client pour
+      # revenir à l'application manuelle après sauvegarde. Absente, cette variable prend la valeur de la précédente.
+      - key: Base__MigrationAuto
         value: "true"
       # Derrière le serveur mandataire de Render : adresse du client et https transmis par Render.
       - key: Hebergement__Mandataire

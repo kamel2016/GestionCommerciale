@@ -99,8 +99,11 @@ var app = builder.Build();
 
 // S25 : base neuve (Render) : tables créées au démarrage avec les scripts relus du dépôt, seulement si la base est vide et
 // si Base__InitialisationAuto vaut true. Voir Infrastructure/BaseDeDonnees.cs.
-if (app.Configuration.GetValue<bool>(BaseDeDonnees.CleInitialisationAuto))
-    await BaseDeDonnees.InitialiserSiVideAsync(connectionString, app.Logger);
+// S41 : Base__MigrationAuto (par défaut : même valeur) applique aussi à une base déjà remplie les scripts qui lui manquent.
+var initialisationAuto = app.Configuration.GetValue<bool>(BaseDeDonnees.CleInitialisationAuto);
+var migrationAuto = app.Configuration.GetValue<bool?>(BaseDeDonnees.CleMigrationAuto) ?? initialisationAuto;
+if (initialisationAuto || migrationAuto)
+    await BaseDeDonnees.InitialiserSiVideAsync(connectionString, app.Logger, miseAJour: migrationAuto);
 
 // Aucun paramètre de société n'est créé au démarrage (S18c) : l'administrateur les saisit dans la page Paramètres. Tant qu'il
 // ne l'a pas fait, la page d'accueil l'en avertit et la facturation est refusée avec un message clair.
