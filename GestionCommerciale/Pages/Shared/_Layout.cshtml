@@ -90,6 +90,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Articles/Index"><i class="fa-solid fa-box"></i>Articles</a>
                         @{ a = Actif(new[] { "/categories" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Categories/Index"><i class="fa-solid fa-tags"></i>Catégories</a>
+                        @{ a = Actif(new[] { "/stock/inventaire" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Inventaire"><i class="fa-solid fa-clipboard-check"></i>Inventaire</a>
                         @{ a = Actif(new[] { "/stock/reapprovisionnement" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Reapprovisionnement"><i class="fa-solid fa-triangle-exclamation"></i>À réapprovisionner</a>
                     </div>

@@ -631,3 +631,16 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   le comptable : information manquante).
 - **Vérifié** : 4 tests du service, 1 test d'accès, parcours navigateur (lettre PDF, e-mail reçu par un serveur SMTP local
   avec lettre et facture jointes, appel noté, historique), 1039 tests SQLite, 93 PostgreSQL.
+
+### S30 – Inventaire (2026-12-23, branche `s30-inventaire` créée depuis `s29-relances`)
+- **Ajouté** : menu Stock → « Inventaire » : feuille de comptage PDF (avec ou sans stock théorique), saisie des quantités
+  comptées (tout le stock ou une catégorie), recherche par référence / désignation / code-barres (douchette : Entrée
+  place le curseur sur la quantité), écarts et valeur calculés à l'écran, saisie gardée dans le navigateur jusqu'à la validation.
+- **Validation** : chaque écart devient un ajustement positif ou négatif numéroté `INV-AAAA-NNNNN`, en une transaction ;
+  les articles non comptés ne sont pas touchés ; si un stock a changé pendant le comptage, rien n'est validé et les lignes
+  concernées sont signalées. Journal des actions. Historique et détail des inventaires.
+- **Aucune migration** : l'inventaire validé est retrouvé par ses mouvements (source « Inventaire », référence = numéro).
+- **Supposé** : la valeur des écarts utilise le prix d'achat HT de la fiche (le CMUP n'est pas calculé dans l'application).
+  Règle de valorisation du stock à confirmer avec le comptable.
+- **Vérifié** : 8 tests du service, 1 test HTTP, 1 test PostgreSQL, parcours navigateur (douchette, brouillon repris après
+  rechargement, feuille PDF, validation, mouvement créé), 1048 tests SQLite, 94 PostgreSQL.

@@ -82,6 +82,7 @@ builder.Services.Configure<ReglagesCourriel>(builder.Configuration.GetSection(Re
 builder.Services.AddScoped<IEnvoiCourriel, EnvoiCourrielSmtp>();
 builder.Services.AddScoped<CourrielDocuments>();
 builder.Services.AddScoped<RelanceService>();   // S29 : relances des impayés
+builder.Services.AddScoped<InventaireService>();   // S30 : inventaire physique
 
 var app = builder.Build();
 

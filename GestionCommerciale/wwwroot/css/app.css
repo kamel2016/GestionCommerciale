@@ -558,3 +558,12 @@ details > summary { color: var(--faience); cursor: pointer; font-weight: 500; }
 /* S28 : pièce jointe de l'e-mail */
 .piece-jointe { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border: 1px dashed var(--trait); border-radius: var(--rayon-petit); background: #fafbfc; }
 .piece-jointe .fa-file-pdf { color: var(--grenade); }
+
+/* S30 : inventaire */
+.table-inventaire .col-compte { width: 9rem; }
+.table-inventaire .ligne-groupe th { background: var(--chaux); font-size: .8rem; color: var(--gris); font-weight: 600; padding-top: .9rem; }
+.table-inventaire tr.ecart-plus [data-ecart] { color: var(--olive); font-weight: 600; }
+.table-inventaire tr.ecart-moins [data-ecart] { color: var(--grenade); font-weight: 600; }
+.table-inventaire tr.compte:not(.ecart-plus):not(.ecart-moins) [data-ecart] { color: var(--gris); }
+.inventaire-pied { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; box-shadow: 0 -4px 16px rgba(16, 24, 40, .06); }
+.inventaire-resume { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: baseline; width: 100%; }
