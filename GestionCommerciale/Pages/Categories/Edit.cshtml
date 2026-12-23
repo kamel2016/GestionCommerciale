@@ -4,22 +4,19 @@
     ViewData["Title"] = "Modifier la Catégorie";
 }
 
-<link rel="stylesheet" href="~/css/category-form.css" />
 
-<div class="form-container">
+<div class="form-page">
 
     <!-- ============================================
          EN-TÊTE DE LA PAGE
          ============================================ -->
-    <div class="page-header">
-        <div class="page-title-section">
-            <h1 class="page-title">
-                <i class="fas fa-edit"></i>
-                Modifier la Catégorie
+    <div class="page-head">
+        <div>
+            <h1>Modifier la Catégorie
             </h1>
-            <p class="page-subtitle">Modifiez les informations de la catégorie</p>
+            <p class="page-sous-titre">Modifiez les informations de la catégorie</p>
         </div>
-        <div class="header-actions">
+        <div class="page-actions">
             <a asp-page="./Index" class="btn-secondary">
                 <i class="fas fa-arrow-left"></i>
                 Retour à la liste
@@ -30,7 +27,7 @@
     <!-- ============================================
          MÉTADONNÉES DE LA CATÉGORIE
          ============================================ -->
-    <div class="metadata-section">
+    <div class="panel bloc-form">
         <div class="metadata-info">
             <div class="metadata-item">
                 <i class="fas fa-calendar-plus"></i>
@@ -62,22 +59,20 @@
         <!-- ============================================
              SECTION: INFORMATIONS GÉNÉRALES
              ============================================ -->
-        <div class="form-section">
-            <div class="section-header">
-                <h2 class="section-title">
-                    <i class="fas fa-info-circle"></i>
-                    Informations Générales
+        <div class="panel bloc-form">
+            <div class="bloc-titre">
+                <h2 class="section-title">Informations Générales
                 </h2>
-                <p class="section-description">Modifiez les informations de base de la catégorie</p>
+                <p class="form-text">Modifiez les informations de base de la catégorie</p>
             </div>
 
-            <div class="form-row">
+            <div class="grille">
                 <!-- Code de la catégorie -->
-                <div class="form-group">
+                <div class="champ">
                     <label asp-for="Category.Code" class="form-label">
                         <i class="fas fa-barcode"></i>
                         Code de la catégorie
-                        <span class="required">*</span>
+                        <span class="requis">*</span>
                     </label>
                     <input asp-for="Category.Code" 
                            class="form-control" 
@@ -89,11 +84,11 @@
                 </div>
 
                 <!-- Nom de la catégorie -->
-                <div class="form-group">
+                <div class="champ">
                     <label asp-for="Category.Name" class="form-label">
                         <i class="fas fa-tag"></i>
                         Nom de la catégorie
-                        <span class="required">*</span>
+                        <span class="requis">*</span>
                     </label>
                     <input asp-for="Category.Name" 
                            class="form-control" 
@@ -106,7 +101,7 @@
             </div>
 
             <!-- Description -->
-            <div class="form-group">
+            <div class="champ">
                 <label asp-for="Category.Description" class="form-label">
                     <i class="fas fa-align-left"></i>
                     Description
@@ -124,18 +119,16 @@
         <!-- ============================================
              SECTION: APPARENCE
              ============================================ -->
-        <div class="form-section">
-            <div class="section-header">
-                <h2 class="section-title">
-                    <i class="fas fa-palette"></i>
-                    Apparence
+        <div class="panel bloc-form">
+            <div class="bloc-titre">
+                <h2 class="section-title">Apparence
                 </h2>
-                <p class="section-description">Personnalisez l'icône et la couleur de la catégorie</p>
+                <p class="form-text">Personnalisez l'icône et la couleur de la catégorie</p>
             </div>
 
-            <div class="form-row">
+            <div class="grille">
                 <!-- Icône -->
-                <div class="form-group">
+                <div class="champ">
                     <label asp-for="Category.Icon" class="form-label">
                         <i class="fas fa-icons"></i>
                         Icône Font Awesome
@@ -161,7 +154,7 @@
                 </div>
 
                 <!-- Couleur -->
-                <div class="form-group">
+                <div class="champ">
                     <label asp-for="Category.Color" class="form-label">
                         <i class="fas fa-fill-drip"></i>
                         Couleur
@@ -206,25 +199,23 @@
         <!-- ============================================
              SECTION: ORGANISATION
              ============================================ -->
-        <div class="form-section">
-            <div class="section-header">
-                <h2 class="section-title">
-                    <i class="fas fa-sitemap"></i>
-                    Organisation
+        <div class="panel bloc-form">
+            <div class="bloc-titre">
+                <h2 class="section-title">Organisation
                 </h2>
-                <p class="section-description">Définissez la hiérarchie et l'ordre d'affichage</p>
+                <p class="form-text">Définissez la hiérarchie et l'ordre d'affichage</p>
             </div>
 
-            <div class="form-row">
+            <div class="grille">
                 <!-- Catégorie parente -->
-                <div class="form-group">
+                <div class="champ">
                     <label asp-for="Category.ParentCategoryId" class="form-label">
                         <i class="fas fa-folder-tree"></i>
                         Catégorie Parente
                     </label>
                     <select asp-for="Category.ParentCategoryId" 
                             asp-items="Model.ParentCategoriesList"
-                            class="form-control">
+                            class="form-select">
                         <option value="">-- Aucune (Catégorie racine) --</option>
                     </select>
                     <span asp-validation-for="Category.ParentCategoryId" class="text-danger"></span>
@@ -232,7 +223,7 @@
                 </div>
 
                 <!-- Ordre d'affichage -->
-                <div class="form-group">
+                <div class="champ">
                     <label asp-for="Category.DisplayOrder" class="form-label">
                         <i class="fas fa-sort-numeric-down"></i>
                         Ordre d'Affichage
@@ -252,16 +243,14 @@
         <!-- ============================================
              SECTION: STATUT
              ============================================ -->
-        <div class="form-section">
-            <div class="section-header">
-                <h2 class="section-title">
-                    <i class="fas fa-toggle-on"></i>
-                    Statut
+        <div class="panel bloc-form">
+            <div class="bloc-titre">
+                <h2 class="section-title">Statut
                 </h2>
-                <p class="section-description">Activez ou désactivez cette catégorie</p>
+                <p class="form-text">Activez ou désactivez cette catégorie</p>
             </div>
 
-            <div class="form-group">
+            <div class="champ">
                 <div class="switch-container">
                     <label class="switch">
                         <input asp-for="Category.IsActive" type="checkbox" />

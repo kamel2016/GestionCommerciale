@@ -8,28 +8,32 @@
     ViewData["Title"] = "Bon de réception " + b.NumeroInterne;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="mb-0">Bon de réception @b.NumeroInterne
-        <span class="badge @AchatService.ClasseStatutReception(b.Statut) fs-6 align-middle">@AchatService.LibelleStatutReception(b.Statut)</span>
-    </h2>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-page="Index" class="btn btn-outline-secondary">Retour</a>
-        @if (b.Statut == StatutBonReception.Brouillon)
-        {
-            <form method="post" asp-page-handler="Valider" asp-route-id="@b.Id"
-                  onsubmit="return confirm('Valider ce bon ? Les quantités entreront en stock.');">
-                <button type="submit" class="btn btn-success">Valider (entrée en stock)</button>
-            </form>
-        }
+<a asp-page="Index" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Bons de réception</a>
+<header class="doc-entete">
+    <div>
+        <div class="doc-type">Bon de réception</div>
+        <div class="doc-numero">
+            <h1>@b.NumeroInterne</h1>
+            <span class="@Cachet.DepuisBadge(AchatService.ClasseStatutReception(b.Statut))">@AchatService.LibelleStatutReception(b.Statut)</span>
+        </div>
+    </div>
+    <div class="page-actions">
         @if (b.Statut is StatutBonReception.Brouillon or StatutBonReception.Valide)
         {
-            <form method="post" asp-page-handler="Annuler" asp-route-id="@b.Id"
+            <form method="post" asp-page-handler="Annuler" asp-route-id="@b.Id" class="m-0"
                   onsubmit="return confirm('@(b.Statut == StatutBonReception.Valide ? "Annuler ce bon validé ? Les quantités ressortiront du stock." : "Annuler ce brouillon ?")');">
                 <button type="submit" class="btn btn-outline-danger">Annuler le bon</button>
             </form>
         }
+        @if (b.Statut == StatutBonReception.Brouillon)
+        {
+            <form method="post" asp-page-handler="Valider" asp-route-id="@b.Id" class="m-0"
+                  onsubmit="return confirm('Valider ce bon ? Les quantités entreront en stock.');">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Valider (entrée en stock)</button>
+            </form>
+        }
     </div>
-</div>
+</header>
 
 @if (TempData["Succes"] is string succes)
 {
@@ -40,18 +44,21 @@
     <div class="alert alert-danger">@erreur</div>
 }
 
-<dl class="row">
-    <dt class="col-sm-3">Fournisseur</dt><dd class="col-sm-9">@b.Fournisseur.Nom</dd>
-    <dt class="col-sm-3">Commande</dt>
-    <dd class="col-sm-9"><a asp-page="/Commande_Fournisseur/Details" asp-route-id="@b.CommandeFournisseurId">@b.CommandeFournisseur.NumeroCommande</a></dd>
-    <dt class="col-sm-3">Date de réception</dt><dd class="col-sm-9">@b.DateReception.ToString("dd/MM/yyyy")</dd>
-    <dt class="col-sm-3">Référence fournisseur</dt><dd class="col-sm-9">@(b.ReferenceFournisseur ?? "—")</dd>
-    <dt class="col-sm-3">Saisi par</dt><dd class="col-sm-9">@b.CreatedBy</dd>
-    @if (!string.IsNullOrWhiteSpace(b.Commentaire))
-    {
-        <dt class="col-sm-3">Commentaire</dt><dd class="col-sm-9">@b.Commentaire</dd>
-    }
-</dl>
+<section class="panel">
+    <div class="panel-body">
+        <dl class="infos">
+            <dt>Fournisseur</dt><dd class="fw-medium text-body">@b.Fournisseur.Nom</dd>
+            <dt>Commande</dt><dd><a asp-page="/Commande_Fournisseur/Details" asp-route-id="@b.CommandeFournisseurId">@b.CommandeFournisseur.NumeroCommande</a></dd>
+            <dt>Date de réception</dt><dd>@b.DateReception.ToString("dd/MM/yyyy")</dd>
+            <dt>Référence fournisseur</dt><dd>@(b.ReferenceFournisseur ?? "–")</dd>
+            <dt>Saisi par</dt><dd>@b.CreatedBy</dd>
+            @if (!string.IsNullOrWhiteSpace(b.Commentaire))
+            {
+                <dt>Commentaire</dt><dd>@b.Commentaire</dd>
+            }
+        </dl>
+    </div>
+</section>
 
 <div class="table-responsive">
     <table class="table align-middle">

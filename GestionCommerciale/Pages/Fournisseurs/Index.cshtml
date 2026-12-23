@@ -2,205 +2,161 @@
 @model GestionCommerciale.Pages.Fournisseurs.IndexModel
 @{
     ViewData["Title"] = "Fournisseurs";
+    var filtre = !string.IsNullOrEmpty(Model.SearchTerm) || (Model.StatusFilter ?? "all") != "all"
+                 || Model.GouvernoratOptions.Any(o => o.Selected && !string.IsNullOrEmpty(o.Value));
 }
 
-@section Styles {
-    <link rel="stylesheet" href="~/css/fournisseur-index.css" asp-append-version="true" />
+<header class="page-head">
+    <div>
+        <h1>Fournisseurs</h1>
+        <p class="page-sous-titre">@Model.TotalCount fournisseur(s) au total.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau fournisseur</a>
+    </div>
+</header>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
 }
 
-<div class="suppliers-container">
-
-    <!-- En-tête -->
-    <div class="suppliers-header">
+<div class="tableau">
+    <form method="get" class="filtres">
+        <div class="filtre-recherche">
+            <label for="SearchTerm" class="form-label">Recherche</label>
+            <div class="champ-recherche mw-100">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="SearchTerm" name="SearchTerm" value="@Model.SearchTerm" class="form-control"
+                       placeholder="Nom, matricule fiscal, e-mail, téléphone, ville" />
+            </div>
+        </div>
         <div>
-            <h1><i class="fas fa-truck"></i> Gestion des Fournisseurs</h1>
-            <div class="header-info">@Model.TotalCount fournisseur(s) au total</div>
+            <label for="StatusFilter" class="form-label">Statut</label>
+            <select id="StatusFilter" name="StatusFilter" class="form-select" onchange="this.form.submit()">
+                <option value="all" selected="@(Model.StatusFilter == "all")">Tous</option>
+                <option value="active" selected="@(Model.StatusFilter == "active")">Actifs</option>
+                <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactifs</option>
+            </select>
         </div>
-        <div class="btn-group">
-            <a asp-page="./Create" class="btn btn-success">
-                <i class="fas fa-plus"></i> Nouveau fournisseur
-            </a>
+        <div>
+            <label for="GouvernoratFilter" class="form-label">Gouvernorat</label>
+            <select id="GouvernoratFilter" name="GouvernoratFilter" class="form-select" onchange="this.form.submit()">
+                @foreach (var opt in Model.GouvernoratOptions)
+                {
+                    <option value="@opt.Value" selected="@opt.Selected">@opt.Text</option>
+                }
+            </select>
         </div>
-    </div>
-
-    <!-- Messages -->
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success">
-            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
-            <button type="button" class="close" onclick="this.parentElement.remove()">&times;</button>
+        <div>
+            <label for="PageSize" class="form-label">Par page</label>
+            <select id="PageSize" name="PageSize" class="form-select" onchange="this.form.submit()">
+                @foreach (var size in new[] { 10, 25, 50, 100 })
+                {
+                    <option value="@size" selected="@(Model.PageSize == size)">@size</option>
+                }
+            </select>
         </div>
-    }
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger">
-            <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
-            <button type="button" class="close" onclick="this.parentElement.remove()">&times;</button>
+        <div class="filtres-actions">
+            <button type="submit" class="btn btn-secondary">Filtrer</button>
+            @if (filtre)
+            {
+                <a asp-page="./Index" class="btn btn-link">Effacer</a>
+            }
         </div>
-    }
+    </form>
 
-    <!-- Recherche + filtres -->
-    <div class="search-panel">
-        <form method="get" class="search-form">
-            <div class="search-row">
-                <div class="search-input-group">
-                    <input type="text" name="SearchTerm" value="@Model.SearchTerm"
-                           class="search-input"
-                           placeholder="Rechercher par nom, matricule fiscal, email, téléphone ou ville..." />
-                    <button type="submit" class="btn-search"><i class="fas fa-search"></i></button>
-                </div>
-            </div>
-
-            <div class="filters-row">
-                <div class="filter-group">
-                    <label>Statut</label>
-                    <select name="StatusFilter" class="filter-select" onchange="this.form.submit()">
-                        <option value="all" selected="@(Model.StatusFilter == "all")">-- Tous les statuts --</option>
-                        <option value="active" selected="@(Model.StatusFilter == "active")">Actifs</option>
-                        <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactifs</option>
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>Gouvernorat</label>
-                    <select name="GouvernoratFilter" class="filter-select" onchange="this.form.submit()">
-                        @foreach (var opt in Model.GouvernoratOptions)
-                        {
-                            <option value="@opt.Value" selected="@opt.Selected">@opt.Text</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>Affichage par page</label>
-                    <select name="PageSize" class="filter-select" onchange="this.form.submit()">
-                        @foreach (var size in new[] { 10, 25, 50, 100 })
-                        {
-                            <option value="@size" selected="@(Model.PageSize == size)">@size</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>&nbsp;</label>
-                    <a asp-page="./Index" class="btn btn-secondary btn-sm">
-                        <i class="fas fa-undo"></i> Réinitialiser
-                    </a>
-                </div>
-            </div>
-        </form>
-    </div>
-
-    <!-- Tableau -->
     @if (!Model.Fournisseurs.Any())
     {
-        <div class="empty-state">
-            <i class="fas fa-truck"></i>
-            <h3>Aucun fournisseur trouvé</h3>
-            <p>Modifiez vos critères de recherche ou créez un nouveau fournisseur.</p>
-            <a asp-page="./Create" class="btn btn-success"><i class="fas fa-plus"></i> Nouveau fournisseur</a>
+        <div class="vide">
+            <i class="fa-solid fa-industry" aria-hidden="true"></i>
+            <div class="vide-titre">Aucun fournisseur trouvé</div>
+            <p class="mb-0">Modifiez vos critères de recherche ou créez un nouveau fournisseur.</p>
+            <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau fournisseur</a>
         </div>
     }
     else
     {
-        <div class="suppliers-table-wrapper">
-            <table class="suppliers-table">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
                 <thead>
                     <tr>
-                        <th><a href="@Model.GetSortUrl("name")">Raison sociale <i class="fas fa-sort"></i></a></th>
-                        <th>Contact</th>
-                        <th><a href="@Model.GetSortUrl("city")">Ville <i class="fas fa-sort"></i></a></th>
-                        <th>Gouvernorat</th>
-                        <th>Conditions</th>
-                        <th class="text-center">Articles</th>
-                        <th class="text-center">Commandes</th>
-                        <th>Statut</th>
-                        <th><a href="@Model.GetSortUrl("created")">Créé <i class="fas fa-sort"></i></a></th>
-                        <th>Actions</th>
+                        <th scope="col"><a class="tri" href="@Model.GetSortUrl("name")">Raison sociale <i class="fa-solid fa-sort" aria-hidden="true"></i></a></th>
+                        <th scope="col">Contact</th>
+                        <th scope="col"><a class="tri" href="@Model.GetSortUrl("city")">Ville <i class="fa-solid fa-sort" aria-hidden="true"></i></a></th>
+                        <th scope="col">Conditions</th>
+                        <th scope="col" class="text-end">Articles</th>
+                        <th scope="col" class="text-end">Commandes</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col"><a class="tri" href="@Model.GetSortUrl("created")">Créé le <i class="fa-solid fa-sort" aria-hidden="true"></i></a></th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var f in Model.Fournisseurs)
                     {
-                        <tr class="@(f.EstActif ? "" : "inactive-row")">
-                            <td data-label="Raison sociale">
-                                <span class="supplier-name">@f.Nom</span>
-                                <span class="supplier-id">#@f.Id@(string.IsNullOrEmpty(f.MatriculeFiscale) ? "" : " · " + f.MatriculeFiscale)</span>
+                        <tr>
+                            <td>
+                                <a asp-page="./Details" asp-route-id="@f.Id" class="fw-medium">@f.Nom</a>
+                                @if (!string.IsNullOrEmpty(f.MatriculeFiscale))
+                                {
+                                    <div class="small text-muted">MF @f.MatriculeFiscale</div>
+                                }
                             </td>
-                            <td data-label="Contact">
+                            <td class="small">
                                 @if (!string.IsNullOrEmpty(f.PersonneContact))
                                 {
-                                    <span class="supplier-name">@f.PersonneContact</span>
+                                    <div class="text-body">@f.PersonneContact</div>
                                 }
                                 @if (!string.IsNullOrEmpty(f.Email))
                                 {
-                                    <span class="supplier-email"><a href="mailto:@f.Email">@f.Email</a></span>
+                                    <div><a href="mailto:@f.Email">@f.Email</a></div>
                                 }
                                 @if (!string.IsNullOrEmpty(f.Telephone))
                                 {
-                                    <span class="supplier-phone">@f.Telephone</span>
+                                    <div class="text-muted">@f.Telephone</div>
                                 }
                                 @if (string.IsNullOrEmpty(f.PersonneContact) && string.IsNullOrEmpty(f.Email) && string.IsNullOrEmpty(f.Telephone))
                                 {
-                                    <span class="text-muted">-</span>
+                                    <span class="text-muted">–</span>
                                 }
                             </td>
-                            <td data-label="Ville">@(string.IsNullOrEmpty(f.Ville) ? "-" : f.Ville)</td>
-                            <td data-label="Gouvernorat">
+                            <td>
+                                @(string.IsNullOrEmpty(f.Ville) ? "–" : f.Ville)
                                 @if (!string.IsNullOrEmpty(f.Gouvernorat))
                                 {
-                                    <span class="badge badge-gouvernorat">@f.Gouvernorat</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">-</span>
+                                    <div class="small text-muted">@f.Gouvernorat</div>
                                 }
                             </td>
-                            <td data-label="Conditions">
-                                <span class="delay-badge" title="Délai de livraison">@f.DelaiLivraison <span class="unit">j livr.</span></span>
-                                <span class="delay-badge" title="Délai de paiement">@f.DelaiPaiement <span class="unit">j paie.</span></span>
-                                @if (f.RemiseAccordee > 0)
-                                {
-                                    <span class="discount-badge">-@f.RemiseAccordee.ToString("0.##")%</span>
-                                }
+                            <td class="small">
+                                <div title="Délai de livraison">Livraison @f.DelaiLivraison j</div>
+                                <div class="text-muted" title="Délai de paiement">Paiement @f.DelaiPaiement j@(f.RemiseAccordee > 0 ? $", remise {f.RemiseAccordee:0.##} %" : "")</div>
                             </td>
-                            <td data-label="Articles" class="text-center">
-                                <span class="articles-badge @(f.ArticlesCount == 0 ? "zero" : "")">@f.ArticlesCount</span>
-                            </td>
-                            <td data-label="Commandes" class="text-center">
-                                <span class="orders-badge @(f.CommandesCount == 0 ? "zero" : "")">@f.CommandesCount</span>
-                            </td>
-                            <td data-label="Statut">
-                                @if (f.EstActif)
-                                {
-                                    <span class="badge badge-success">Actif</span>
-                                }
-                                else
-                                {
-                                    <span class="badge badge-danger">Inactif</span>
-                                }
-                            </td>
-                            <td data-label="Créé">
-                                <span class="date-badge">@f.DateCreation.ToString("dd/MM/yyyy")</span>
-                            </td>
-                            <td data-label="Actions">
-                                <div class="actions-cell">
-                                    <a asp-page="./Details" asp-route-id="@f.Id" class="btn-link" title="Fiche">
-                                        <i class="fas fa-eye"></i>
+                            <td class="text-end">@f.ArticlesCount</td>
+                            <td class="text-end">@f.CommandesCount</td>
+                            <td><span class="@(f.EstActif ? "statut statut-ok" : "statut statut-neutre")">@(f.EstActif ? "Actif" : "Inactif")</span></td>
+                            <td>@f.DateCreation.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a asp-page="./Details" asp-route-id="@f.Id" class="btn btn-secondary btn-icone" title="Voir la fiche" aria-label="Voir la fiche de @f.Nom">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                     </a>
-                                    <a asp-page="./Edit" asp-route-id="@f.Id" class="btn-link" title="Modifier">
-                                        <i class="fas fa-edit"></i>
+                                    <a asp-page="./Edit" asp-route-id="@f.Id" class="btn btn-secondary btn-icone" title="Modifier" aria-label="Modifier @f.Nom">
+                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                     </a>
-                                    <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@f.Id" style="display:inline">
-                                        <button type="submit" class="btn-link btn-toggle"
-                                                title="@(f.EstActif ? "Désactiver" : "Activer")">
-                                            <i class="fas @(f.EstActif ? "fa-toggle-on" : "fa-toggle-off")"></i>
+                                    <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@f.Id" class="m-0">
+                                        <button type="submit" class="btn btn-secondary btn-icone" title="@(f.EstActif ? "Désactiver" : "Activer")" aria-label="@(f.EstActif ? "Désactiver" : "Activer") @f.Nom">
+                                            <i class="fa-solid @(f.EstActif ? "fa-toggle-on" : "fa-toggle-off")" aria-hidden="true"></i>
                                         </button>
                                     </form>
-                                    <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" style="display:inline"
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" class="m-0"
                                           onsubmit="return confirm('Supprimer le fournisseur « @f.Nom » ?');">
-                                        <button type="submit" class="btn-link btn-delete" title="Supprimer">
-                                            <i class="fas fa-trash"></i>
+                                        <button type="submit" class="btn btn-outline-danger btn-icone" title="Supprimer" aria-label="Supprimer @f.Nom">
+                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -211,24 +167,21 @@
             </table>
         </div>
 
-        <!-- Pagination -->
-        <div class="pagination-container">
+        <nav class="pied-liste" aria-label="Pagination">
+            <span class="text-muted small">Page @Model.CurrentPage sur @Model.TotalPages (@Model.TotalCount fournisseur(s))</span>
             @if (Model.TotalPages > 1)
             {
                 var start = Math.Max(1, Model.CurrentPage - 2);
                 var end = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
-                <div class="pagination">
-                    <a class="page-link @(Model.CurrentPage == 1 ? "disabled" : "")" href="@Model.GetPageUrl(Model.CurrentPage - 1)">&laquo;</a>
+                <ul class="pagination pagination-sm">
+                    <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")"><a class="page-link" href="@Model.GetPageUrl(Model.CurrentPage - 1)">Précédente</a></li>
                     @for (var p = start; p <= end; p++)
                     {
-                        <a class="page-link @(p == Model.CurrentPage ? "active" : "")" href="@Model.GetPageUrl(p)">@p</a>
+                        <li class="page-item @(p == Model.CurrentPage ? "active" : "")"><a class="page-link" href="@Model.GetPageUrl(p)">@p</a></li>
                     }
-                    <a class="page-link @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")" href="@Model.GetPageUrl(Model.CurrentPage + 1)">&raquo;</a>
-                </div>
+                    <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@Model.GetPageUrl(Model.CurrentPage + 1)">Suivante</a></li>
+                </ul>
             }
-            <div class="pagination-info">
-                Page @Model.CurrentPage sur @Model.TotalPages · @Model.TotalCount fournisseur(s)
-            </div>
-        </div>
+        </nav>
     }
 </div>

@@ -83,14 +83,7 @@ function initializeFilters() {
     }
 
     if (searchInput) {
-        // Focus sur le champ de recherche
-        searchInput.addEventListener('focus', function () {
-            this.style.borderColor = '#27ae60';
-        });
-
-        searchInput.addEventListener('blur', function () {
-            this.style.borderColor = '#bdc3c7';
-        });
+        // S26 : l'état de focus est rendu par la feuille de style commune.
 
         // Suggestion lors de la saisie
         let searchTimeout;
@@ -113,9 +106,9 @@ function highlightActiveFilters() {
     const filterSelects = document.querySelectorAll('.filter-select');
 
     filterSelects.forEach(select => {
-        if (select.value) {
-            select.style.borderColor = '#27ae60';
-            select.style.fontWeight = '600';
+        // S26 : seuls les vrais filtres sont signalés (le tri et la taille de page ont toujours une valeur).
+        if (select.value && select.name !== 'sortBy' && select.name !== 'pageSize') {
+            select.classList.add('filtre-actif');
         }
     });
 }

@@ -1,546 +1,238 @@
-﻿@* @page
+﻿@page "/Articles"
 @model GestionCommerciale.Pages.Articles.IndexModel
 @{
-    ViewBag.Title = "Liste des articles";
-    Layout = "~/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Articles";
+    var filtre = !string.IsNullOrEmpty(Model.SearchTerm) || !string.IsNullOrEmpty(Model.SelectedCategory)
+                 || !string.IsNullOrEmpty(Model.SelectedStatus) || !string.IsNullOrEmpty(Model.SelectedStockFilter);
+    var tris = new[] { ("name", "Nom (A-Z)"), ("name_desc", "Nom (Z-A)"), ("reference", "Référence"), ("newest", "Plus récents"), ("oldest", "Plus anciens") };
 }
 
-<div class="container fade-in">
-    <h1>Liste des articles</h1>
-
-    <!-- Bouton Nouvel Article -->
-    <div class="mb-4">
-        <a asp-page="Create" class="btn btn-primary">
-            <i class="fas fa-plus"></i>
-            Nouvel Article
-        </a>
+<header class="page-head">
+    <div>
+        <h1>Articles</h1>
+        <p class="page-sous-titre">@Model.TotalRecords article(s) au total.</p>
     </div>
+    <div class="page-actions">
+        <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvel article</a>
+    </div>
+</header>
 
-    <!-- Barre de recherche -->
-    <div class="search-container">
-        <form method="get" class="search-form">
-            <div class="search-input">
-                <input type="text" name="Filtre" value="@Model.Filtre" class="form-control" placeholder="Rechercher par référence, libellé ou code barre..." />
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+}
+
+<div class="tableau">
+    <form method="get" id="searchForm" class="filtres">
+        <div class="filtre-recherche">
+            <label for="searchTerm" class="form-label">Recherche</label>
+            <div class="champ-recherche mw-100">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="searchTerm" name="searchTerm" class="form-control search-input"
+                       placeholder="Référence, code-barre, désignation ou marque" value="@Model.SearchTerm" />
             </div>
-            <button type="submit" class="btn btn-secondary">
-                <i class="fas fa-search"></i>
-                Rechercher
-            </button>
-        </form>
-    </div>
-
-    <!-- Tableau des articles -->
-    <div class="table-container">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>@Html.DisplayNameFor(model => model.Articles.First().Reference)</th>
-                    <th>@Html.DisplayNameFor(model => model.Articles.First().Libelle)</th>
-                    <th>@Html.DisplayNameFor(model => model.Articles.First().CodeBarre)</th>
-                    <th>@Html.DisplayNameFor(model => model.Articles.First().Quantite)</th>
-                    <th>@Html.DisplayNameFor(model => model.Articles.First().PrixVenteHT)</th>
-                    <th>@Html.DisplayNameFor(model => model.Articles.First().PrixVenteTTC)</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Articles != null && Model.Articles.Any())
-                {
-                    foreach (var item in Model.Articles)
-                    {
-                                <tr>
-                                    <td>@Html.DisplayFor(modelItem => item.Reference)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Libelle)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.CodeBarre)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Quantite)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.PrixVenteHT) DT</td>
-                                    <td>@Html.DisplayFor(modelItem => item.PrixVenteTTC) DT</td>
-                                    <td>
-                                        <div class="table-actions">
-                                            <a asp-page="Edit" asp-route-id="@item.ID" class="action-edit">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            <a asp-page="Details" asp-route-id="@item.ID" class="action-details">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            <a asp-page="Delete" asp-route-id="@item.ID" class="action-delete">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                    }
-                }
-                else
-                {
-                        <tr>
-                            <td colspan="7" class="empty-state">
-                                <h3>Aucun article trouvé</h3>
-                                <p>Essayez de modifier vos critères de recherche</p>
-                            </td>
-                        </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div> *@
-
-@page "/Articles"
-@model GestionCommerciale.Pages.Articles.IndexModel
-@{
-    ViewData["Title"] = "Gestion des Articles";
-    Layout = "_Layout";
-}
-
-<link href="~/css/article-index.css" rel="stylesheet" />
-
-<div class="articles-container">
-    <!-- En-tête -->
-    <div class="articles-header">
+        </div>
         <div>
-            <h1><i class="fas fa-boxes"></i> Gestion des Articles</h1>
-            <div class="header-info">@Model.TotalRecords article(s) au total</div>
-        </div>
-        <div class="btn-group">
-            <a asp-page="./Create" class="btn btn-success">
-                <i class="fas fa-plus"></i> Nouvel article
-            </a>
-        </div>
-    </div>
-
-    <!-- Messages d'alerte -->
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success">
-            <i class="fas fa-check-circle"></i>
-            @TempData["SuccessMessage"]
-            <button type="button" class="close">&times;</button>
-        </div>
-    }
-
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger">
-            <i class="fas fa-exclamation-circle"></i>
-            @TempData["ErrorMessage"]
-            <button type="button" class="close">&times;</button>
-        </div>
-    }
-
-    <!-- Panneau de recherche et filtres -->
-    <div class="search-panel">
-        <form method="get" id="searchForm" class="search-form">
-            <div class="search-row">
-                <div class="search-input-group">
-                    <input type="text"
-                           name="searchTerm"
-                           class="form-control search-input"
-                           placeholder="Rechercher par référence, code-barre, nom ou marque..."
-                           value="@Model.SearchTerm" />
-                    <button type="submit" class="btn-search">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="filters-row">
-                <div class="filter-group">
-                    <label>Catégorie</label>
-                    <select name="category" class="form-control filter-select" onchange="this.form.submit()">
-                        <option value="">-- Toutes les catégories --</option>
-                        @foreach (var category in Model.Categories)
-                        {
-                            if (Model.SelectedCategory == category.Value)
-                            {
-                                <option value="@category.Value" selected>@category.Text</option>
-                            }
-                            else
-                            {
-                                <option value="@category.Value">@category.Text</option>
-                            }
-                        }
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>Statut</label>
-                    <select name="status" class="form-control filter-select" onchange="this.form.submit()">
-                        <option value="">-- Tous les statuts --</option>
-                        @if (Model.SelectedStatus == "active")
-                        {
-                            <option value="active" selected>Actif</option>
-                            <option value="inactive">Inactif</option>
-                        }
-                        else if (Model.SelectedStatus == "inactive")
-                        {
-                            <option value="active">Actif</option>
-                            <option value="inactive" selected>Inactif</option>
-                        }
-                        else
-                        {
-                            <option value="active">Actif</option>
-                            <option value="inactive">Inactif</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>Stock</label>
-                    <select name="stockFilter" class="form-control filter-select" onchange="this.form.submit()">
-                        <option value="">-- Tous les articles --</option>
-                        @if (Model.SelectedStockFilter == "low")
-                        {
-                            <option value="low" selected>Stock faible</option>
-                            <option value="out">Rupture de stock</option>
-                            <option value="high">Stock élevé</option>
-                        }
-                        else if (Model.SelectedStockFilter == "out")
-                        {
-                            <option value="low">Stock faible</option>
-                            <option value="out" selected>Rupture de stock</option>
-                            <option value="high">Stock élevé</option>
-                        }
-                        else if (Model.SelectedStockFilter == "high")
-                        {
-                            <option value="low">Stock faible</option>
-                            <option value="out">Rupture de stock</option>
-                            <option value="high" selected>Stock élevé</option>
-                        }
-                        else
-                        {
-                            <option value="low">Stock faible</option>
-                            <option value="out">Rupture de stock</option>
-                            <option value="high">Stock élevé</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>Affichage par page</label>
-                    <select name="pageSize" class="form-control filter-select" onchange="this.form.submit()">
-                        @if (Model.PageSize == 10)
-                        {
-                            <option value="10" selected>10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                        }
-                        else if (Model.PageSize == 50)
-                        {
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50" selected>50</option>
-                            <option value="100">100</option>
-                        }
-                        else if (Model.PageSize == 100)
-                        {
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100" selected>100</option>
-                        }
-                        else
-                        {
-                            <option value="10">10</option>
-                            <option value="25" selected>25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label>Tri</label>
-                    <select name="sortBy" class="form-control filter-select" onchange="this.form.submit()">
-                        @if (Model.SortBy == "name")
-                        {
-                            <option value="name" selected>Nom (A-Z)</option>
-                            <option value="name_desc">Nom (Z-A)</option>
-                            <option value="reference">Référence</option>
-                            <option value="newest">Plus récents</option>
-                            <option value="oldest">Plus anciens</option>
-                        }
-                        else if (Model.SortBy == "name_desc")
-                        {
-                            <option value="name">Nom (A-Z)</option>
-                            <option value="name_desc" selected>Nom (Z-A)</option>
-                            <option value="reference">Référence</option>
-                            <option value="newest">Plus récents</option>
-                            <option value="oldest">Plus anciens</option>
-                        }
-                        else if (Model.SortBy == "reference")
-                        {
-                            <option value="name">Nom (A-Z)</option>
-                            <option value="name_desc">Nom (Z-A)</option>
-                            <option value="reference" selected>Référence</option>
-                            <option value="newest">Plus récents</option>
-                            <option value="oldest">Plus anciens</option>
-                        }
-                        else if (Model.SortBy == "newest")
-                        {
-                            <option value="name">Nom (A-Z)</option>
-                            <option value="name_desc">Nom (Z-A)</option>
-                            <option value="reference">Référence</option>
-                            <option value="newest" selected>Plus récents</option>
-                            <option value="oldest">Plus anciens</option>
-                        }
-                        else if (Model.SortBy == "oldest")
-                        {
-                            <option value="name">Nom (A-Z)</option>
-                            <option value="name_desc">Nom (Z-A)</option>
-                            <option value="reference">Référence</option>
-                            <option value="newest">Plus récents</option>
-                            <option value="oldest" selected>Plus anciens</option>
-                        }
-                        else
-                        {
-                            <option value="name" selected>Nom (A-Z)</option>
-                            <option value="name_desc">Nom (Z-A)</option>
-                            <option value="reference">Référence</option>
-                            <option value="newest">Plus récents</option>
-                            <option value="oldest">Plus anciens</option>
-                        }
-                    </select>
-                </div>
-
-                @if (!string.IsNullOrEmpty(Model.SearchTerm) || !string.IsNullOrEmpty(Model.SelectedCategory) || !string.IsNullOrEmpty(Model.SelectedStatus) || !string.IsNullOrEmpty(Model.SelectedStockFilter))
+            <label for="category" class="form-label">Catégorie</label>
+            <select id="category" name="category" class="form-select filter-select" onchange="this.form.submit()">
+                <option value="">Toutes</option>
+                @foreach (var category in Model.Categories)
                 {
-                    <div class="filter-group">
-                        <label>&nbsp;</label>
-                        <a asp-page="./Index" class="btn btn-secondary btn-sm">
-                            <i class="fas fa-times"></i> Réinitialiser
-                        </a>
-                    </div>
+                    <option value="@category.Value" selected="@(Model.SelectedCategory == category.Value)">@category.Text</option>
                 }
-            </div>
-        </form>
-    </div>
+            </select>
+        </div>
+        <div>
+            <label for="status" class="form-label">Statut</label>
+            <select id="status" name="status" class="form-select filter-select" onchange="this.form.submit()">
+                <option value="">Tous</option>
+                <option value="active" selected="@(Model.SelectedStatus == "active")">Actifs</option>
+                <option value="inactive" selected="@(Model.SelectedStatus == "inactive")">Inactifs</option>
+            </select>
+        </div>
+        <div>
+            <label for="stockFilter" class="form-label">Stock</label>
+            <select id="stockFilter" name="stockFilter" class="form-select filter-select" onchange="this.form.submit()">
+                <option value="">Tous</option>
+                <option value="low" selected="@(Model.SelectedStockFilter == "low")">Stock faible</option>
+                <option value="out" selected="@(Model.SelectedStockFilter == "out")">Rupture</option>
+                <option value="high" selected="@(Model.SelectedStockFilter == "high")">Stock élevé</option>
+            </select>
+        </div>
+        <div>
+            <label for="sortBy" class="form-label">Tri</label>
+            <select id="sortBy" name="sortBy" class="form-select filter-select" onchange="this.form.submit()">
+                @foreach (var (valeur, libelle) in tris)
+                {
+                    <option value="@valeur" selected="@(Model.SortBy == valeur)">@libelle</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="pageSize" class="form-label">Par page</label>
+            <select id="pageSize" name="pageSize" class="form-select filter-select" onchange="this.form.submit()">
+                @foreach (var taille in new[] { 10, 25, 50, 100 })
+                {
+                    <option value="@taille" selected="@(Model.PageSize == taille)">@taille</option>
+                }
+            </select>
+        </div>
+        <div class="filtres-actions">
+            <button type="submit" class="btn btn-secondary">Filtrer</button>
+            @if (filtre)
+            {
+                <a asp-page="./Index" class="btn btn-link">Effacer</a>
+            }
+        </div>
+    </form>
 
-    <!-- Tableau des articles -->
-    <div class="articles-table-wrapper">
-        @if (Model.Articles.Any())
-        {
-            <table class="articles-table">
+    @if (Model.Articles.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle articles-table">
                 <thead>
                     <tr>
-                        <th>Référence</th>
-                        <th>Désignation</th>
-                        <th>Catégorie</th>
-                        <th>Marque</th>
-                        <th>Stock</th>
-                        <th>Statut</th>
-                        <th>Fournisseurs</th>
-                        <th>Créé</th>
-                        <th>Actions</th>
+                        <th scope="col">Référence</th>
+                        <th scope="col">Désignation</th>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col" class="text-end">Stock</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col" class="text-end">Fournisseurs</th>
+                        <th scope="col">Créé le</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var article in Model.Articles)
                     {
-                        <tr class="@(article.IsActive ? "" : "inactive-row")">
+                        <tr class="@(article.IsActive ? "" : "text-muted")">
                             <td data-label="Référence">
-                                <strong>@article.Reference</strong>
-                                <br />
-                                <small class="barcode">@article.Barcode</small>
+                                <a href="@($"/Articles/Details/{article.Id}")" class="numero-doc">@article.Reference</a>
+                                @if (!string.IsNullOrEmpty(article.Barcode))
+                                {
+                                    <div class="small text-muted barcode">@article.Barcode</div>
+                                }
                             </td>
                             <td data-label="Désignation">
-                                @article.Name
+                                <span class="text-body">@article.Name</span>
                                 @if (!string.IsNullOrEmpty(article.Brand))
                                 {
-                                    <br />
-                                    <small class="brand">@article.Brand @article.Model</small>
+                                    <div class="small text-muted">@article.Brand @article.Model</div>
                                 }
                             </td>
-                            <td data-label="Catégorie">
-                                @if (!string.IsNullOrEmpty(article.Category))
-                                {
-                                    <span class="badge badge-category">@article.Category</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">-</span>
-                                }
-                            </td>
-                            <td data-label="Marque">
-                                @(article.Brand ?? "-")
-                            </td>
-                            <td data-label="Stock" class="text-center">
-                                <span class="stock-badge @(article.StockStatus)">
-                                    @article.CurrentStock <span class="unit">@article.Unit</span>
-                                </span>
+                            <td data-label="Catégorie">@(string.IsNullOrEmpty(article.Category) ? "–" : article.Category)</td>
+                            <td data-label="Stock" class="text-end">
+                                <span class="montant fw-medium @(article.StockStatus == "out" ? "text-danger" : article.StockStatus == "low" ? "text-warning" : "text-body")">@article.CurrentStock</span>
+                                <span class="small text-muted">@article.Unit</span>
                                 @if (article.StockStatus == "low")
                                 {
-                                    <br />
-                                    <small class="stock-warning">⚠️ Faible</small>
+                                    <div><span class="statut statut-attente">Stock faible</span></div>
                                 }
                                 else if (article.StockStatus == "out")
                                 {
-                                    <br />
-                                    <small class="stock-warning">❌ Rupture</small>
+                                    <div><span class="statut statut-annule">Rupture</span></div>
                                 }
                             </td>
-                            <td data-label="Statut">
-                                <span class="badge @(article.IsActive ? "badge-success" : "badge-danger")">
-                                    @(article.IsActive ? "Actif" : "Inactif")
-                                </span>
-                            </td>
-                            <td data-label="Fournisseurs" class="text-center">
-                                @if (article.SupplierCount > 0)
-                                {
-                                    <span class="suppliers-badge">@article.SupplierCount</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">0</span>
-                                }
-                            </td>
-                            <td data-label="Créé">
-                                <span class="date-badge">@article.CreatedAt.ToString("dd/MM/yyyy")</span>
-                            </td>
-                            <td data-label="Actions" class="actions-cell">
-                                <a asp-page="./Edit"
-                                   asp-route-id="@article.Id"
-                                   class="btn-link"
-                                   title="Éditer">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                <a href="@($"/Articles/Details/{article.Id}")"
-                                   class="btn-link"
-                                   title="Voir tarification">
-                                    <i class="fas fa-tag"></i>
-                                </a>
-                                <button type="button"
-                                        class="btn-link btn-delete"
-                                        data-article-id="@article.Id"
-                                        data-article-name="@article.Name"
-                                        title="Supprimer">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                            <td data-label="Statut"><span class="@(article.IsActive ? "statut statut-ok" : "statut statut-neutre")">@(article.IsActive ? "Actif" : "Inactif")</span></td>
+                            <td data-label="Fournisseurs" class="text-end">@article.SupplierCount</td>
+                            <td data-label="Créé">@article.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a href="@($"/Articles/Details/{article.Id}")" class="btn btn-secondary btn-icone" title="Voir la fiche et les tarifs" aria-label="Voir la fiche de @article.Name">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-page="./Edit" asp-route-id="@article.Id" class="btn btn-secondary btn-icone" title="Modifier" aria-label="Modifier @article.Name">
+                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-danger btn-icone btn-delete" title="Supprimer" aria-label="Supprimer @article.Name"
+                                            data-article-id="@article.Id" data-article-name="@article.Name">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-        }
-        else
+        </div>
+
+        @if (Model.TotalPages > 1)
         {
-            <div class="empty-state">
-                <i class="fas fa-inbox"></i>
-                <h3>Aucun article trouvé</h3>
-                <p>@(string.IsNullOrEmpty(Model.SearchTerm) ? "Créez votre premier article en cliquant sur le bouton \"Nouvel article\"." : "Aucun article ne correspond à votre recherche.")</p>
-                <a asp-page="./Create" class="btn btn-success">
-                    <i class="fas fa-plus"></i> Créer un article
-                </a>
-            </div>
+            <nav class="pied-liste" aria-label="Pagination">
+                <span class="text-muted small">
+                    @((Model.CurrentPage - 1) * Model.PageSize + 1) à @(Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalRecords)) sur @Model.TotalRecords articles
+                </span>
+                <ul class="pagination pagination-sm">
+                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-page="1" asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-category="@Model.SelectedCategory" asp-route-status="@Model.SelectedStatus" asp-route-stockFilter="@Model.SelectedStockFilter"
+                           asp-route-sortBy="@Model.SortBy" asp-route-pageSize="@Model.PageSize" aria-label="Première page">«</a>
+                    </li>
+                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-page="@(Model.CurrentPage - 1)" asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-category="@Model.SelectedCategory" asp-route-status="@Model.SelectedStatus" asp-route-stockFilter="@Model.SelectedStockFilter"
+                           asp-route-sortBy="@Model.SortBy" asp-route-pageSize="@Model.PageSize">Précédente</a>
+                    </li>
+                    @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link" asp-page="./Index" asp-route-page="@i" asp-route-searchTerm="@Model.SearchTerm"
+                               asp-route-category="@Model.SelectedCategory" asp-route-status="@Model.SelectedStatus" asp-route-stockFilter="@Model.SelectedStockFilter"
+                               asp-route-sortBy="@Model.SortBy" asp-route-pageSize="@Model.PageSize">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-page="@(Model.CurrentPage + 1)" asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-category="@Model.SelectedCategory" asp-route-status="@Model.SelectedStatus" asp-route-stockFilter="@Model.SelectedStockFilter"
+                           asp-route-sortBy="@Model.SortBy" asp-route-pageSize="@Model.PageSize">Suivante</a>
+                    </li>
+                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-page="./Index" asp-route-page="@Model.TotalPages" asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-category="@Model.SelectedCategory" asp-route-status="@Model.SelectedStatus" asp-route-stockFilter="@Model.SelectedStockFilter"
+                           asp-route-sortBy="@Model.SortBy" asp-route-pageSize="@Model.PageSize" aria-label="Dernière page">»</a>
+                    </li>
+                </ul>
+            </nav>
         }
-    </div>
-
-    <!-- Pagination -->
-    @if (Model.TotalPages > 1)
+    }
+    else
     {
-        <div class="pagination-container">
-            <div class="pagination">
-                @if (Model.CurrentPage > 1)
-                {
-                    <a asp-page="./Index"
-                       asp-route-page="1"
-                       asp-route-searchTerm="@Model.SearchTerm"
-                       asp-route-category="@Model.SelectedCategory"
-                       asp-route-status="@Model.SelectedStatus"
-                       asp-route-stockFilter="@Model.SelectedStockFilter"
-                       asp-route-sortBy="@Model.SortBy"
-                       asp-route-pageSize="@Model.PageSize"
-                       class="page-link">
-                        <i class="fas fa-chevron-left"></i> Première
-                    </a>
-                    <a asp-page="./Index"
-                       asp-route-page="@(Model.CurrentPage - 1)"
-                       asp-route-searchTerm="@Model.SearchTerm"
-                       asp-route-category="@Model.SelectedCategory"
-                       asp-route-status="@Model.SelectedStatus"
-                       asp-route-stockFilter="@Model.SelectedStockFilter"
-                       asp-route-sortBy="@Model.SortBy"
-                       asp-route-pageSize="@Model.PageSize"
-                       class="page-link">
-                        <i class="fas fa-angle-left"></i>
-                    </a>
-                }
-
-                @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
-                {
-                    if (i == Model.CurrentPage)
-                    {
-                        <span class="page-link active">@i</span>
-                    }
-                    else
-                    {
-                        <a asp-page="./Index"
-                           asp-route-page="@i"
-                           asp-route-searchTerm="@Model.SearchTerm"
-                           asp-route-category="@Model.SelectedCategory"
-                           asp-route-status="@Model.SelectedStatus"
-                       asp-route-stockFilter="@Model.SelectedStockFilter"
-                           asp-route-sortBy="@Model.SortBy"
-                           asp-route-pageSize="@Model.PageSize"
-                           class="page-link">@i</a>
-                    }
-                }
-
-                @if (Model.CurrentPage < Model.TotalPages)
-                {
-                    <a asp-page="./Index"
-                       asp-route-page="@(Model.CurrentPage + 1)"
-                       asp-route-searchTerm="@Model.SearchTerm"
-                       asp-route-category="@Model.SelectedCategory"
-                       asp-route-status="@Model.SelectedStatus"
-                       asp-route-stockFilter="@Model.SelectedStockFilter"
-                       asp-route-sortBy="@Model.SortBy"
-                       asp-route-pageSize="@Model.PageSize"
-                       class="page-link">
-                        <i class="fas fa-angle-right"></i>
-                    </a>
-                    <a asp-page="./Index"
-                       asp-route-page="@Model.TotalPages"
-                       asp-route-searchTerm="@Model.SearchTerm"
-                       asp-route-category="@Model.SelectedCategory"
-                       asp-route-status="@Model.SelectedStatus"
-                       asp-route-stockFilter="@Model.SelectedStockFilter"
-                       asp-route-sortBy="@Model.SortBy"
-                       asp-route-pageSize="@Model.PageSize"
-                       class="page-link">
-                        Dernière <i class="fas fa-chevron-right"></i>
-                    </a>
-                }
-            </div>
-
-            <div class="pagination-info">
-                Page @Model.CurrentPage sur @Model.TotalPages | @((Model.CurrentPage - 1) * Model.PageSize + 1) - @(Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalRecords)) sur @Model.TotalRecords résultats
-            </div>
+        <div class="vide">
+            <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+            @if (filtre)
+            {
+                <div class="vide-titre">Aucun article ne correspond à votre recherche</div>
+                <a asp-page="./Index" class="btn btn-secondary">Effacer les filtres</a>
+            }
+            else
+            {
+                <div class="vide-titre">Aucun article enregistré</div>
+                <p class="mb-0">Créez votre premier article pour pouvoir le commander et le vendre.</p>
+                <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvel article</a>
+            }
         </div>
     }
 </div>
 
-<!-- Modal : Supprimer l'article -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="titreSuppression" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-exclamation-triangle text-danger"></i> Confirmer la suppression
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <h2 class="modal-title" id="titreSuppression">Supprimer cet article ?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">
-                <p>Êtes-vous sûr de vouloir supprimer l'article <strong id="articleName"></strong> ?</p>
-                <p class="text-danger"><small>Cette action est irréversible.</small></p>
+                L'article <strong id="articleName"></strong> sera supprimé. Cette action est irréversible.
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                <form method="post" asp-page-handler="Delete" style="display: inline;">
+                <form method="post" asp-page-handler="Delete" class="m-0">
                     <input type="hidden" name="articleId" id="articleIdInput" />
-                    <button type="submit" class="btn btn-danger">
-                        <i class="fas fa-trash"></i> Supprimer
-                    </button>
+                    <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i>Supprimer</button>
                 </form>
             </div>
         </div>
@@ -548,5 +240,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/article-index.js"></script>
+    <script src="~/js/article-index.js" asp-append-version="true"></script>
 }

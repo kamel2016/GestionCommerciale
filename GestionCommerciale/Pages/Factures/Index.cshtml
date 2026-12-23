@@ -6,111 +6,136 @@
     ViewData["Title"] = "Factures";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">Factures</h2>
-    <div class="d-flex gap-2">
-        <a asp-page="Echeancier" class="btn btn-outline-success">
-            Échéancier
-        </a>
-        <a asp-page="CreateMensuelle" class="btn btn-outline-primary">
-            + Facture mensuelle (client en compte)
-        </a>
-        <a asp-page="CreateDirecte" class="btn btn-outline-primary">
-            + Facture directe (client passager)
-        </a>
-        <a asp-page="Create" class="btn btn-primary">
-            + Nouvelle facture
-        </a>
+<header class="page-head">
+    <div>
+        <h1>Factures</h1>
+        <p class="page-sous-titre">Créez, validez et encaissez vos factures clients.</p>
     </div>
-</div>
+    <div class="page-actions">
+        <a asp-page="CreateMensuelle" class="btn btn-secondary">Facture mensuelle (client en compte)</a>
+        <a asp-page="CreateDirecte" class="btn btn-secondary">Facture directe (client passager)</a>
+        <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle facture</a>
+    </div>
+</header>
 
 @if (!string.IsNullOrEmpty(Model.Message))
 {
-    <div class="alert alert-success">@Model.Message</div>
+    <div class="alert alert-success" role="status">@Model.Message</div>
 }
 @if (!string.IsNullOrEmpty(Model.Erreur))
 {
-    <div class="alert alert-danger">@Model.Erreur</div>
+    <div class="alert alert-danger" role="alert">@Model.Erreur</div>
 }
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
-        <input type="text" name="Recherche" value="@Model.Recherche"
-               class="form-control" placeholder="Numéro ou client..." />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-secondary">Rechercher</button>
-        <a asp-page="Index" class="btn btn-outline-secondary">Réinitialiser</a>
-    </div>
-</form>
+<div class="tableau">
+    <form method="get" class="filtres">
+        <div class="filtre-recherche">
+            <label for="Recherche" class="form-label">Recherche</label>
+            <div class="champ-recherche mw-100">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="Recherche" name="Recherche" value="@Model.Recherche" class="form-control" placeholder="Numéro ou client" />
+            </div>
+        </div>
+        <div class="filtres-actions">
+            <button type="submit" class="btn btn-secondary">Rechercher</button>
+            @if (!string.IsNullOrEmpty(Model.Recherche))
+            {
+                <a asp-page="Index" class="btn btn-link">Effacer</a>
+            }
+            <a asp-page="Echeancier" class="btn btn-link">Voir l'échéancier</a>
+        </div>
+    </form>
 
-<table class="table table-striped table-hover align-middle">
-    <thead>
-        <tr>
-            <th>Numéro</th>
-            <th>Date</th>
-            <th>Client</th>
-            <th class="text-end">Total TTC</th>
-            <th class="text-end">Net à payer</th>
-            <th>Statut</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var f in Model.Factures)
-        {
-            <tr>
-                <td>@(string.IsNullOrEmpty(f.Numero) ? "(brouillon)" : f.Numero)</td>
-                <td>@f.Date.ToString("dd/MM/yyyy")</td>
-                <td>@f.Client?.Nom</td>
-                <td class="text-end">@f.TotalTtc.ToString("N3")</td>
-                <td class="text-end">@f.NetAPayer.ToString("N3")</td>
-                <td>
-                    @switch (f.Statut)
+    @if (Model.Factures.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Numéro</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Client</th>
+                        <th scope="col" class="text-end">Total TTC</th>
+                        <th scope="col" class="text-end">Net à payer</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Paiement</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.Factures)
                     {
-                        case StatutFacture.Brouillon:
-                            <span class="badge bg-secondary">Brouillon</span>
-                            break;
-                        case StatutFacture.Validee:
-                            <span class="badge bg-success">Validée</span>
-                            break;
-                        case StatutFacture.Annulee:
-                            <span class="badge bg-danger">Annulée</span>
-                            break;
-                        default:
-                            <span class="badge bg-light text-dark">@f.Statut.Libelle()</span>
-                            break;
+                        <tr class="@(f.Statut == StatutFacture.Annulee ? "text-muted" : "")">
+                            <td><a asp-page="Details" asp-route-id="@f.Id" class="numero-doc">@(string.IsNullOrEmpty(f.Numero) ? "(brouillon)" : f.Numero)</a></td>
+                            <td>@f.Date.ToString("dd/MM/yyyy")</td>
+                            <td>@f.Client?.Nom</td>
+                            <td class="text-end">@f.TotalTtc.ToString("N3")</td>
+                            <td class="text-end fw-medium text-body">@f.NetAPayer.ToString("N3")</td>
+                            <td>
+                                @switch (f.Statut)
+                                {
+                                    case StatutFacture.Brouillon:
+                                        <span class="statut statut-neutre">Brouillon</span>
+                                        break;
+                                    case StatutFacture.Validee:
+                                        <span class="statut statut-ok">Validée</span>
+                                        break;
+                                    case StatutFacture.Annulee:
+                                        <span class="statut statut-annule">Annulée</span>
+                                        break;
+                                    default:
+                                        <span class="statut statut-neutre">@f.Statut.Libelle()</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @if (f.Statut == StatutFacture.Validee)
+                                {
+                                    switch (f.StatutPaiement)
+                                    {
+                                        case StatutPaiement.Payee:
+                                            <span class="statut statut-ok">Payée</span>
+                                            break;
+                                        case StatutPaiement.PartiellementPayee:
+                                            <span class="statut statut-attente">Partielle</span>
+                                            break;
+                                        default:
+                                            <span class="statut statut-annule">Impayée</span>
+                                            break;
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">–</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a asp-page="Details" asp-route-id="@f.Id" class="btn btn-secondary btn-icone" title="Voir la facture" aria-label="Voir la facture @f.Numero">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-page="Pdf" asp-route-id="@f.Id" target="_blank" class="btn btn-secondary btn-icone" title="PDF" aria-label="PDF de la facture @f.Numero">
+                                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-page="Reglements" asp-route-id="@f.Id" class="btn btn-secondary btn-icone" title="Règlements" aria-label="Règlements de la facture @f.Numero">
+                                        <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
                     }
-                </td>
-                <td>
-                    @switch (f.StatutPaiement)
-                    {
-                        case StatutPaiement.Payee:
-                            <span class="badge bg-success">Payée</span>
-                            break;
-                        case StatutPaiement.PartiellementPayee:
-                            <span class="badge bg-warning text-dark">Partielle</span>
-                            break;
-                        default:
-                            <span class="badge bg-danger">Impayée</span>
-                            break;
-                    }
-                </td>
-                <td class="text-end">
-                    <a asp-page="Details" asp-route-id="@f.Id" class="btn btn-sm btn-outline-primary">Détails</a>
-                    <a asp-page="Pdf" asp-route-id="@f.Id" target="_blank" class="btn btn-sm btn-outline-dark">PDF</a>
-                    <a asp-page="Reglements" asp-route-id="@f.Id" class="btn btn-sm btn-outline-success" title="Règlements">
-                        <i class="fa-solid fa-money-bill-wave"></i>
-                    </a>
-                </td>
-            </tr>
-        }
-        @if (!Model.Factures.Any())
-        {
-            <tr>
-                <td colspan="7" class="text-center text-muted">Aucune facture.</td>
-            </tr>
-        }
-    </tbody>
-</table>
-<partial name="_Pagination" model="Model.Pagination" />
+                </tbody>
+            </table>
+        </div>
+        <div class="pied-liste-partiel"><partial name="_Pagination" model="Model.Pagination" /></div>
+    }
+    else
+    {
+        <div class="vide">
+            <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
+            <div class="vide-titre">Aucune facture</div>
+            <p class="mb-0">Une facture se crée à partir d'un bon de livraison, ou directement pour un client de passage.</p>
+            <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle facture</a>
+        </div>
+    }
+</div>

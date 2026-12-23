@@ -7,67 +7,44 @@
     ViewData["Title"] = "Supprimer le client";
 }
 
-<link href="~/css/client-form.css" rel="stylesheet" asp-append-version="true" />
-
-<div class="clients-form-container">
-    <div class="clients-form-header">
-        <h1 class="clients-form-title">
-            <i class="fas fa-trash-alt"></i> Supprimer le client
-        </h1>
+<a href="/clients" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Clients</a>
+<header class="page-head">
+    <div>
+        <h1>Supprimer le client</h1>
+        <p class="page-sous-titre">@c.NomComplet, code @c.Code</p>
     </div>
+</header>
 
-    <form method="post" class="clients-form">
-        <div asp-validation-summary="ModelOnly" class="clients-alert danger"></div>
+<form method="post" class="form-etroit">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-user"></i> @c.NomComplet</h3>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Code client</label>
-                    <input type="text" value="@c.Code" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Type</label>
-                    <input type="text" value="@(c.TypeClient == TypeClient.Societe ? "Société" : "Particulier")" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Commandes</label>
-                    <input type="text" value="@Model.Fiche.NombreCommandes" readonly disabled />
-                </div>
-            </div>
+    <section class="panel">
+        <div class="panel-body">
+            <dl class="infos">
+                <dt>Client</dt><dd class="fw-medium text-body">@c.NomComplet</dd>
+                <dt>Code client</dt><dd>@c.Code</dd>
+                <dt>Type</dt><dd>@(c.TypeClient == TypeClient.Societe ? "Société" : "Particulier")</dd>
+                <dt>Commandes</dt><dd>@Model.Fiche.NombreCommandes</dd>
+            </dl>
         </div>
+    </section>
 
-        @if (Model.SuppressionImpossible)
-        {
-            <div class="clients-alert danger">
-                <i class="fas fa-exclamation-circle"></i>
-                @ClientService.MessageSuppressionRefusee(c.Code)
-            </div>
-
-            <div class="clients-form-actions">
-                <a asp-page="./Edit" asp-route-id="@c.Id" class="clients-btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-edit"></i> Modifier le client
-                </a>
-                <a href="/clients" class="clients-btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-arrow-left"></i> Retour à la liste
-                </a>
-            </div>
-        }
-        else
-        {
-            <div class="clients-alert danger">
-                <i class="fas fa-exclamation-triangle"></i>
-                Voulez-vous vraiment supprimer le client @c.Code (@c.NomComplet) ? Cette action est définitive.
-            </div>
-
-            <div class="clients-form-actions">
-                <button type="submit" class="clients-btn-primary">
-                    <i class="fas fa-trash-alt"></i> Supprimer définitivement
-                </button>
-                <a href="/clients" class="clients-btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-times"></i> Annuler
-                </a>
-            </div>
-        }
-    </form>
-</div>
+    @if (Model.SuppressionImpossible)
+    {
+        <div class="alert alert-danger" role="alert">@ClientService.MessageSuppressionRefusee(c.Code)</div>
+        <div class="form-actions">
+            <a asp-page="./Edit" asp-route-id="@c.Id" class="btn btn-primary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier le client</a>
+            <a href="/clients" class="btn btn-secondary">Retour à la liste</a>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning" role="alert">
+            Voulez-vous vraiment supprimer le client @c.Code (@c.NomComplet) ? Cette action est définitive.
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i>Supprimer définitivement</button>
+            <a href="/clients" class="btn btn-secondary">Annuler</a>
+        </div>
+    }
+</form>

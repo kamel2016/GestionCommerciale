@@ -6,118 +6,115 @@
     ViewData["Title"] = "Nouveau client";
 }
 
-<link href="~/css/client-form.css" rel="stylesheet" asp-append-version="true" />
-
-<div class="clients-form-container">
-    <div class="clients-form-header">
-        <h1 class="clients-form-title">
-            <i class="fas fa-user-plus"></i> Nouveau client
+<div class="form-page">
+    <div class="page-head">
+        <h1 class="page-titre">Nouveau client
         </h1>
     </div>
 
-    <form method="post" class="clients-form">
-        <div asp-validation-summary="ModelOnly" class="clients-alert danger"></div>
+    <form method="post" class="form-etroit">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
         @if (!string.IsNullOrEmpty(ViewData["ErrorMessage"]?.ToString()))
         {
-            <div class="clients-alert danger">
+            <div class="alert alert-danger">
                 <i class="fas fa-exclamation-circle"></i>
                 @ViewData["ErrorMessage"]
             </div>
         }
 
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-info-circle"></i> Informations de base</h3>
+        <div class="panel bloc-form">
+            <h3>Informations de base</h3>
 
-            <div class="clients-form-group">
-                <label asp-for="Client.TypeClient">Type de client</label>
+            <div class="champ">
+                <label class="form-label" asp-for="Client.TypeClient">Type de client</label>
                 <select asp-for="Client.TypeClient" id="typeClient" class="form-select">
                     <option value="0">Particulier</option>
                     <option value="1">Société</option>
                 </select>
-                <span asp-validation-for="Client.TypeClient" class="clients-form-error"></span>
+                <span asp-validation-for="Client.TypeClient" class="text-danger"></span>
             </div>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Code client</label>
-                    <input type="text" value="Généré automatiquement" readonly disabled />
+            <div class="grille">
+                <div class="champ">
+                    <label class="form-label">Code client</label>
+                    <input class="form-control" type="text" value="Généré automatiquement" readonly disabled />
                 </div>
 
-                <div class="clients-form-group">
-                    <label asp-for="Client.ModeFacturation">Mode de facturation</label>
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.ModeFacturation">Mode de facturation</label>
                     <select asp-for="Client.ModeFacturation"
                             asp-items="Html.GetEnumSelectList<ModeFacturation>()"
                             class="form-select"></select>
-                    <span asp-validation-for="Client.ModeFacturation" class="clients-form-error"></span>
+                    <span asp-validation-for="Client.ModeFacturation" class="text-danger"></span>
                 </div>
             </div>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label asp-for="Client.Nom">Nom</label>
-                    <input asp-for="Client.Nom" type="text" placeholder="Ex : Ben Salah" />
-                    <span asp-validation-for="Client.Nom" class="clients-form-error"></span>
+            <div class="grille">
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.Nom">Nom</label>
+                    <input class="form-control" asp-for="Client.Nom" type="text" placeholder="Ex : Ben Salah" />
+                    <span asp-validation-for="Client.Nom" class="text-danger"></span>
                 </div>
 
-                <div class="clients-form-group" id="prenomGroup">
-                    <label asp-for="Client.Prenom">Prénom</label>
-                    <input asp-for="Client.Prenom" type="text" placeholder="Ex: Jean" />
-                    <span asp-validation-for="Client.Prenom" class="clients-form-error"></span>
+                <div class="champ" id="prenomGroup">
+                    <label class="form-label" asp-for="Client.Prenom">Prénom</label>
+                    <input class="form-control" asp-for="Client.Prenom" type="text" placeholder="Ex: Jean" />
+                    <span asp-validation-for="Client.Prenom" class="text-danger"></span>
                 </div>
             </div>
         </div>
 
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-envelope"></i> Contact</h3>
+        <div class="panel bloc-form">
+            <h3>Contact</h3>
 
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label asp-for="Client.Email">Email</label>
-                    <input asp-for="Client.Email" type="email" placeholder="exemple@email.com" />
-                    <span asp-validation-for="Client.Email" class="clients-form-error"></span>
+            <div class="grille">
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.Email">Email</label>
+                    <input class="form-control" asp-for="Client.Email" type="email" placeholder="exemple@email.com" />
+                    <span asp-validation-for="Client.Email" class="text-danger"></span>
                 </div>
 
-                <div class="clients-form-group">
-                    <label asp-for="Client.Telephone">Téléphone</label>
-                    <input asp-for="Client.Telephone" type="tel" placeholder="Ex: +216 XX XXX XXX" />
-                    <span asp-validation-for="Client.Telephone" class="clients-form-error"></span>
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.Telephone">Téléphone</label>
+                    <input class="form-control" asp-for="Client.Telephone" type="tel" placeholder="Ex: +216 XX XXX XXX" />
+                    <span asp-validation-for="Client.Telephone" class="text-danger"></span>
                 </div>
             </div>
 
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label asp-for="Client.Adresse">Adresse</label>
-                    <input asp-for="Client.Adresse" type="text" placeholder="Ex: 123 rue de la Paix" />
-                    <span asp-validation-for="Client.Adresse" class="clients-form-error"></span>
+            <div class="grille">
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.Adresse">Adresse</label>
+                    <input class="form-control" asp-for="Client.Adresse" type="text" placeholder="Ex: 123 rue de la Paix" />
+                    <span asp-validation-for="Client.Adresse" class="text-danger"></span>
                 </div>
 
-                <div class="clients-form-group">
-                    <label asp-for="Client.Gouvernorat">Gouvernorat</label>
-                    <select asp-for="Client.Gouvernorat">
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.Gouvernorat">Gouvernorat</label>
+                    <select class="form-select" asp-for="Client.Gouvernorat">
                         <option value="">-- Sélectionner --</option>
                         @foreach (var gov in CreateModel.Gouvernorats)
                         {
                             <option value="@gov">@gov</option>
                         }
                     </select>
-                    <span asp-validation-for="Client.Gouvernorat" class="clients-form-error"></span>
+                    <span asp-validation-for="Client.Gouvernorat" class="text-danger"></span>
                 </div>
             </div>
         </div>
 
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-file-invoice"></i> Informations fiscales</h3>
+        <div class="panel bloc-form">
+            <h3>Informations fiscales</h3>
 
-            <div class="clients-form-group">
-                <label asp-for="Client.MatriculeFiscale">Matricule fiscal</label>
-                <input asp-for="Client.MatriculeFiscale" type="text" placeholder="Ex : 1234567A/P/M/000" title="7 chiffres, 3 lettres, 3 chiffres ; « / » ou espaces facultatifs" />
-                <span asp-validation-for="Client.MatriculeFiscale" class="clients-form-error"></span>
+            <div class="champ">
+                <label class="form-label" asp-for="Client.MatriculeFiscale">Matricule fiscal</label>
+                <input class="form-control" asp-for="Client.MatriculeFiscale" type="text" placeholder="Ex : 1234567A/P/M/000" title="7 chiffres, 3 lettres, 3 chiffres ; « / » ou espaces facultatifs" />
+                <span asp-validation-for="Client.MatriculeFiscale" class="text-danger"></span>
             </div>
         </div>
 
-        <div class="clients-form-actions">
-            <button type="submit" class="clients-btn-primary">
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
                 <i class="fas fa-save"></i> Enregistrer
             </button>
-            <a href="/clients" class="clients-btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            <a href="/clients" class="btn btn-secondary" >
                 <i class="fas fa-times"></i> Annuler
             </a>
         </div>

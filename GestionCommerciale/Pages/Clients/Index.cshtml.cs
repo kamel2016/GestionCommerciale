@@ -97,7 +97,7 @@ public class IndexModel : PageModel
 
     public string GetClientName(Client client) => client.NomComplet;
     public string GetTypeText(TypeClient type) => type == TypeClient.Societe ? "Société" : "Particulier";
-    public string GetStatusBadgeClass(bool active) => active ? "client-badge-active" : "client-badge-inactive";
+    public string GetStatusBadgeClass(bool active) => active ? "statut statut-ok" : "statut statut-neutre";
     public string GetStatusIcon(bool active) => active ? "fas fa-check-circle" : "fas fa-pause-circle";
     public string GetStatusText(bool active) => active ? "Actif" : "Inactif";
 

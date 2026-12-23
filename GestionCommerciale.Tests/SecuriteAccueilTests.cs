@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using GestionCommerciale.Securite;
 
 namespace GestionCommerciale.Tests;
@@ -28,5 +28,18 @@ public sealed partial class SecuriteTests
         Assert.True(tuile > 0);
         var debut = html.LastIndexOf("<a ", tuile, StringComparison.Ordinal);
         Assert.Contains("href=\"/Commande_Fournisseur\"", html[debut..tuile]);
+    }
+    [Theory]
+    [InlineData(Roles.Vente, new[] { "/Commande_Client", "/BonsLivraison", "/Factures", "/Clients" }, new[] { "/Fournisseurs", "/Articles", "/Utilisateurs", "/Parametres" })]
+    [InlineData(Roles.Stock, new[] { "/Fournisseurs", "/Articles", "/GoodsReceipt", "/Stock/Reapprovisionnement" }, new[] { "/Commande_Client", "/Factures", "/Utilisateurs" })]
+    [InlineData(Roles.Admin, new[] { "/Commande_Client", "/Fournisseurs", "/Utilisateurs", "/Journal", "/Import" }, new string[0])]
+    public async Task S26_le_menu_lateral_ne_propose_que_les_pages_autorisees(string role, string[] visibles, string[] caches)
+    {
+        var client = await ConnecteAsync($"menu-{role.ToLowerInvariant()}@test.tn", role);
+        var html = await client.GetStringAsync("/Rapports");
+        var menu = html[html.IndexOf("app-sidebar", StringComparison.Ordinal)..html.IndexOf("app-compte", StringComparison.Ordinal)];
+        foreach (var v in visibles) Assert.Contains($"href=\"{v}\"", menu);
+        foreach (var c in caches) Assert.DoesNotContain($"href=\"{c}\"", menu);
+        Assert.Contains("aria-current=\"page\"", menu);                       // la page courante (Rapports) est signalée
     }
 }

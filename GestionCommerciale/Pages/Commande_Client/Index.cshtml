@@ -1,308 +1,4 @@
-﻿@* @page
-@using GestionCommerciale.Enums
-@model GestionCommerciale.Pages.CommandeClient.IndexModel
-@{
-    ViewData["Title"] = "Commandes clients";
-}
-
-<div class="commande-container">
-    <!-- En-tête -->
-    <div class="commande-header">
-        <div>
-            <h1><i class="fas fa-shopping-cart"></i>Commandes clients</h1>
-            <div class="header-info">Gérez toutes les commandes de vos clients</div>
-        </div>
-        <a asp-page="Create" class="btn btn-primary">
-            <i class="fas fa-plus"></i>
-            Nouvelle commande
-        </a>
-    </div>
-
-    <!-- Messages d'alerte -->
-    @if (!string.IsNullOrEmpty(TempData["Success"]?.ToString()))
-    {
-        <div class="alert alert-success">
-            <i class="fas fa-check-circle"></i>
-            <div>@TempData["Success"]</div>
-        </div>
-    }
-
-    @if (!string.IsNullOrEmpty(TempData["Error"]?.ToString()))
-    {
-        <div class="alert alert-danger">
-            <i class="fas fa-exclamation-circle"></i>
-            <div>@TempData["Error"]</div>
-        </div>
-    }
-
-    <!-- Statistiques -->
-    <div class="stats-grid">
-        <div class="stat-card stat-blue">
-            <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
-            <div class="stat-content">
-                <div class="stat-value">@Model.TotalCommandes</div>
-                <div class="stat-label">Total commandes</div>
-            </div>
-        </div>
-
-        <div class="stat-card stat-warning">
-            <div class="stat-icon"><i class="fas fa-clock"></i></div>
-            <div class="stat-content">
-                <div class="stat-value">@Model.EnAttenteCount</div>
-                <div class="stat-label">En attente</div>
-            </div>
-        </div>
-
-        <div class="stat-card stat-info">
-            <div class="stat-icon"><i class="fas fa-spinner"></i></div>
-            <div class="stat-content">
-                <div class="stat-value">@Model.EnPreparationCount</div>
-                <div class="stat-label">En cours</div>
-            </div>
-        </div>
-
-        <div class="stat-card stat-success">
-            <div class="stat-icon"><i class="fas fa-check"></i></div>
-            <div class="stat-content">
-                <div class="stat-value">@Model.LivreeCount</div>
-                <div class="stat-label">Livrées</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Filtres -->
-    <div class="filter-container">
-        <form method="get" class="filter-form">
-            <div class="filter-group">
-                <div class="filter-item">
-                    <input type="text" 
-                           name="SearchString" 
-                           value="@Model.SearchString"
-                           placeholder="Rechercher par n° commande, client, email..." 
-                           class="form-control">
-                </div>
-
-                <div class="filter-item">
-                    <select name="StatutFilter" class="form-select">
-                        <option value="">Tous les statuts</option>
-                        <option value="@StatutCommande.EnAttente" selected="@(Model.StatutFilter == StatutCommande.EnAttente)">En attente</option>
-                        <option value="@StatutCommande.EnPreparation" selected="@(Model.StatutFilter == StatutCommande.EnPreparation)">En préparation</option>
-                        <option value="@StatutCommande.Livree" selected="@(Model.StatutFilter == StatutCommande.Livree)">Livrée</option>
-                        <option value="@StatutCommande.Annulee" selected="@(Model.StatutFilter == StatutCommande.Annulee)">Annulée</option>
-                    </select>
-                </div>
-
-                <div class="filter-item">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-filter"></i>
-                        Filtrer
-                    </button>
-                    <a asp-page="Index" class="btn btn-outline-secondary">
-                        <i class="fas fa-times"></i>
-                        Effacer
-                    </a>
-                </div>
-            </div>
-        </form>
-    </div>
-
-    <!-- Tableau -->
-    <div class="table-container">
-        @if (Model.CommandeClients.Any())
-        {
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>N° Commande</th>
-                        <th>Date</th>
-                        <th>Client</th>
-                        <th>Statut</th>
-                        <th>Montant TTC</th>
-                        <th>Livraison</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var commande in Model.CommandeClients)
-                    {
-                        <tr>
-                            <td>
-                                <strong>@commande.NumeroCommande</strong>
-                            </td>
-                            <td>
-                                @commande.DateCommande.ToString("dd/MM/yyyy")
-                            </td>
-                            <td>
-                                <div class="client-info">
-                                    <strong>@commande.Client.Nom @commande.Client.Prenom</strong>
-                                    <small>@commande.Client.Email</small>
-                                </div>
-                            </td>
-                            <td>
-                                @{
-                                    var badgeClass = commande.Statut switch
-                                    {
-                                        StatutCommande.EnAttente => "badge-warning",
-                                        StatutCommande.EnPreparation => "badge-info",
-                                        StatutCommande.Livree => "badge-success",
-                                        StatutCommande.Annulee => "badge-danger",
-                                        _ => "badge-secondary"
-                                    };
-                                    var badgeText = commande.Statut switch
-                                    {
-                                        StatutCommande.EnAttente => "En attente",
-                                        StatutCommande.EnPreparation => "En cours",
-                                        StatutCommande.Livree => "Livrée",
-                                        StatutCommande.Annulee => "Annulée",
-                                        _ => "Inconnu"
-                                    };
-                                }
-                                <span class="badge @badgeClass">@badgeText</span>
-                            </td>
-                            <td>
-                                <strong>@GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantTTC) DT</strong>
-                                <small>HT: @GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantHT) DT</small>
-                            </td>
-                            <td>
-                                @if (commande.DateLivraison.HasValue)
-                                {
-                                    @commande.DateLivraison.Value.ToString("dd/MM/yyyy")
-                                }
-                                else
-                                {
-                                    <span class="text-muted">-</span>
-                                }
-                            </td>
-                            <td>
-                                <div class="action-buttons">
-                                    <a asp-page="Details" asp-route-id="@commande.Id" class="btn-icon" title="Détails">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a asp-page="Edit" asp-route-id="@commande.Id" class="btn-icon btn-edit" title="Modifier">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <button type="button" class="btn-icon btn-delete" title="Supprimer" onclick="confirmDelete(@commande.Id, '@commande.NumeroCommande')">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-
-            <!-- Pagination -->
-            @if (Model.TotalPages > 1)
-            {
-                <div class="pagination-container">
-                    <div class="pagination">
-                        @if (Model.Page > 1)
-                        {
-                            <a asp-page="Index" 
-                               asp-route-page="1" 
-                               asp-route-SearchString="@Model.SearchString"
-                               asp-route-StatutFilter="@Model.StatutFilter"
-                               class="pagination-btn">«</a>
-                            <a asp-page="Index" 
-                               asp-route-page="@(Model.Page - 1)" 
-                               asp-route-SearchString="@Model.SearchString"
-                               asp-route-StatutFilter="@Model.StatutFilter"
-                               class="pagination-btn">‹</a>
-                        }
-
-                        @for (int i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
-                        {
-                            @if (i == Model.Page)
-                            {
-                                <span class="pagination-active">@i</span>
-                            }
-                            else
-                            {
-                                <a asp-page="Index" 
-                                   asp-route-page="@i" 
-                                   asp-route-SearchString="@Model.SearchString"
-                                   asp-route-StatutFilter="@Model.StatutFilter"
-                                   class="pagination-btn">@i</a>
-                            }
-                        }
-
-                        @if (Model.Page < Model.TotalPages)
-                        {
-                            <a asp-page="Index" 
-                               asp-route-page="@(Model.Page + 1)" 
-                               asp-route-SearchString="@Model.SearchString"
-                               asp-route-StatutFilter="@Model.StatutFilter"
-                               class="pagination-btn">›</a>
-                            <a asp-page="Index" 
-                               asp-route-page="@Model.TotalPages" 
-                               asp-route-SearchString="@Model.SearchString"
-                               asp-route-StatutFilter="@Model.StatutFilter"
-                               class="pagination-btn">»</a>
-                        }
-                    </div>
-                    <div class="pagination-info">
-                        Page @Model.Page sur @Model.TotalPages - @Model.TotalCount résultats
-                    </div>
-                </div>
-            }
-        }
-        else
-        {
-            <div class="empty-state">
-                <i class="fas fa-shopping-cart"></i>
-                <h3>Aucune commande trouvée</h3>
-                <p>@(string.IsNullOrEmpty(Model.SearchString) && !Model.StatutFilter.HasValue 
-                    ? "Créez votre première commande client" 
-                    : "Essayez de modifier vos critères de recherche")</p>
-                <a asp-page="Create" class="btn btn-primary">
-                    <i class="fas fa-plus"></i>
-                    Nouvelle commande
-                </a>
-            </div>
-        }
-    </div>
-</div>
-
-<!-- Modal de confirmation de suppression -->
-<div class="modal" id="deleteModal">
-    <div class="modal-overlay" onclick="closeDeleteModal()"></div>
-    <div class="modal-content">
-        <div class="modal-header">
-            <h2>Confirmer la suppression</h2>
-            <button class="btn-close" onclick="closeDeleteModal()"><i class="fas fa-times"></i></button>
-        </div>
-        <div class="modal-body">
-            <p>Êtes-vous sûr de vouloir supprimer la commande <strong id="commandeNumero"></strong> ?</p>
-            <p class="text-warning"><i class="fas fa-exclamation-triangle"></i> Cette action est irréversible.</p>
-        </div>
-        <div class="modal-footer">
-            <button class="btn btn-outline-secondary" onclick="closeDeleteModal()">Annuler</button>
-            <form method="post" id="deleteForm" style="display: inline;">
-                <input type="hidden" name="handler" value="Delete">
-                <button type="submit" class="btn btn-danger">
-                    <i class="fas fa-trash"></i>
-                    Supprimer
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
-
-@section Scripts {
-    <script>
-        function confirmDelete(id, numeroCommande) {
-            document.getElementById('commandeNumero').textContent = numeroCommande;
-            document.getElementById('deleteForm').action = `?handler=Delete&id=${id}`;
-            document.getElementById('deleteModal').classList.add('show');
-        }
-
-        function closeDeleteModal() {
-            document.getElementById('deleteModal').classList.remove('show');
-        }
-    </script>
-} *@
-
-@page
+﻿@page
 @using GestionCommerciale.Enums
 @model GestionCommerciale.Pages.CommandeClient.IndexModel
 @{
@@ -310,119 +6,82 @@
     var hasFilters = !string.IsNullOrEmpty(Model.SearchString) || Model.StatutFilter.HasValue;
 }
 
-<div class="cmd-page">
+<header class="page-head">
+    <div>
+        <h1>Commandes clients</h1>
+        <p class="page-sous-titre">Suivez, modifiez et livrez les commandes de vos clients.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande</a>
+    </div>
+</header>
 
-    <header class="cmd-header">
-        <div>
-            <h1 class="cmd-title">Commandes clients</h1>
-            <p class="cmd-subtitle">Suivez, modifiez et livrez les commandes de vos clients.</p>
-        </div>
-        <a asp-page="Create" class="cmd-btn cmd-btn--primary">
-            <i class="fas fa-plus" aria-hidden="true"></i>
-            Nouvelle commande
-        </a>
-    </header>
+@if (!string.IsNullOrEmpty(TempData["Success"]?.ToString()))
+{
+    <div class="alert alert-success" role="status">@TempData["Success"]</div>
+}
+@if (!string.IsNullOrEmpty(TempData["Error"]?.ToString()))
+{
+    <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+}
 
-    @if (!string.IsNullOrEmpty(TempData["Success"]?.ToString()))
-    {
-        <div class="cmd-alert cmd-alert--success" role="status">
-            <i class="fas fa-check-circle" aria-hidden="true"></i>
-            <div>@TempData["Success"]</div>
-        </div>
-    }
-
-    @if (!string.IsNullOrEmpty(TempData["Error"]?.ToString()))
-    {
-        <div class="cmd-alert cmd-alert--danger" role="alert">
-            <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
-            <div>@TempData["Error"]</div>
-        </div>
-    }
-
-    <!-- Répartition des commandes : la barre et les onglets servent aussi de filtre par statut -->
-    <section class="cmd-overview" aria-label="Répartition des commandes par statut">
-        <div class="cmd-split" role="img"
-             aria-label="@Model.EnAttenteCount en attente, @Model.EnPreparationCount en cours, @Model.LivreeCount livrées, @Model.AnnuleeCount annulées">
-            <span class="cmd-split__part cmd-split__part--attente" style="flex-grow:@Model.EnAttenteCount"></span>
-            <span class="cmd-split__part cmd-split__part--cours" style="flex-grow:@Model.EnPreparationCount"></span>
-            <span class="cmd-split__part cmd-split__part--livree" style="flex-grow:@Model.LivreeCount"></span>
-            <span class="cmd-split__part cmd-split__part--annulee" style="flex-grow:@Model.AnnuleeCount"></span>
-        </div>
-
-        <nav class="cmd-tabs" aria-label="Filtrer par statut">
-            <a asp-page="Index" asp-route-SearchString="@Model.SearchString"
-               class="cmd-tab" aria-current="@(Model.StatutFilter is null ? "page" : null)">
-                <span class="cmd-tab__label">Toutes</span>
-                <span class="cmd-tab__count">@Model.TotalCommandes</span>
+<div class="tableau">
+    <div class="barre-liste">
+        @* Les onglets de statut servent de filtre ; le compteur donne la répartition. *@
+        <nav class="segments" aria-label="Filtrer par statut">
+            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" class="segment" aria-current="@(Model.StatutFilter is null ? "page" : null)">
+                Toutes <span class="segment-nb">@Model.TotalCommandes</span>
             </a>
-            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.EnAttente"
-               class="cmd-tab" aria-current="@(Model.StatutFilter == StatutCommande.EnAttente ? "page" : null)">
-                <span class="cmd-dot cmd-dot--attente" aria-hidden="true"></span>
-                <span class="cmd-tab__label">En attente</span>
-                <span class="cmd-tab__count">@Model.EnAttenteCount</span>
+            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.EnAttente" class="segment" aria-current="@(Model.StatutFilter == StatutCommande.EnAttente ? "page" : null)">
+                En attente <span class="segment-nb">@Model.EnAttenteCount</span>
             </a>
-            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.EnPreparation"
-               class="cmd-tab" aria-current="@(Model.StatutFilter == StatutCommande.EnPreparation ? "page" : null)">
-                <span class="cmd-dot cmd-dot--cours" aria-hidden="true"></span>
-                <span class="cmd-tab__label">En cours</span>
-                <span class="cmd-tab__count">@Model.EnPreparationCount</span>
+            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.Confirmee" class="segment" aria-current="@(Model.StatutFilter == StatutCommande.Confirmee ? "page" : null)">
+                Confirmées <span class="segment-nb">@Model.ConfirmeeCount</span>
             </a>
-            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.Livree"
-               class="cmd-tab" aria-current="@(Model.StatutFilter == StatutCommande.Livree ? "page" : null)">
-                <span class="cmd-dot cmd-dot--livree" aria-hidden="true"></span>
-                <span class="cmd-tab__label">Livrées</span>
-                <span class="cmd-tab__count">@Model.LivreeCount</span>
+            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.EnPreparation" class="segment" aria-current="@(Model.StatutFilter == StatutCommande.EnPreparation ? "page" : null)">
+                En préparation <span class="segment-nb">@Model.EnPreparationCount</span>
             </a>
-            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.Annulee"
-               class="cmd-tab" aria-current="@(Model.StatutFilter == StatutCommande.Annulee ? "page" : null)">
-                <span class="cmd-dot cmd-dot--annulee" aria-hidden="true"></span>
-                <span class="cmd-tab__label">Annulées</span>
-                <span class="cmd-tab__count">@Model.AnnuleeCount</span>
+            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.Livree" class="segment" aria-current="@(Model.StatutFilter == StatutCommande.Livree ? "page" : null)">
+                Livrées <span class="segment-nb">@Model.LivreeCount</span>
+            </a>
+            <a asp-page="Index" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@StatutCommande.Annulee" class="segment" aria-current="@(Model.StatutFilter == StatutCommande.Annulee ? "page" : null)">
+                Annulées <span class="segment-nb">@Model.AnnuleeCount</span>
             </a>
         </nav>
-    </section>
 
-    <!-- Recherche -->
-    <form method="get" class="cmd-search" role="search">
-        @if (Model.StatutFilter.HasValue)
-        {
-            <input type="hidden" name="StatutFilter" value="@Model.StatutFilter" />
-        }
-        <label for="searchString" class="cmd-sr-only">Rechercher une commande</label>
-        <div class="cmd-search__field">
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="search"
-                   id="searchString"
-                   name="SearchString"
-                   value="@Model.SearchString"
-                   placeholder="N° de commande, nom du client ou e-mail"
-                   class="cmd-input" />
-        </div>
-        <button type="submit" class="cmd-btn cmd-btn--primary">Rechercher</button>
-        @if (hasFilters)
-        {
-            <a asp-page="Index" class="cmd-btn cmd-btn--ghost">
-                <i class="fas fa-times" aria-hidden="true"></i>
-                Effacer les filtres
-            </a>
-        }
-    </form>
+        <form method="get" class="recherche" role="search">
+            @if (Model.StatutFilter.HasValue)
+            {
+                <input type="hidden" name="StatutFilter" value="@Model.StatutFilter" />
+            }
+            <label for="searchString" class="visually-hidden">Rechercher une commande</label>
+            <div class="champ-recherche">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="searchString" name="SearchString" value="@Model.SearchString"
+                       placeholder="N° de commande, client ou e-mail" class="form-control" />
+            </div>
+            <button type="submit" class="btn btn-secondary">Rechercher</button>
+            @if (hasFilters)
+            {
+                <a asp-page="Index" class="btn btn-link">Effacer les filtres</a>
+            }
+        </form>
+    </div>
 
-    <!-- Liste -->
-    <section class="cmd-card" aria-label="Liste des commandes">
-        @if (Model.CommandeClients.Any())
-        {
-            <table class="cmd-table">
-                <caption class="cmd-sr-only">Commandes clients, @Model.TotalCount résultat(s)</caption>
+    @if (Model.CommandeClients.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <caption class="visually-hidden">Commandes clients, @Model.TotalCount résultat(s)</caption>
                 <thead>
                     <tr>
                         <th scope="col">N° commande</th>
                         <th scope="col">Date</th>
                         <th scope="col">Client</th>
                         <th scope="col">Statut</th>
-                        <th scope="col" class="cmd-num">Montant TTC</th>
-                        <th scope="col">Livraison</th>
-                        <th scope="col"><span class="cmd-sr-only">Actions</span></th>
+                        <th scope="col" class="text-end">Montant TTC</th>
+                        <th scope="col">Livraison prévue</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -430,65 +89,54 @@
                     {
                         var badge = Model.GetStatutBadge(commande.Statut);
                         <tr>
-                            <td data-label="N° commande">
-                                <strong>@commande.NumeroCommande</strong>
+                            <td><a asp-page="Details" asp-route-id="@commande.Id" class="numero-doc">@commande.NumeroCommande</a></td>
+                            <td>@commande.DateCommande.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div class="fw-medium text-body">@commande.Client.Nom @commande.Client.Prenom</div>
+                                @if (!string.IsNullOrEmpty(commande.Client.Email))
+                                {
+                                    <div class="small text-muted">@commande.Client.Email</div>
+                                }
                             </td>
-                            <td data-label="Date">
-                                @commande.DateCommande.ToString("dd/MM/yyyy")
+                            <td><span class="@badge.CssClass">@badge.Label</span></td>
+                            <td class="text-end">
+                                <div class="montant fw-medium text-body">@GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantTTC) DT</div>
+                                <div class="small text-muted montant">HT @GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantHT) DT</div>
                             </td>
-                            <td data-label="Client">
-                                <div class="cmd-client">
-                                    <strong>@commande.Client.Nom @commande.Client.Prenom</strong>
-                                    <small>@commande.Client.Email</small>
-                                </div>
-                            </td>
-                            <td data-label="Statut">
-                                <span class="cmd-badge @badge.CssClass">@badge.Label</span>
-                            </td>
-                            <td data-label="Montant TTC" class="cmd-num">
-                                <div class="cmd-amount">
-                                    <strong>@GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantTTC) DT</strong>
-                                    <small>HT : @GestionCommerciale.Helpers.FormatMontants.Dinars(commande.MontantHT) DT</small>
-                                </div>
-                            </td>
-                            <td data-label="Livraison">
+                            <td>
                                 @if (commande.DateLivraison.HasValue)
                                 {
                                     @commande.DateLivraison.Value.ToString("dd/MM/yyyy")
                                 }
                                 else
                                 {
-                                    <span class="cmd-muted">–</span>
+                                    <span class="text-muted">–</span>
                                 }
                             </td>
-                            <td data-label="Actions">
-                                <div class="cmd-actions">
-                                    <a asp-page="Details" asp-route-id="@commande.Id"
-                                       class="cmd-icon-btn" title="Voir le détail"
-                                       aria-label="Voir le détail de la commande @commande.NumeroCommande">
-                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a asp-page="Details" asp-route-id="@commande.Id" class="btn btn-secondary btn-icone"
+                                       title="Voir le détail" aria-label="Voir le détail de la commande @commande.NumeroCommande">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                     </a>
-                                    <a asp-page="Edit" asp-route-id="@commande.Id"
-                                       class="cmd-icon-btn" title="Modifier"
-                                       aria-label="Modifier la commande @commande.NumeroCommande">
-                                        <i class="fas fa-edit" aria-hidden="true"></i>
+                                    <a asp-page="Edit" asp-route-id="@commande.Id" class="btn btn-secondary btn-icone"
+                                       title="Modifier" aria-label="Modifier la commande @commande.NumeroCommande">
+                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                     </a>
                                     @if (commande.Statut == StatutCommande.Livree)
                                     {
-                                        <button type="button" class="cmd-icon-btn cmd-icon-btn--danger" disabled
+                                        <button type="button" class="btn btn-outline-danger btn-icone" disabled
                                                 title="Une commande livrée ne peut pas être supprimée"
                                                 aria-label="Suppression impossible : commande @commande.NumeroCommande livrée">
-                                            <i class="fas fa-trash" aria-hidden="true"></i>
+                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                         </button>
                                     }
                                     else
                                     {
-                                        <button type="button" class="cmd-icon-btn cmd-icon-btn--danger"
-                                                title="Supprimer"
+                                        <button type="button" class="btn btn-outline-danger btn-icone" title="Supprimer"
                                                 aria-label="Supprimer la commande @commande.NumeroCommande"
-                                                data-delete-id="@commande.Id"
-                                                data-delete-numero="@commande.NumeroCommande">
-                                            <i class="fas fa-trash" aria-hidden="true"></i>
+                                                data-delete-id="@commande.Id" data-delete-numero="@commande.NumeroCommande">
+                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                         </button>
                                     }
                                 </div>
@@ -497,118 +145,79 @@
                     }
                 </tbody>
             </table>
+        </div>
 
-            @if (Model.TotalPages > 1)
-            {
-                <nav class="cmd-pagination" aria-label="Pagination">
-                    <p class="cmd-pagination__info">
-                        Page @Model.Page sur @Model.TotalPages · @Model.TotalCount résultats
-                    </p>
-                    <div class="cmd-pagination__links">
-                        @if (Model.Page > 1)
-                        {
-                            <a asp-page="Index" asp-route-page="1"
-                               asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter"
-                               class="cmd-page-link" aria-label="Première page">«</a>
-                            <a asp-page="Index" asp-route-page="@(Model.Page - 1)"
-                               asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter"
-                               class="cmd-page-link" aria-label="Page précédente">‹</a>
-                        }
-
-                        @for (int i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
-                        {
-                            if (i == Model.Page)
-                            {
-                                <span class="cmd-page-link cmd-page-link--current" aria-current="page">@i</span>
-                            }
-                            else
-                            {
-                                <a asp-page="Index" asp-route-page="@i"
-                                   asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter"
-                                   class="cmd-page-link" aria-label="Page @i">@i</a>
-                            }
-                        }
-
-                        @if (Model.Page < Model.TotalPages)
-                        {
-                            <a asp-page="Index" asp-route-page="@(Model.Page + 1)"
-                               asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter"
-                               class="cmd-page-link" aria-label="Page suivante">›</a>
-                            <a asp-page="Index" asp-route-page="@Model.TotalPages"
-                               asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter"
-                               class="cmd-page-link" aria-label="Dernière page">»</a>
-                        }
-                    </div>
-                </nav>
-            }
-        }
-        else
+        @if (Model.TotalPages > 1)
         {
-            <div class="cmd-empty">
-                <i class="fas fa-box-open" aria-hidden="true"></i>
-                @if (hasFilters)
-                {
-                    <h2>Aucune commande ne correspond</h2>
-                    <p>Modifiez la recherche ou le statut sélectionné.</p>
-                    <a asp-page="Index" class="cmd-btn cmd-btn--ghost">Effacer les filtres</a>
-                }
-                else
-                {
-                    <h2>Aucune commande pour le moment</h2>
-                    <p>Créez la première commande de vos clients.</p>
-                    <a asp-page="Create" class="cmd-btn cmd-btn--primary">
-                        <i class="fas fa-plus" aria-hidden="true"></i>
-                        Nouvelle commande
-                    </a>
-                }
-            </div>
+            <nav class="pied-liste" aria-label="Pagination">
+                <span class="text-muted small">Page @Model.Page sur @Model.TotalPages (@Model.TotalCount résultats)</span>
+                <ul class="pagination pagination-sm">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-page="Index" asp-route-page="@(Model.Page - 1)" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter">Précédente</a>
+                    </li>
+                    @for (int i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+                    {
+                        <li class="page-item @(i == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-page="Index" asp-route-page="@i" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter" aria-current="@(i == Model.Page ? "page" : null)">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-page="Index" asp-route-page="@(Model.Page + 1)" asp-route-SearchString="@Model.SearchString" asp-route-StatutFilter="@Model.StatutFilter">Suivante</a>
+                    </li>
+                </ul>
+            </nav>
         }
-    </section>
+    }
+    else
+    {
+        <div class="vide">
+            <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+            @if (hasFilters)
+            {
+                <div class="vide-titre">Aucune commande ne correspond</div>
+                <p class="mb-0">Modifiez la recherche ou le statut sélectionné.</p>
+                <a asp-page="Index" class="btn btn-secondary">Effacer les filtres</a>
+            }
+            else
+            {
+                <div class="vide-titre">Aucune commande pour le moment</div>
+                <p class="mb-0">Enregistrez la première commande d'un client.</p>
+                <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande</a>
+            }
+        </div>
+    }
+</div>
 
-    <!-- Confirmation de suppression -->
-    <dialog id="deleteDialog" class="cmd-dialog" aria-labelledby="deleteTitle">
-        <form method="post" asp-page-handler="Delete" id="deleteForm">
-            <div class="cmd-dialog__body">
-                <h2 id="deleteTitle">Supprimer cette commande ?</h2>
-                <p>
-                    La commande <strong id="commandeNumero"></strong> et ses lignes seront supprimées.
-                    Cette action est irréversible.
-                </p>
+<!-- Confirmation de suppression -->
+<div class="modal fade" id="deleteDialog" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-page-handler="Delete" id="deleteForm" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="deleteTitle">Supprimer cette commande ?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                La commande <strong id="commandeNumero"></strong> et ses lignes seront supprimées. Cette action est irréversible.
                 <input type="hidden" name="id" id="deleteId" />
             </div>
-            <div class="cmd-dialog__footer">
-                <button type="button" class="cmd-btn cmd-btn--ghost" data-close-dialog>Annuler</button>
-                <button type="submit" class="cmd-btn cmd-btn--danger">
-                    <i class="fas fa-trash" aria-hidden="true"></i>
-                    Supprimer la commande
-                </button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i>Supprimer la commande</button>
             </div>
         </form>
-    </dialog>
+    </div>
 </div>
 
 @section Scripts {
     <script>
         (() => {
-            const dialog = document.getElementById('deleteDialog');
-            const numero = document.getElementById('commandeNumero');
-            const idInput = document.getElementById('deleteId');
-
-            document.querySelectorAll('[data-delete-id]').forEach(button => {
-                button.addEventListener('click', () => {
-                    idInput.value = button.dataset.deleteId;
-                    numero.textContent = button.dataset.deleteNumero;
-                    dialog.showModal();
+            const fenetre = bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteDialog'));
+            document.querySelectorAll('[data-delete-id]').forEach(bouton => {
+                bouton.addEventListener('click', () => {
+                    document.getElementById('deleteId').value = bouton.dataset.deleteId;
+                    document.getElementById('commandeNumero').textContent = bouton.dataset.deleteNumero;
+                    fenetre.show();
                 });
-            });
-
-            dialog.querySelectorAll('[data-close-dialog]').forEach(button => {
-                button.addEventListener('click', () => dialog.close());
-            });
-
-            // Clic sur le fond sombre : fermeture
-            dialog.addEventListener('click', event => {
-                if (event.target === dialog) dialog.close();
             });
         })();
     </script>

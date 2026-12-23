@@ -9,7 +9,7 @@
     var fr = CultureInfo.GetCultureInfo("fr-FR");
 
     string Montant(decimal valeur) => valeur.ToString("N3", fr) + " DT";
-    string Texte(string? valeur) => string.IsNullOrWhiteSpace(valeur) ? "—" : valeur;
+    string Texte(string? valeur) => string.IsNullOrWhiteSpace(valeur) ? "–" : valeur;
     string LibelleStatut(StatutCommande statut) => statut switch
     {
         StatutCommande.EnAttente => "En attente",
@@ -20,176 +20,117 @@
         StatutCommande.Annulee => "Annulée",
         _ => statut.ToString()
     };
+    string ClasseStatut(StatutCommande statut) => statut switch
+    {
+        StatutCommande.Livree => "statut statut-ok",
+        StatutCommande.Annulee => "statut statut-annule",
+        StatutCommande.EnAttente => "statut statut-attente",
+        _ => "statut statut-info"
+    };
 }
 
-<link href="~/css/client-form.css" rel="stylesheet" asp-append-version="true" />
-
-<div class="clients-form-container">
-    <div class="clients-form-header">
-        <h1 class="clients-form-title">
-            <i class="fas fa-user"></i> @c.NomComplet
-        </h1>
-        <p>
-            Code @c.Code
-            &nbsp;·&nbsp;
-            @(c.TypeClient == TypeClient.Societe ? "Société" : "Particulier")
-            &nbsp;·&nbsp;
-            @(c.EstActif ? "Actif" : "Inactif")
+<a href="/clients" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Clients</a>
+<header class="page-head">
+    <div>
+        <h1>@c.NomComplet</h1>
+        <p class="page-sous-titre">
+            Code @c.Code, @(c.TypeClient == TypeClient.Societe ? "société" : "particulier")
+            <span class="@(c.EstActif ? "statut statut-ok" : "statut statut-neutre") ms-2">@(c.EstActif ? "Actif" : "Inactif")</span>
         </p>
     </div>
+    <div class="page-actions">
+        <a asp-page="/Commande_Client/Create" class="btn btn-secondary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande</a>
+        <a asp-page="./Edit" asp-route-id="@c.Id" class="btn btn-primary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+    </div>
+</header>
 
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="clients-alert success">
-            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
+}
+
+<div class="grille-2">
+    <section class="panel">
+        <div class="panel-head"><h2>Coordonnées</h2></div>
+        <div class="panel-body">
+            <dl class="infos">
+                <dt>E-mail</dt><dd>@Texte(c.Email)</dd>
+                <dt>Téléphone</dt><dd>@Texte(c.Telephone)</dd>
+                <dt>Mobile</dt><dd>@Texte(c.Mobile)</dd>
+                <dt>Adresse</dt><dd>@Texte(c.Adresse)</dd>
+                <dt>Ville</dt><dd>@Texte(c.Ville) @(string.IsNullOrWhiteSpace(c.CodePostal) ? "" : c.CodePostal)</dd>
+                <dt>Gouvernorat</dt><dd>@Texte(c.Gouvernorat)</dd>
+            </dl>
         </div>
-    }
+    </section>
 
-    <div class="clients-form">
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-info-circle"></i> Informations de base</h3>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Code client</label>
-                    <input type="text" value="@c.Code" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Mode de facturation</label>
-                    <input type="text" readonly disabled
-                           value="@(c.ModeFacturation == ModeFacturation.EnCompte ? "Client en compte (BL + facture mensuelle)" : "Client passager (facture directe)")" />
+    <section class="panel">
+        <div class="panel-head"><h2>Facturation et fiscalité</h2></div>
+        <div class="panel-body">
+            <dl class="infos">
+                <dt>Mode de facturation</dt>
+                <dd>
+                    @(c.ModeFacturation == ModeFacturation.EnCompte ? "Client en compte (BL + facture mensuelle)" : "Client passager (facture directe)")
                     @if (Model.Fiche.ModeFacturationVerrouille)
                     {
-                        <small><i class="fas fa-lock"></i> Verrouillé : ce client a déjà des documents.</small>
+                        <div class="form-text"><i class="fa-solid fa-lock" aria-hidden="true"></i> Verrouillé : ce client a déjà des documents.</div>
                     }
-                </div>
-            </div>
+                </dd>
+                <dt>Matricule fiscal</dt><dd>@Texte(c.MatriculeFiscale)</dd>
+                <dt>Retenue à la source</dt><dd>@(c.SoumisRetenueSource ? $"Oui, taux {c.TauxRetenueSource.ToString("0.##", fr)} %" : "Non")</dd>
+                <dt>Plafond de crédit</dt><dd class="montant">@Montant(c.PlafondCredit)</dd>
+                <dt>Délai de paiement</dt><dd>@c.DelaiPaiement jours</dd>
+                <dt>Remise par défaut</dt><dd>@c.RemiseDefaut.ToString("0.##", fr) %</dd>
+            </dl>
         </div>
-
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-envelope"></i> Contact</h3>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Email</label>
-                    <input type="text" value="@Texte(c.Email)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Téléphone</label>
-                    <input type="text" value="@Texte(c.Telephone)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Mobile</label>
-                    <input type="text" value="@Texte(c.Mobile)" readonly disabled />
-                </div>
-            </div>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Adresse</label>
-                    <input type="text" value="@Texte(c.Adresse)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Ville</label>
-                    <input type="text" value="@Texte(c.Ville)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Code postal</label>
-                    <input type="text" value="@Texte(c.CodePostal)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Gouvernorat</label>
-                    <input type="text" value="@Texte(c.Gouvernorat)" readonly disabled />
-                </div>
-            </div>
-        </div>
-
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-file-invoice"></i> Informations fiscales</h3>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Matricule fiscal</label>
-                    <input type="text" value="@Texte(c.MatriculeFiscale)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Retenue à la source</label>
-                    <input type="text" readonly disabled
-                           value="@(c.SoumisRetenueSource ? $"Oui, taux {c.TauxRetenueSource.ToString("0.##", fr)} %" : "Non")" />
-                </div>
-            </div>
-        </div>
-
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-handshake"></i> Conditions commerciales</h3>
-            <div class="clients-form-row">
-                <div class="clients-form-group">
-                    <label>Plafond de crédit</label>
-                    <input type="text" value="@Montant(c.PlafondCredit)" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Délai de paiement</label>
-                    <input type="text" value="@c.DelaiPaiement jours" readonly disabled />
-                </div>
-                <div class="clients-form-group">
-                    <label>Remise par défaut</label>
-                    <input type="text" value="@c.RemiseDefaut.ToString("0.##", fr) %" readonly disabled />
-                </div>
-            </div>
-        </div>
-
-        <div class="clients-form-divider">
-            <h3><i class="fas fa-shopping-cart"></i> Commandes (@Model.Fiche.NombreCommandes)</h3>
-
-            @if (Model.Fiche.DernieresCommandes.Count == 0)
-            {
-                <p>Aucune commande pour ce client.</p>
-            }
-            else
-            {
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Numéro</th>
-                            <th>Date</th>
-                            <th>Statut</th>
-                            <th style="text-align:right">Total TTC</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var commande in Model.Fiche.DernieresCommandes)
-                        {
-                            <tr>
-                                <td>
-                                    <a asp-page="/Commande_Client/Details" asp-route-id="@commande.Id">@commande.Numero</a>
-                                </td>
-                                <td>@commande.Date.ToString("dd/MM/yyyy", fr)</td>
-                                <td>@LibelleStatut(commande.Statut)</td>
-                                <td style="text-align:right">@Montant(commande.MontantTTC)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-                @if (Model.Fiche.NombreCommandes > Model.Fiche.DernieresCommandes.Count)
-                {
-                    <small>Les @Model.Fiche.DernieresCommandes.Count dernières commandes sur @Model.Fiche.NombreCommandes.</small>
-                }
-            }
-        </div>
-
-        <div class="clients-form-divider">
-            <small>
-                Créé le @c.DateCreation.ToString("dd/MM/yyyy HH:mm", fr)
-                @if (c.DateModification != null)
-                {
-                    <text>· Modifié le @c.DateModification.Value.ToString("dd/MM/yyyy HH:mm", fr)</text>
-                }
-            </small>
-        </div>
-
-        <div class="clients-form-actions">
-            <a asp-page="./Edit" asp-route-id="@c.Id" class="clients-btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-                <i class="fas fa-edit"></i> Modifier
-            </a>
-            <a href="/clients" class="clients-btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-                <i class="fas fa-arrow-left"></i> Retour à la liste
-            </a>
-        </div>
-    </div>
+    </section>
 </div>
+
+<section class="tableau">
+    <div class="panel-head"><h2>Commandes (@Model.Fiche.NombreCommandes)</h2></div>
+    @if (Model.Fiche.DernieresCommandes.Count == 0)
+    {
+        <div class="vide">
+            <div class="vide-titre">Aucune commande pour ce client</div>
+            <a asp-page="/Commande_Client/Create" class="btn btn-secondary">Nouvelle commande</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Numéro</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col" class="text-end">Total TTC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var commande in Model.Fiche.DernieresCommandes)
+                    {
+                        <tr>
+                            <td><a asp-page="/Commande_Client/Details" asp-route-id="@commande.Id" class="numero-doc">@commande.Numero</a></td>
+                            <td>@commande.Date.ToString("dd/MM/yyyy", fr)</td>
+                            <td><span class="@ClasseStatut(commande.Statut)">@LibelleStatut(commande.Statut)</span></td>
+                            <td class="text-end">@Montant(commande.MontantTTC)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Fiche.NombreCommandes > Model.Fiche.DernieresCommandes.Count)
+        {
+            <div class="pied-liste small text-muted">Les @Model.Fiche.DernieresCommandes.Count dernières commandes sur @Model.Fiche.NombreCommandes.</div>
+        }
+    }
+</section>
+
+<p class="small text-muted">
+    Créé le @c.DateCreation.ToString("dd/MM/yyyy HH:mm", fr)
+    @if (c.DateModification != null)
+    {
+        <text>, modifié le @c.DateModification.Value.ToString("dd/MM/yyyy HH:mm", fr)</text>
+    }
+</p>

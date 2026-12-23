@@ -4,12 +4,12 @@
     ViewData["Title"] = "Modifier le fournisseur";
 }
 
-<div class="suppliers-container">
+<div class="form-page">
     <!-- En-tête -->
-    <div class="suppliers-header">
+    <div class="page-head">
         <div>
-            <h1><i class="fas fa-edit"></i>Modifier le fournisseur</h1>
-            <div class="header-info">Modifiez les informations du fournisseur</div>
+            <h1>Modifier le fournisseur</h1>
+            <div class="page-sous-titre">Modifiez les informations du fournisseur</div>
         </div>
     </div>
 
@@ -34,26 +34,26 @@
     }
 
     <!-- Formulaire -->
-    <div class="form-container">
+    <div class="form-page">
         <form method="post" class="supplier-form">
             <input type="hidden" asp-for="Fournisseur.Id" />
 
             <!-- SECTION 1: INFORMATIONS DE BASE -->
-            <div class="form-section">
-                <div class="section-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-building"></i>
                     <h2>Informations de base</h2>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.Nom">Raison Sociale *</label>
                         <input type="text" asp-for="Fournisseur.Nom" class="form-control" 
                                placeholder="Ex: SARL ABC Commerce" required />
                         <span asp-validation-for="Fournisseur.Nom" class="text-danger"></span>
                     </div>
 
-                    <div class="form-group">
+                    <div class="champ">
                         <label asp-for="Fournisseur.MatriculeFiscale">Matricule Fiscal</label>
                         <input type="text" asp-for="Fournisseur.MatriculeFiscale" class="form-control" 
                                placeholder="Ex : 1234567A/P/M/000" title="7 chiffres, 3 lettres, 3 chiffres ; « / » ou espaces facultatifs" />
@@ -63,21 +63,21 @@
             </div>
 
             <!-- SECTION 2: CONTACT -->
-            <div class="form-section">
-                <div class="section-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-phone"></i>
                     <h2>Informations de contact</h2>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.Email">Email</label>
                         <input type="email" asp-for="Fournisseur.Email" class="form-control" 
                                placeholder="contact@fournisseur.com" />
                         <span asp-validation-for="Fournisseur.Email" class="text-danger"></span>
                     </div>
 
-                    <div class="form-group">
+                    <div class="champ">
                         <label asp-for="Fournisseur.Telephone">Téléphone</label>
                         <input type="tel" asp-for="Fournisseur.Telephone" class="form-control" 
                                placeholder="+216 XX XXX XXX" />
@@ -85,15 +85,15 @@
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.Fax">Fax</label>
                         <input type="tel" asp-for="Fournisseur.Fax" class="form-control" 
                                placeholder="+216 XX XXX XXX" />
                         <span asp-validation-for="Fournisseur.Fax" class="text-danger"></span>
                     </div>
 
-                    <div class="form-group">
+                    <div class="champ">
                         <label asp-for="Fournisseur.PersonneContact">Personne de Contact</label>
                         <input type="text" asp-for="Fournisseur.PersonneContact" class="form-control" 
                                placeholder="Ex : Mohamed Trabelsi" />
@@ -103,14 +103,14 @@
             </div>
 
             <!-- SECTION 3: ADRESSE & LOCALISATION -->
-            <div class="form-section">
-                <div class="section-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-map-marker-alt"></i>
                     <h2>Adresse & Localisation</h2>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group full-width">
+                <div class="grille">
+                    <div class="champ pleine-largeur">
                         <label asp-for="Fournisseur.Adresse">Adresse</label>
                         <input type="text" asp-for="Fournisseur.Adresse" class="form-control" 
                                placeholder="Ex: 123 Rue de la Paix" />
@@ -118,15 +118,15 @@
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.CodePostal">Code Postal</label>
                         <input type="text" asp-for="Fournisseur.CodePostal" class="form-control" 
                                placeholder="Ex: 1000" />
                         <span asp-validation-for="Fournisseur.CodePostal" class="text-danger"></span>
                     </div>
 
-                    <div class="form-group">
+                    <div class="champ">
                         <label asp-for="Fournisseur.Ville">Ville</label>
                         <input type="text" asp-for="Fournisseur.Ville" class="form-control" 
                                placeholder="Ex: Tunis" />
@@ -134,10 +134,10 @@
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.Gouvernorat">Gouvernorat</label>
-                        <select asp-for="Fournisseur.Gouvernorat" class="form-control">
+                        <select asp-for="Fournisseur.Gouvernorat" class="form-select">
                             <option value="">-- Sélectionnez un gouvernorat --</option>
                             @foreach (var gov in Model.Gouvernorats)
                             {
@@ -150,14 +150,14 @@
             </div>
 
             <!-- SECTION 4: CONDITIONS COMMERCIALES -->
-            <div class="form-section">
-                <div class="section-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-handshake"></i>
                     <h2>Conditions commerciales</h2>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.DelaiLivraison">Délai de Livraison (jours)</label>
                         <input type="number" asp-for="Fournisseur.DelaiLivraison" class="form-control" 
                                placeholder="Ex: 7" min="0" />
@@ -165,7 +165,7 @@
                         <span asp-validation-for="Fournisseur.DelaiLivraison" class="text-danger"></span>
                     </div>
 
-                    <div class="form-group">
+                    <div class="champ">
                         <label asp-for="Fournisseur.DelaiPaiement">Délai de Paiement (jours)</label>
                         <input type="number" asp-for="Fournisseur.DelaiPaiement" class="form-control" 
                                placeholder="Ex: 30" min="0" />
@@ -174,8 +174,8 @@
                     </div>
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
+                <div class="grille">
+                    <div class="champ">
                         <label asp-for="Fournisseur.RemiseAccordee">Remise accordée (%)</label>
                         <div class="input-group">
                             <input type="number" asp-for="Fournisseur.RemiseAccordee" class="form-control" 
@@ -188,13 +188,13 @@
             </div>
 
             <!-- SECTION 5: STATUT -->
-            <div class="form-section">
-                <div class="section-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-toggle-on"></i>
                     <h2>Statut</h2>
                 </div>
 
-                <div class="form-group full-width">
+                <div class="champ pleine-largeur">
                     <label class="checkbox-label">
                         <input type="checkbox" asp-for="Fournisseur.EstActif" class="checkbox-input" />
                         <span class="checkbox-custom"></span>
@@ -218,35 +218,35 @@
         </form>
 
         <!-- INFORMATIONS SUPPLÉMENTAIRES -->
-        <div class="info-cards">
-            <div class="info-card">
-                <div class="info-header">
+        <div class="grille-2">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-shopping-cart"></i>
                     <h3>Articles</h3>
                 </div>
-                <div class="info-body">
+                <div>
                     <p class="info-value">@Model.ArticlesCount</p>
                     <p class="info-label">articles fournis par ce fournisseur</p>
                 </div>
             </div>
 
-            <div class="info-card">
-                <div class="info-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-file-invoice"></i>
                     <h3>Commandes</h3>
                 </div>
-                <div class="info-body">
+                <div>
                     <p class="info-value">@Model.CommandesCount</p>
                     <p class="info-label">commandes passées</p>
                 </div>
             </div>
 
-            <div class="info-card">
-                <div class="info-header">
+            <div class="panel bloc-form">
+                <div class="bloc-titre">
                     <i class="fas fa-history"></i>
                     <h3>Date de création</h3>
                 </div>
-                <div class="info-body">
+                <div>
                     <p class="info-value">@Model.Fournisseur.DateCreation.ToString("dd/MM/yyyy")</p>
                     <p class="info-label">fournisseur ajouté</p>
                 </div>
@@ -254,12 +254,12 @@
 
             @if (Model.Fournisseur.DateModification.HasValue)
             {
-                <div class="info-card">
-                    <div class="info-header">
+                <div class="panel bloc-form">
+                    <div class="bloc-titre">
                         <i class="fas fa-edit"></i>
                         <h3>Dernière modification</h3>
                     </div>
-                    <div class="info-body">
+                    <div>
                         <p class="info-value">@Model.Fournisseur.DateModification.Value.ToString("dd/MM/yyyy")</p>
                         <p class="info-label">dernière mise à jour</p>
                     </div>

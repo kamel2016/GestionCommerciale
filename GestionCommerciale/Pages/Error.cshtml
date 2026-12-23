@@ -1,19 +1,22 @@
-@page
+﻿@page
 @model ErrorModel
 @{
     ViewData["Title"] = Model.Titre;
 }
 
-<h1 class="mb-3 @(Model.Introuvable ? "" : "text-danger")" style="font-size:1.75rem">@Model.Titre</h1>
-<p class="lead">@Model.Message</p>
-<p>
-    @if (Model.AReessayer)
+<div class="vide panel">
+    <i class="fa-solid @(Model.Introuvable ? "fa-compass" : "fa-triangle-exclamation")" aria-hidden="true"></i>
+    <h1 class="h3 vide-titre @(Model.Introuvable ? "" : "text-danger")">@Model.Titre</h1>
+    <p class="mb-0">@Model.Message</p>
+    <div class="d-flex justify-content-center gap-2">
+        @if (Model.AReessayer)
+        {
+            <a href="javascript:history.back()" class="btn btn-primary">Revenir à la page précédente</a>
+        }
+        <a href="/" class="btn btn-secondary">Accueil</a>
+    </div>
+    @if (!Model.AReessayer && Model.ShowRequestId)
     {
-        <a href="javascript:history.back()" class="btn btn-primary">Revenir à la page précédente</a>
+        <p class="text-muted small mt-3 mb-0">Référence : <code>@Model.RequestId</code></p>
     }
-    <a href="/" class="btn btn-link">Accueil</a>
-</p>
-@if (!Model.AReessayer && Model.ShowRequestId)
-{
-    <p class="text-muted small">Référence : <code>@Model.RequestId</code></p>
-}
+</div>

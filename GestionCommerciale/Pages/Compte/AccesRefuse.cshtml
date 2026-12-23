@@ -1,10 +1,11 @@
-@page
+﻿@page
 @{
     ViewData["Title"] = "Accès refusé";
 }
 
-<div class="alert alert-danger">
-    <h2 class="h4">Accès refusé</h2>
+<div class="vide panel">
+    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+    <h1 class="h3 vide-titre">Accès refusé</h1>
     <p class="mb-0">Votre compte n'a pas le droit de faire cette action. Voyez l'administrateur.</p>
+    <a asp-page="/Index" class="btn btn-secondary">Retour à l'accueil</a>
 </div>
-<a asp-page="/Index" class="btn btn-outline-secondary">Retour à l'accueil</a>

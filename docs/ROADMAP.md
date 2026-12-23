@@ -567,3 +567,25 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   rejouer, parcours navigateur (35 étapes) et robot (68 écrans) sans erreur.
 - **Supposé (non vérifiable ici, aucun accès au compte Render)** : acceptation du Blueprint par Render, extension `citext`
   et collation ICU `fr-TN` disponibles sur la base Render.
+
+### S26 – Design et ergonomie (2026-12-23, branche `s26-design` créée depuis `main`)
+- **Demande** : ranger les feuilles de style et donner à l'application un rendu professionnel, moderne et facile à utiliser.
+- **Feuilles de style rangées** : une seule feuille, `wwwroot/css/app.css`, remplace les 16 feuilles de `wwwroot/css`
+  et `_Layout.cshtml.css`, **supprimées** (elles se contredisaient et redéfinissaient les boutons sur toutes les pages).
+  Aucune page ne les référence plus (contrôlé par un test).
+- **Gabarit** : menu latéral regroupé par métier (Ventes, Achats, Stock, Pilotage, Administration), filtré selon le profil,
+  page courante signalée ; sur téléphone, menu repliable (bouton, voile, touche Échap). Pages de connexion et d'installation
+  sur une carte centrée.
+- **Système de design** : police IBM Plex Sans livrée avec l'application (licence OFL dans `wwwroot/lib/ibm-plex-sans`),
+  palette bleu faïence, tableaux à chiffres alignés, statuts à pastille dans les listes, « cachet » de statut et bloc de
+  totaux sur les fiches de documents (commande, BL, facture, avoir, commande fournisseur, bon de réception).
+- **Pages refaites** : accueil (circuits de vente et d'achat), listes et fiches clients, fournisseurs, articles,
+  catégories, commandes clients (onglets par statut, dont « Confirmées » ajouté), factures ; formulaires harmonisés.
+  Les autres pages Bootstrap prennent le même rendu par la feuille commune.
+- **Corrigé [V]** : les commandes **confirmées** s'affichaient « Inconnu » dans la liste ; le bouton **Supprimer** de la liste
+  des catégories ne faisait rien (il envoie maintenant la suppression, que le serveur refuse toujours si la catégorie contient
+  des articles ou des sous-catégories) ; la colonne « Paiement » de la liste des factures n'avait pas d'en-tête.
+- **Retiré** : la colonne « Marque » de la liste des articles (la marque est affichée sous la désignation).
+- **Vérifié** : 1010 tests SQLite (14 nouveaux), 92 PostgreSQL, parcours navigateur (35 étapes) et robots (134 écrans,
+  3 profils) sans erreur ; captures à 390, 1024 et 1440 px.
+- **Limite connue** : sur téléphone, les grands tableaux défilent horizontalement.

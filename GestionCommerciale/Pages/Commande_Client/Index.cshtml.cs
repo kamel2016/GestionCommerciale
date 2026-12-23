@@ -1,4 +1,5 @@
-﻿//// Pages/CommandeClient/Index.cshtml.cs
+﻿using GestionCommerciale.Helpers;
+//// Pages/CommandeClient/Index.cshtml.cs
 
 //using GestionCommerciale.Data;
 //using GestionCommerciale.Enums;
@@ -185,6 +186,7 @@ namespace GestionCommerciale.Pages.CommandeClient
         // Statistiques globales (indépendantes des filtres)
         public int TotalCommandes { get; private set; }
         public int EnAttenteCount { get; private set; }
+        public int ConfirmeeCount { get; private set; }
         public int EnPreparationCount { get; private set; }
         public int LivreeCount { get; private set; }
         public int AnnuleeCount { get; private set; }
@@ -254,11 +256,11 @@ namespace GestionCommerciale.Pages.CommandeClient
         /// <summary>Classe CSS et libellé affichés pour un statut (utilisé par la vue).</summary>
         public (string CssClass, string Label) GetStatutBadge(StatutCommande statut) => statut switch
         {
-            StatutCommande.EnAttente => ("cmd-badge--attente", "En attente"),
-            StatutCommande.EnPreparation => ("cmd-badge--cours", "En cours"),
-            StatutCommande.Livree => ("cmd-badge--livree", "Livrée"),
-            StatutCommande.Annulee => ("cmd-badge--annulee", "Annulée"),
-            _ => ("cmd-badge--neutre", "Inconnu")
+            // S26 : tous les statuts ont leur libellé (les commandes confirmées s'affichaient « Inconnu »).
+            StatutCommande.EnAttente => ("statut statut-attente", statut.Libelle()),
+            StatutCommande.Livree => ("statut statut-ok", statut.Libelle()),
+            StatutCommande.Annulee => ("statut statut-annule", statut.Libelle()),
+            _ => ("statut statut-info", statut.Libelle())
         };
 
         // ---------- Méthodes privées ----------
@@ -305,6 +307,7 @@ namespace GestionCommerciale.Pages.CommandeClient
                 .ToDictionaryAsync(x => x.Statut, x => x.Count);
 
             EnAttenteCount = counts.GetValueOrDefault(StatutCommande.EnAttente);
+            ConfirmeeCount = counts.GetValueOrDefault(StatutCommande.Confirmee);
             EnPreparationCount = counts.GetValueOrDefault(StatutCommande.EnPreparation);
             LivreeCount = counts.GetValueOrDefault(StatutCommande.Livree);
             AnnuleeCount = counts.GetValueOrDefault(StatutCommande.Annulee);

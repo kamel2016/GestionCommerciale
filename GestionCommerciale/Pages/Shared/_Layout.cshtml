@@ -1,9 +1,16 @@
 ﻿@{
-    // Page courante pour surligner le menu actif
+    // S26 : menu latéral organisé par métier (ventes, achats, stock), filtré selon le profil connecté.
     var page = (ViewContext.RouteData.Values["page"]?.ToString() ?? "").ToLowerInvariant();
+    var connecte = User.Identity?.IsAuthenticated == true;
+    var admin = User.IsInRole("Admin");
+    var vente = admin || User.IsInRole("Vente");
+    var stock = admin || User.IsInRole("Stock");
+    var role = admin ? "Administrateur" : User.IsInRole("Vente") ? "Ventes" : User.IsInRole("Stock") ? "Stock et achats" : "";
 
-    string ActiveGroup(params string[] prefixes) =>
-        prefixes.Any(p => page.StartsWith(p.ToLowerInvariant())) ? "active" : "";
+    // Un lien est actif quand la page courante commence par l'un de ses préfixes et par aucune des exclusions.
+    string Actif(string[] prefixes, params string[] exclusions) =>
+        prefixes.Any(p => page.StartsWith(p)) && !exclusions.Any(e => page.StartsWith(e)) ? "actif" : "";
+    string Courant(string classe) => classe == "actif" ? "page" : "false";
 }
 <!DOCTYPE html>
 <html lang="fr">
@@ -11,236 +18,130 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - GestionCommerciale</title>
-
-    <!-- Bootstrap -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" asp-append-version="true" /> @* S24 : servie par l'application (fonctionne sans Internet) *@
-
-    <!-- CSS globaux et par module -->
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/commande-list.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/articles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/category-index.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/GestionCommerciale.styles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/fournisseur-index.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/fournisseur-form.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/goods-receipt-create.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    @* Icônes et police servies par l'application : fonctionne sans Internet (S24, S26). *@
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="d-flex flex-column min-vh-100">
-    <header>
-        <nav class="navbar navbar-expand-xl navbar-dark app-navbar shadow-sm"> @* S24 : menu replié sous 1200 px (il débordait) *@
-            <div class="container">
-                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-page="/Index">
-                    <i class="fa-solid fa-boxes-stacked"></i>
-                    <span>GestionCommerciale</span>
-                </a>
-
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#mainNav" aria-controls="mainNav"
-                        aria-expanded="false" aria-label="Afficher le menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-
-                        <!-- Accueil -->
-                        <li class="nav-item">
-                            <a class="nav-link @(page == "/index" ? "active" : "")" asp-area="" asp-page="/Index">
-                                <i class="fa-solid fa-house me-1"></i>Accueil
-                            </a>
-                        </li>
-
-                        <!-- Référentiels -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @ActiveGroup("/articles", "/categories", "/clients", "/fournisseurs")"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fa-solid fa-database me-1"></i>Référentiels
-                            </a>
-                            <ul class="dropdown-menu app-dropdown">
-                                @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
-                                {
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Articles/Index">
-                                        <i class="fa-solid fa-box me-2"></i>Articles
-                                    </a>
-                                </li>
-                                }
-                                @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
-                                {
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Categories/Index">
-                                        <i class="fa-solid fa-tags me-2"></i>Catégories
-                                    </a>
-                                </li>
-                                }
-                                <li><hr class="dropdown-divider"></li>
-                                @if (User.IsInRole("Admin") || User.IsInRole("Vente"))
-                                {
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Clients/Index">
-                                        <i class="fa-solid fa-users me-2"></i>Clients
-                                    </a>
-                                </li>
-                                }
-                                @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
-                                {
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Fournisseurs/Index">
-                                        <i class="fa-solid fa-industry me-2"></i>Fournisseurs
-                                    </a>
-                                </li>
-                                }
-                            </ul>
-                        </li>
-
-                        @if (User.IsInRole("Admin") || User.IsInRole("Vente"))
-                        {
-                        <!-- Ventes -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @ActiveGroup("/commande_client", "/bonslivraison", "/factures")"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fa-solid fa-cart-shopping me-1"></i>Ventes
-                            </a>
-                            <ul class="dropdown-menu app-dropdown">
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Commande_Client/Index">
-                                        <i class="fa-solid fa-file-lines me-2"></i>Commandes clients
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/BonsLivraison/Index">
-                                        <i class="fa-solid fa-truck me-2"></i>Bons de livraison
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Factures/Index">
-                                        <i class="fa-solid fa-file-invoice-dollar me-2"></i>Factures
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Avoirs/Index">
-                                        <i class="fa-solid fa-file-circle-minus me-2"></i>Avoirs
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-
-                        }
-                        @if (User.IsInRole("Admin") || User.IsInRole("Stock"))
-                        {
-                        <!-- Achats -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @ActiveGroup("/commande_fournisseur", "/goodsreceipt")"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fa-solid fa-bag-shopping me-1"></i>Achats
-                            </a>
-                            <ul class="dropdown-menu app-dropdown">
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Commande_Fournisseur/Index">
-                                        <i class="fa-solid fa-file-signature me-2"></i>Commandes fournisseurs
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/GoodsReceipt/Index">
-                                        <i class="fa-solid fa-dolly me-2"></i>Bons de réception
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-
-                        <!-- Stock -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @ActiveGroup("/stock")"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fa-solid fa-warehouse me-1"></i>Stock
-                            </a>
-                            <ul class="dropdown-menu app-dropdown">
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Stock/Reapprovisionnement">
-                                        <i class="fa-solid fa-triangle-exclamation me-2"></i>Articles à réapprovisionner
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-
-                        }
-                        <!-- Rapports -->
-                        <li class="nav-item">
-                            <a class="nav-link @ActiveGroup("/rapports")" asp-area="" asp-page="/Rapports/Index">
-                                <i class="fa-solid fa-chart-column me-1"></i>Rapports
-                            </a>
-                        </li>
-
-                        @if (User.IsInRole("Admin"))
-                        {
-                        <!-- Paramètres -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @ActiveGroup("/parametres")"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fa-solid fa-gear me-1"></i>Paramètres
-                            </a>
-                            <ul class="dropdown-menu app-dropdown">
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Parametres/Index">
-                                        <i class="fa-solid fa-building me-2"></i>Paramètres Société
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Parametres/TauxTva">
-                                        <i class="fa-solid fa-percent me-2"></i>Taux de TVA
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Utilisateurs/Index">
-                                        <i class="fa-solid fa-user-shield me-2"></i>Utilisateurs
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Journal/Index">
-                                        <i class="fa-solid fa-clipboard-list me-2"></i>Journal des actions
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-page="/Import/Index">
-                                        <i class="fa-solid fa-file-excel me-2"></i>Import Excel
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-                        }
-                    </ul>
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <form method="post" asp-page="/Compte/Deconnexion" class="d-flex align-items-center gap-2 m-0">
-                            @* S24 : le compte connecté est indiqué par l'icône (infobulle) et en clair dans le menu replié. *@
-                            <span class="text-white-50 text-nowrap" title="Connecté : @User.Identity.Name"><i class="fa-solid fa-circle-user"></i><span class="ms-1 small d-xl-none">@User.Identity.Name</span></span>
-                            <button type="submit" class="btn btn-sm btn-outline-light text-nowrap" title="Se déconnecter (@User.Identity.Name)">Déconnexion</button>
-                        </form>
-                    }
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <div class="container flex-grow-1">
-        <main role="main" class="py-4">
+<body>
+@if (!connecte)
+{
+    @* Connexion, installation, erreurs vues sans compte : pas de menu. *@
+    <main class="app-seul">
+        <div class="app-seul-carte">
+            <div class="app-seul-marque"><span class="app-marque-logo"><i class="fa-solid fa-boxes-stacked"></i></span>GestionCommerciale</div>
             @RenderBody()
-        </main>
-    </div>
-
-    <footer class="app-footer border-top text-muted">
-        <div class="container d-flex justify-content-between py-3 small">
-            <span>&copy; @DateTime.Now.Year - GestionCommerciale</span>
-            <a asp-area="" asp-page="/Privacy">Confidentialité</a>
         </div>
-    </footer>
+    </main>
+}
+else
+{
+    <div class="app-shell">
+        <aside class="app-sidebar" id="menu-principal" aria-label="Menu principal">
+            <a class="app-marque" asp-page="/Index">
+                <span class="app-marque-logo"><i class="fa-solid fa-boxes-stacked"></i></span>
+                <span class="app-marque-nom">GestionCommerciale</span>
+            </a>
 
-    <!-- Scripts -->
+            <nav class="app-nav">
+                <div class="app-nav-groupe">
+                    @{ var a = page == "/index" ? "actif" : ""; }
+                    <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Index"><i class="fa-solid fa-house"></i>Accueil</a>
+                </div>
+
+                @if (vente)
+                {
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Ventes</div>
+                        @{ a = Actif(new[] { "/commande_client" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Client/Index"><i class="fa-solid fa-file-lines"></i>Commandes clients</a>
+                        @{ a = Actif(new[] { "/bonslivraison" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/BonsLivraison/Index"><i class="fa-solid fa-truck"></i>Bons de livraison</a>
+                        @{ a = Actif(new[] { "/factures" }, "/factures/echeancier"); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Index"><i class="fa-solid fa-file-invoice"></i>Factures</a>
+                        @{ a = Actif(new[] { "/factures/echeancier" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Echeancier"><i class="fa-solid fa-calendar-days"></i>Échéancier</a>
+                        @{ a = Actif(new[] { "/avoirs" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Avoirs/Index"><i class="fa-solid fa-file-circle-minus"></i>Avoirs</a>
+                        @{ a = Actif(new[] { "/clients" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Clients/Index"><i class="fa-solid fa-users"></i>Clients</a>
+                    </div>
+                }
+
+                @if (stock)
+                {
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Achats</div>
+                        @{ a = Actif(new[] { "/commande_fournisseur" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Fournisseur/Index"><i class="fa-solid fa-file-signature"></i>Commandes fournisseur</a>
+                        @{ a = Actif(new[] { "/goodsreceipt" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/GoodsReceipt/Index"><i class="fa-solid fa-dolly"></i>Bons de réception</a>
+                        @{ a = Actif(new[] { "/fournisseurs" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Fournisseurs/Index"><i class="fa-solid fa-industry"></i>Fournisseurs</a>
+                    </div>
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Stock</div>
+                        @{ a = Actif(new[] { "/articles", "/stock/mouvements" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Articles/Index"><i class="fa-solid fa-box"></i>Articles</a>
+                        @{ a = Actif(new[] { "/categories" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Categories/Index"><i class="fa-solid fa-tags"></i>Catégories</a>
+                        @{ a = Actif(new[] { "/stock/reapprovisionnement" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Reapprovisionnement"><i class="fa-solid fa-triangle-exclamation"></i>À réapprovisionner</a>
+                    </div>
+                }
+
+                <div class="app-nav-groupe">
+                    <div class="app-nav-titre">Pilotage</div>
+                    @{ a = Actif(new[] { "/rapports" }); }
+                    <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Rapports/Index"><i class="fa-solid fa-chart-column"></i>Rapports</a>
+                </div>
+
+                @if (admin)
+                {
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Administration</div>
+                        @{ a = Actif(new[] { "/parametres/index" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/Index"><i class="fa-solid fa-building"></i>Société</a>
+                        @{ a = Actif(new[] { "/parametres/tauxtva" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/TauxTva"><i class="fa-solid fa-percent"></i>Taux de TVA</a>
+                        @{ a = Actif(new[] { "/utilisateurs" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Utilisateurs/Index"><i class="fa-solid fa-user-shield"></i>Utilisateurs</a>
+                        @{ a = Actif(new[] { "/journal" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Journal/Index"><i class="fa-solid fa-clipboard-list"></i>Journal des actions</a>
+                        @{ a = Actif(new[] { "/import" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Import/Index"><i class="fa-solid fa-file-import"></i>Import Excel</a>
+                    </div>
+                }
+            </nav>
+
+            <div class="app-compte">
+                <div class="app-compte-nom"><i class="fa-solid fa-circle-user"></i><span title="@User.Identity!.Name">@User.Identity!.Name</span></div>
+                <div class="app-compte-role">@role</div>
+                <form method="post" asp-page="/Compte/Deconnexion" class="m-0">
+                    <button type="submit" class="btn btn-sm"><i class="fa-solid fa-arrow-right-from-bracket"></i>Déconnexion</button>
+                </form>
+            </div>
+        </aside>
+        <div class="app-voile" data-menu-fermer></div>
+
+        <div class="app-zone">
+            <header class="app-barre-mobile">
+                <button type="button" class="btn btn-sm" data-menu-basculer aria-controls="menu-principal" aria-expanded="false" aria-label="Ouvrir le menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <span class="fw-semibold">GestionCommerciale</span>
+            </header>
+            <main class="app-main" role="main">
+                @RenderBody()
+            </main>
+            <footer class="app-pied">
+                <span>&copy; @DateTime.Now.Year GestionCommerciale</span>
+                <a asp-page="/Privacy">Confidentialité</a>
+            </footer>
+        </div>
+    </div>
+}
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

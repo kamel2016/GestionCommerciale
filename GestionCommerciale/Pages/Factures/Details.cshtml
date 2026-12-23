@@ -5,164 +5,154 @@
     ViewData["Title"] = "Facture";
 
     var f = Model.Facture;
+    var (cachet, libelle) = f.Statut switch
+    {
+        StatutFacture.Validee => ("cachet cachet-ok", "Validée"),
+        StatutFacture.Annulee => ("cachet cachet-annule", "Annulée"),
+        _ => ("cachet", "Brouillon")
+    };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>
-        Facture @(string.IsNullOrEmpty(f.Numero) ? "(brouillon)" : f.Numero)
-        @switch (f.Statut)
-
+<a asp-page="Index" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Factures</a>
+<header class="doc-entete">
+    <div>
+        <div class="doc-type">Facture</div>
+        <div class="doc-numero">
+            <h1>@(string.IsNullOrEmpty(f.Numero) ? "(brouillon)" : f.Numero)</h1>
+            <span class="@cachet">@libelle</span>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Pdf" asp-route-id="@Model.Facture.Id" target="_blank" class="btn btn-secondary"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer PDF</a>
+        @if (f.Statut == StatutFacture.Validee)
         {
-
-            case StatutFacture.Brouillon:
-                <span class="badge bg-secondary">Brouillon</span>
-                break;
-
-            case StatutFacture.Validee:
-                <span class="badge bg-success">Validée</span>
-                break;
-
-            case StatutFacture.Annulee:
-                <span class="badge bg-danger">Annulée</span>
-                break;
-
-        }
-    </h2>
-    <div class="d-flex gap-2">
-        <a asp-page="Index" class="btn btn-outline-secondary">Retour</a>
-
-        @if (f.Statut == StatutFacture.Brouillon)
-
-        {
-            <a asp-page="Edit" asp-route-id="@f.Id" class="btn btn-outline-primary">Modifier</a>
-            <form method="post" asp-page-handler="Valider" asp-route-id="@f.Id"
-                  onsubmit="return confirm('Valider cette facture ? Un numéro définitif sera attribué.');">
-                <button type="submit" class="btn btn-success">Valider</button>
-            </form>
-        }
-        @if (f.Statut != StatutFacture.Annulee)
-
-        {
-            <form method="post" asp-page-handler="Annuler" asp-route-id="@f.Id"
-                  onsubmit="return confirm('Annuler cette facture ?');">
-                <button type="submit" class="btn btn-danger">Annuler</button>
-            </form>
+            <a asp-page="Reglements" asp-route-id="@f.Id" class="btn btn-secondary"><i class="fa-solid fa-money-bill" aria-hidden="true"></i>Règlements</a>
         }
         @if (f.Statut == StatutFacture.Validee && f.RegleCalcul >= 2)
         {
-            <a asp-page="/Avoirs/Create" asp-route-factureId="@f.Id" class="btn btn-outline-warning">Créer un avoir</a>
+            <a asp-page="/Avoirs/Create" asp-route-factureId="@f.Id" class="btn btn-secondary">Créer un avoir</a>
         }
-        <a asp-page="Pdf" asp-route-id="@Model.Facture.Id" target="_blank"
-           class="btn btn-outline-dark">Imprimer PDF</a>
+        @if (f.Statut != StatutFacture.Annulee)
+        {
+            <form method="post" asp-page-handler="Annuler" asp-route-id="@f.Id" class="m-0"
+                  onsubmit="return confirm('Annuler cette facture ?');">
+                <button type="submit" class="btn btn-outline-danger">Annuler la facture</button>
+            </form>
+        }
+        @if (f.Statut == StatutFacture.Brouillon)
+        {
+            <a asp-page="Edit" asp-route-id="@f.Id" class="btn btn-secondary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+            <form method="post" asp-page-handler="Valider" asp-route-id="@f.Id" class="m-0"
+                  onsubmit="return confirm('Valider cette facture ? Un numéro définitif sera attribué.');">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Valider</button>
+            </form>
+        }
     </div>
-</div>
+</header>
 
 @if (!string.IsNullOrEmpty(Model.Message))
-
 {
-    <div class="alert alert-success">@Model.Message</div>
+    <div class="alert alert-success" role="status">@Model.Message</div>
 }
 @if (!string.IsNullOrEmpty(Model.Erreur))
-
 {
-    <div class="alert alert-danger">@Model.Erreur</div>
+    <div class="alert alert-danger" role="alert">@Model.Erreur</div>
 }
 
 @if (f.Avoirs.Any())
 {
     <div class="alert alert-warning">
         <strong>Avoirs de cette facture</strong> (total validé : @f.TotalAvoirs.ToString("N3") DT)
-        <ul class="mb-0">
+        <ul class="mb-0 mt-1">
             @foreach (var a in f.Avoirs.OrderBy(a => a.Id))
             {
                 <li>
-                    <a asp-page="/Avoirs/Details" asp-route-id="@a.Id">@(a.Numero ?? "(brouillon)")</a>
-                    — @a.TotalTtc.ToString("N3") DT — @(a.Statut == GestionCommerciale.Enums.StatutAvoir.Valide ? "validé" : a.Statut == GestionCommerciale.Enums.StatutAvoir.Annule ? "annulé" : "brouillon")
+                    <a asp-page="/Avoirs/Details" asp-route-id="@a.Id" class="alert-link">@(a.Numero ?? "(brouillon)")</a> :
+                    @a.TotalTtc.ToString("N3") DT, @(a.Statut == GestionCommerciale.Enums.StatutAvoir.Valide ? "validé" : a.Statut == GestionCommerciale.Enums.StatutAvoir.Annule ? "annulé" : "brouillon")
                 </li>
             }
         </ul>
     </div>
 }
 
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Client</div>
-            <div class="card-body">
-                <strong>@f.Client?.Nom</strong>
-            </div>
+<div class="grille-2">
+    <section class="panel">
+        <div class="panel-head"><h2>Client</h2></div>
+        <div class="panel-body">
+            <div class="fw-medium text-body">@f.Client?.Nom</div>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Informations</div>
-            <div class="card-body">
-                <div>Date : @f.Date.ToString("dd/MM/yyyy")</div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Informations</h2></div>
+        <div class="panel-body">
+            <dl class="infos">
+                <dt>Date</dt><dd>@f.Date.ToString("dd/MM/yyyy")</dd>
                 @if (f.BonLivraisonId != null)
-
                 {
-                    <div>Bon de livraison : <a asp-page="/BonsLivraison/Details" asp-route-id="@f.BonLivraisonId">@(Model.NumeroBonLivraison ?? "n° " + f.BonLivraisonId)</a></div>
+                    <dt>Bon de livraison</dt>
+                    <dd><a asp-page="/BonsLivraison/Details" asp-route-id="@f.BonLivraisonId">@(Model.NumeroBonLivraison ?? "n° " + f.BonLivraisonId)</a></dd>
                 }
                 else if (f.BonsLivraison.Any())
                 {
-                    <div>Bons de livraison facturés : @string.Join(", ", f.BonsLivraison.Select(l => l.BonLivraison.Numero).OrderBy(n => n))</div>
+                    <dt>Bons de livraison facturés</dt>
+                    <dd>@string.Join(", ", f.BonsLivraison.Select(l => l.BonLivraison.Numero).OrderBy(n => n))</dd>
                 }
                 else
                 {
-                    <div class="text-muted">Facture directe (sans bon de livraison)</div>
+                    <dt>Origine</dt><dd>Facture directe (sans bon de livraison)</dd>
                 }
-            </div>
+            </dl>
         </div>
-    </div>
+    </section>
 </div>
 
-<table class="table table-bordered table-sm">
-    <thead class="table-light">
-        <tr>
-            <th>Désignation</th>
-            <th class="text-end">Qté</th>
-            <th class="text-end">PU HT</th>
-            <th class="text-end">Remise %</th>
-            <th class="text-end">TVA %</th>
-            <th class="text-end">Total HT</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var l in f.Lignes)
-
-        {
-            <tr>
-                <td>@l.Designation</td>
-                <td class="text-end">@l.Quantite.ToString("0.###")</td>
-                <td class="text-end">@l.PrixUnitaireHt.ToString("N3")</td>
-                <td class="text-end">@l.RemisePourcent.ToString("0.##") %</td>
-                <td class="text-end">@l.TauxTva.ToString("0.##") %</td>
-                <td class="text-end">@l.TotalHt.ToString("N3")</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<div class="row justify-content-end">
-    <div class="col-md-5">
-        <table class="table table-sm">
-            @if (f.RemiseGlobalePourcent > 0)
-            {
-                <tr><td>Remise globale</td><td class="text-end">@f.RemiseGlobalePourcent.ToString("0.##") %</td></tr>
-            }
-            <tr><td>Total HT</td><td class="text-end">@f.TotalHt.ToString("N3")</td></tr>
-            @if (f.MontantFodec > 0)
-            {
-                <tr><td>FODEC</td><td class="text-end">@f.MontantFodec.ToString("N3")</td></tr>
-            }
-            <tr><td>Total TVA</td><td class="text-end">@f.TotalTva.ToString("N3")</td></tr>
-            <tr><td>Timbre fiscal</td><td class="text-end">@f.TimbreFiscal.ToString("N3")</td></tr>
-            <tr class="fw-bold"><td>Total TTC</td><td class="text-end">@f.TotalTtc.ToString("N3")</td></tr>
-            @if (f.RetenueSourceApplicable)
-            {
-                <tr><td>Retenue à la source</td><td class="text-end">- @f.MontantRetenueSource.ToString("N3")</td></tr>
-            }
-            <tr class="table-primary fw-bold"><td>Net à payer</td><td class="text-end">@f.NetAPayer.ToString("N3")</td></tr>
+<section class="tableau">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Désignation</th>
+                    <th scope="col" class="text-end">Qté</th>
+                    <th scope="col" class="text-end">PU HT</th>
+                    <th scope="col" class="text-end">Remise %</th>
+                    <th scope="col" class="text-end">TVA %</th>
+                    <th scope="col" class="text-end">Total HT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in f.Lignes)
+                {
+                    <tr>
+                        <td>@l.Designation</td>
+                        <td class="text-end">@l.Quantite.ToString("0.###")</td>
+                        <td class="text-end">@l.PrixUnitaireHt.ToString("N3")</td>
+                        <td class="text-end">@l.RemisePourcent.ToString("0.##") %</td>
+                        <td class="text-end">@l.TauxTva.ToString("0.##") %</td>
+                        <td class="text-end">@l.TotalHt.ToString("N3")</td>
+                    </tr>
+                }
+            </tbody>
         </table>
     </div>
-</div>
+    <div class="panel-body">
+        <table class="totaux">
+            @if (f.RemiseGlobalePourcent > 0)
+            {
+                <tr><td>Remise globale</td><td>@f.RemiseGlobalePourcent.ToString("0.##") %</td></tr>
+            }
+            <tr><td>Total HT</td><td>@f.TotalHt.ToString("N3")</td></tr>
+            @if (f.MontantFodec > 0)
+            {
+                <tr><td>FODEC</td><td>@f.MontantFodec.ToString("N3")</td></tr>
+            }
+            <tr><td>Total TVA</td><td>@f.TotalTva.ToString("N3")</td></tr>
+            <tr><td>Timbre fiscal</td><td>@f.TimbreFiscal.ToString("N3")</td></tr>
+            <tr><th>Total TTC</th><th>@f.TotalTtc.ToString("N3")</th></tr>
+            @if (f.RetenueSourceApplicable)
+            {
+                <tr><td>Retenue à la source</td><td>- @f.MontantRetenueSource.ToString("N3")</td></tr>
+            }
+            <tr class="total-final"><td>Net à payer (DT)</td><td>@f.NetAPayer.ToString("N3")</td></tr>
+        </table>
+    </div>
+</section>

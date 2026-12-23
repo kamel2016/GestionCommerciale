@@ -2,248 +2,211 @@
 @model GestionCommerciale.Pages.Clients.IndexModel
 @using GestionCommerciale.Models
 @{
-    ViewData["Title"] = "Gestion des Clients";
+    ViewData["Title"] = "Clients";
+    var filtre = !string.IsNullOrEmpty(Model.SearchTerm) || !string.IsNullOrEmpty(Model.FilterStatus)
+                 || !string.IsNullOrEmpty(Model.FilterType) || !string.IsNullOrEmpty(Model.FilterVille);
 }
 
-<link rel="stylesheet" href="~/css/client-index.css" asp-append-version="true" />
-
-<div class="clients-container">
-
-    <div class="clients-page-header">
-        <div class="clients-title-section">
-            <h1 class="clients-page-title">
-                <i class="fas fa-users"></i> Gestion des Clients
-            </h1>
-            <div class="clients-header-info">
-                <i class="fas fa-info-circle"></i>
-                @Model.TotalClients client(s) • @Model.ActiveClients actif(s) • @Model.InactiveClients inactif(s)
-            </div>
-            <div class="clients-header-actions">
-                <a asp-page="./Create" class="clients-btn-primary">
-                    <i class="fas fa-plus"></i> Nouveau client
-                </a>
-                <button type="button" class="clients-btn-secondary" onclick="window.print()">
-                    <i class="fas fa-print"></i> Imprimer
-                </button>
-            </div>
-        </div>
+<header class="page-head">
+    <div>
+        <h1>Clients</h1>
+        <p class="page-sous-titre">
+            @Model.TotalClients client(s) : @Model.ActiveClients actif(s), @Model.InactiveClients inactif(s),
+            @Model.CompanyClients société(s), @Model.IndividualClients particulier(s).
+        </p>
     </div>
-
-    <div class="clients-stats-grid">
-        <div class="clients-stat-card">
-            <div class="clients-stat-icon primary"><i class="fas fa-users"></i></div>
-            <div class="clients-stat-value">@Model.TotalClients</div>
-            <div class="clients-stat-label">Total clients</div>
-        </div>
-        <div class="clients-stat-card">
-            <div class="clients-stat-icon success"><i class="fas fa-check-circle"></i></div>
-            <div class="clients-stat-value">@Model.ActiveClients</div>
-            <div class="clients-stat-label">Clients actifs</div>
-        </div>
-        <div class="clients-stat-card">
-            <div class="clients-stat-icon warning"><i class="fas fa-pause-circle"></i></div>
-            <div class="clients-stat-value">@Model.InactiveClients</div>
-            <div class="clients-stat-label">Clients inactifs</div>
-        </div>
-        <div class="clients-stat-card">
-            <div class="clients-stat-icon info"><i class="fas fa-building"></i></div>
-            <div class="clients-stat-value">@Model.CompanyClients</div>
-            <div class="clients-stat-label">Sociétés</div>
-            <small>@Model.IndividualClients particulier(s)</small>
-        </div>
+    <div class="page-actions">
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
+        <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau client</a>
     </div>
+</header>
 
-    @if (TempData["SuccessMessage"] is string success)
-    {
-        <div class="clients-alert success"><i class="fas fa-check-circle"></i> @success</div>
-    }
-    @if (TempData["ErrorMessage"] is string error)
-    {
-        <div class="clients-alert danger"><i class="fas fa-exclamation-circle"></i> @error</div>
-    }
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
 
-    <div class="clients-search-panel">
-        <form method="get">
-            <div class="clients-search-row">
-                <div class="clients-search-input-wrapper">
-                    <i class="fas fa-search"></i>
-                    <input type="text" name="SearchTerm" class="clients-search-input"
-                           placeholder="Rechercher par nom, email, téléphone, ville..."
-                           value="@Model.SearchTerm" />
-                </div>
-                <button type="submit" class="clients-btn-search">
-                    <i class="fas fa-search"></i> Rechercher
-                </button>
+<div class="tableau">
+    <form method="get" class="filtres no-print">
+        <div class="filtre-recherche">
+            <label for="SearchTerm" class="form-label">Recherche</label>
+            <div class="champ-recherche mw-100">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="SearchTerm" name="SearchTerm" class="form-control" value="@Model.SearchTerm"
+                       placeholder="Nom, code, e-mail, téléphone, ville" />
             </div>
-
-            <div class="clients-filters-row">
-                <div class="clients-filter-group">
-                    <label for="FilterStatus">Statut</label>
-                    <select name="FilterStatus" id="FilterStatus">
-                        <option value="">Tous</option>
-                        <option value="active" selected="@(Model.FilterStatus == "active" ? "selected" : null)">Actifs</option>
-                        <option value="inactive" selected="@(Model.FilterStatus == "inactive" ? "selected" : null)">Inactifs</option>
-                    </select>
-                </div>
-
-                <div class="clients-filter-group">
-                    <label for="FilterType">Type</label>
-                    <select name="FilterType" id="FilterType">
-                        <option value="">Tous</option>
-                        <option value="particulier" selected="@(Model.FilterType == "particulier" ? "selected" : null)">Particuliers</option>
-                        <option value="societe" selected="@(Model.FilterType == "societe" ? "selected" : null)">Sociétés</option>
-                    </select>
-                </div>
-
-                <div class="clients-filter-group">
-                    <label for="FilterVille">Ville</label>
-                    <select name="FilterVille" id="FilterVille">
-                        <option value="">Toutes</option>
-                        @foreach (var ville in Model.Villes)
-                        {
-                            <option value="@ville" selected="@(Model.FilterVille == ville ? "selected" : null)">@ville</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="clients-filter-group">
-                    <label for="SortBy">Trier par</label>
-                    <select name="SortBy" id="SortBy">
-                        <option value="name" selected="@(Model.SortBy == "name" ? "selected" : null)">Nom (A-Z)</option>
-                        <option value="name_desc" selected="@(Model.SortBy == "name_desc" ? "selected" : null)">Nom (Z-A)</option>
-                        <option value="type" selected="@(Model.SortBy == "type" ? "selected" : null)">Type</option>
-                        <option value="ville" selected="@(Model.SortBy == "ville" ? "selected" : null)">Ville</option>
-                        <option value="date_desc" selected="@(Model.SortBy == "date_desc" ? "selected" : null)">Date récente</option>
-                        <option value="date" selected="@(Model.SortBy == "date" ? "selected" : null)">Date ancienne</option>
-                    </select>
-                </div>
-
-                <div class="clients-filter-group">
-                    <label for="PageSize">Résultats / page</label>
-                    <select name="PageSize" id="PageSize" onchange="this.form.submit()">
-                        <option value="10" selected="@(Model.PageSize == 10 ? "selected" : null)">10</option>
-                        <option value="25" selected="@(Model.PageSize == 25 ? "selected" : null)">25</option>
-                        <option value="50" selected="@(Model.PageSize == 50 ? "selected" : null)">50</option>
-                        <option value="100" selected="@(Model.PageSize == 100 ? "selected" : null)">100</option>
-                    </select>
-                </div>
-
-                <input type="hidden" name="CurrentPage" value="1" />
-                <button type="button" class="clients-btn-reset" onclick="window.location='@Url.Page("./Index")'">
-                    <i class="fas fa-redo"></i> Réinitialiser
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <div class="clients-table-wrapper">
-        <table class="clients-table">
-            <thead>
-                <tr>
-                    <th>CLIENT</th>
-                    <th>TYPE</th>
-                    <th>CONTACT</th>
-                    <th>VILLE</th>
-                    <th>STATUT</th>
-                    <th>CRÉÉ LE</th>
-                    <th>ACTIONS</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Clients.Any())
+        </div>
+        <div>
+            <label for="FilterStatus" class="form-label">Statut</label>
+            <select name="FilterStatus" id="FilterStatus" class="form-select">
+                <option value="">Tous</option>
+                <option value="active" selected="@(Model.FilterStatus == "active" ? "selected" : null)">Actifs</option>
+                <option value="inactive" selected="@(Model.FilterStatus == "inactive" ? "selected" : null)">Inactifs</option>
+            </select>
+        </div>
+        <div>
+            <label for="FilterType" class="form-label">Type</label>
+            <select name="FilterType" id="FilterType" class="form-select">
+                <option value="">Tous</option>
+                <option value="particulier" selected="@(Model.FilterType == "particulier" ? "selected" : null)">Particuliers</option>
+                <option value="societe" selected="@(Model.FilterType == "societe" ? "selected" : null)">Sociétés</option>
+            </select>
+        </div>
+        <div>
+            <label for="FilterVille" class="form-label">Ville</label>
+            <select name="FilterVille" id="FilterVille" class="form-select">
+                <option value="">Toutes</option>
+                @foreach (var ville in Model.Villes)
                 {
+                    <option value="@ville" selected="@(Model.FilterVille == ville ? "selected" : null)">@ville</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="SortBy" class="form-label">Trier par</label>
+            <select name="SortBy" id="SortBy" class="form-select">
+                <option value="name" selected="@(Model.SortBy == "name" ? "selected" : null)">Nom (A-Z)</option>
+                <option value="name_desc" selected="@(Model.SortBy == "name_desc" ? "selected" : null)">Nom (Z-A)</option>
+                <option value="type" selected="@(Model.SortBy == "type" ? "selected" : null)">Type</option>
+                <option value="ville" selected="@(Model.SortBy == "ville" ? "selected" : null)">Ville</option>
+                <option value="date_desc" selected="@(Model.SortBy == "date_desc" ? "selected" : null)">Plus récents</option>
+                <option value="date" selected="@(Model.SortBy == "date" ? "selected" : null)">Plus anciens</option>
+            </select>
+        </div>
+        <div>
+            <label for="PageSize" class="form-label">Par page</label>
+            <select name="PageSize" id="PageSize" class="form-select" onchange="this.form.submit()">
+                <option value="10" selected="@(Model.PageSize == 10 ? "selected" : null)">10</option>
+                <option value="25" selected="@(Model.PageSize == 25 ? "selected" : null)">25</option>
+                <option value="50" selected="@(Model.PageSize == 50 ? "selected" : null)">50</option>
+                <option value="100" selected="@(Model.PageSize == 100 ? "selected" : null)">100</option>
+            </select>
+        </div>
+        <input type="hidden" name="CurrentPage" value="1" />
+        <div class="filtres-actions">
+            <button type="submit" class="btn btn-secondary">Filtrer</button>
+            @if (filtre)
+            {
+                <a asp-page="./Index" class="btn btn-link">Effacer</a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Clients.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Client</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Ville</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Créé le</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
                     @foreach (var client in Model.Clients)
                     {
                         <tr>
                             <td>
-                                <div class="clients-name">
-                                    <strong><a asp-page="./ClientDetails" asp-route-id="@client.Id" class="clients-name-link">@Model.GetClientName(client)</a></strong>
-                                    <small>@client.Code</small>
+                                <a asp-page="./ClientDetails" asp-route-id="@client.Id" class="fw-medium">@Model.GetClientName(client)</a>
+                                <div class="small text-muted">
+                                    @client.Code
                                     @if (!string.IsNullOrWhiteSpace(client.MatriculeFiscale))
                                     {
-                                        <small>@client.MatriculeFiscale</small>
+                                        <span class="ms-2">MF @client.MatriculeFiscale</span>
                                     }
                                 </div>
                             </td>
-                            <td><span class="clients-type-badge">@Model.GetTypeText(client.TypeClient)</span></td>
-                            <td>
-                                <div class="clients-contact">
-                                    @if (!string.IsNullOrWhiteSpace(client.Email))
-                                    {
-                                        <span><i class="fas fa-envelope"></i> @client.Email</span>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(client.Telephone))
-                                    {
-                                        <span><i class="fas fa-phone"></i> @client.Telephone</span>
-                                    }
-                                    else if (!string.IsNullOrWhiteSpace(client.Mobile))
-                                    {
-                                        <span><i class="fas fa-mobile-alt"></i> @client.Mobile</span>
-                                    }
-                                </div>
+                            <td>@Model.GetTypeText(client.TypeClient)</td>
+                            <td class="small">
+                                @if (!string.IsNullOrWhiteSpace(client.Email))
+                                {
+                                    <div>@client.Email</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(client.Telephone))
+                                {
+                                    <div class="text-muted">@client.Telephone</div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(client.Mobile))
+                                {
+                                    <div class="text-muted">@client.Mobile</div>
+                                }
+                                @if (string.IsNullOrWhiteSpace(client.Email) && string.IsNullOrWhiteSpace(client.Telephone) && string.IsNullOrWhiteSpace(client.Mobile))
+                                {
+                                    <span class="text-muted">–</span>
+                                }
                             </td>
-                            <td>@(client.Ville ?? "—")</td>
-                            <td>
-                                <span class="@Model.GetStatusBadgeClass(client.EstActif)">
-                                    <i class="@Model.GetStatusIcon(client.EstActif)"></i> @Model.GetStatusText(client.EstActif)
-                                </span>
-                            </td>
+                            <td>@(client.Ville ?? "–")</td>
+                            <td><span class="@Model.GetStatusBadgeClass(client.EstActif)">@Model.GetStatusText(client.EstActif)</span></td>
                             <td>@client.DateCreation.ToString("dd/MM/yyyy")</td>
-                            <td>
-                                <div class="clients-action-buttons">
-                                    <a asp-page="./ClientDetails" asp-route-id="@client.Id" class="clients-icon-btn view" title="Détails">
-                                        <i class="fas fa-eye"></i>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a asp-page="./ClientDetails" asp-route-id="@client.Id" class="btn btn-secondary btn-icone" title="Voir la fiche" aria-label="Voir la fiche de @Model.GetClientName(client)">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                     </a>
-                                    <a asp-page="./Edit" asp-route-id="@client.Id" class="clients-icon-btn edit" title="Modifier">
-                                        <i class="fas fa-edit"></i>
+                                    <a asp-page="./Edit" asp-route-id="@client.Id" class="btn btn-secondary btn-icone" title="Modifier" aria-label="Modifier @Model.GetClientName(client)">
+                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                     </a>
-                                    <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@client.Id">
-                                        <button type="submit" class="clients-icon-btn toggle"
-                                                title="@(client.EstActif ? "Désactiver" : "Activer")">
-                                            <i class="fas fa-power-off"></i>
+                                    <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@client.Id" class="m-0">
+                                        <button type="submit" class="btn btn-secondary btn-icone"
+                                                title="@(client.EstActif ? "Désactiver" : "Activer")" aria-label="@(client.EstActif ? "Désactiver" : "Activer") @Model.GetClientName(client)">
+                                            <i class="fa-solid @(client.EstActif ? "fa-toggle-on" : "fa-toggle-off")" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                     @* La suppression passe par une page de confirmation (contrôle refait par le service). *@
-                                    <a asp-page="./Delete" asp-route-id="@client.Id" class="clients-icon-btn delete" title="Supprimer">
-                                        <i class="fas fa-trash-alt"></i>
+                                    <a asp-page="./Delete" asp-route-id="@client.Id" class="btn btn-outline-danger btn-icone" title="Supprimer" aria-label="Supprimer @Model.GetClientName(client)">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                     </a>
                                 </div>
                             </td>
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="7" class="clients-empty">
-                            <i class="fas fa-users-slash"></i>
-                            <p>Aucun client ne correspond aux critères.</p>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                </tbody>
+            </table>
+        </div>
 
-    @if (Model.TotalPages > 1)
-    {
-        <nav class="clients-pagination" aria-label="Pagination">
-            <span>Page @Model.CurrentPage sur @Model.TotalPages</span>
-            <div>
-                @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
-                {
-                    <a class="@(pageNumber == Model.CurrentPage ? "active" : "")"
-                       asp-page="./Index"
-                       asp-route-SearchTerm="@Model.SearchTerm"
-                       asp-route-FilterStatus="@Model.FilterStatus"
-                       asp-route-FilterType="@Model.FilterType"
-                       asp-route-FilterVille="@Model.FilterVille"
-                       asp-route-SortBy="@Model.SortBy"
-                       asp-route-PageSize="@Model.PageSize"
-                       asp-route-CurrentPage="@pageNumber">@pageNumber</a>
-                }
-            </div>
-        </nav>
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pied-liste" aria-label="Pagination">
+                <span class="text-muted small">Page @Model.CurrentPage sur @Model.TotalPages</span>
+                <ul class="pagination pagination-sm">
+                    @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link" asp-page="./Index"
+                               asp-route-SearchTerm="@Model.SearchTerm" asp-route-FilterStatus="@Model.FilterStatus"
+                               asp-route-FilterType="@Model.FilterType" asp-route-FilterVille="@Model.FilterVille"
+                               asp-route-SortBy="@Model.SortBy" asp-route-PageSize="@Model.PageSize"
+                               asp-route-CurrentPage="@pageNumber">@pageNumber</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
     }
-
+    else
+    {
+        <div class="vide">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            @if (filtre)
+            {
+                <div class="vide-titre">Aucun client ne correspond aux critères</div>
+                <a asp-page="./Index" class="btn btn-secondary">Effacer les filtres</a>
+            }
+            else
+            {
+                <div class="vide-titre">Aucun client enregistré</div>
+                <p class="mb-0">Ajoutez votre premier client pour pouvoir saisir ses commandes.</p>
+                <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau client</a>
+            }
+        </div>
+    }
 </div>
