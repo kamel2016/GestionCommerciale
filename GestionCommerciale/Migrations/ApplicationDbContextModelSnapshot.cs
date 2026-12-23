@@ -666,6 +666,11 @@ namespace GestionCommerciale.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CleHorsLigne")
+                        .HasMaxLength(36)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<int>("ClientId")
                         .HasColumnType("integer");
 
@@ -684,6 +689,9 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("DateModification")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateSaisieHorsLigne")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("MontantHT")
@@ -720,6 +728,10 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CleHorsLigne")
+                        .IsUnique()
+                        .HasFilter("\"CleHorsLigne\" IS NOT NULL");
 
                     b.HasIndex("ClientId");
 

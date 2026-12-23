@@ -1072,3 +1072,27 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 4 tests (semaines du lundi, cumul du solde et retards, sources : factures, effets, achats, annulations et
   effets déjà débités exclus, droits et montant saisi « 1 500,250 ») ; 1173 tests SQLite, 100 PostgreSQL ; navigateur :
   solde 50 + 59,228 attendus = 109,228, retard de 1,000 compté sur demande, détail de la semaine.
+
+### S49 – Commandes du commercial sans réseau (2026-12-23, branche `s49-commandes-hors-ligne` créée depuis `s48-tresorerie-previsionnelle`)
+- **Pages terrain gardées sur le téléphone** (service worker `wwwroot/sw.js`) : la liste des clients et les fiches déjà
+  ouvertes (compte du client, catalogue à son prix) se rouvrent sans réseau. Réseau d'abord quand il y en a (données à
+  jour). Les autres pages de l'application ne sont pas gardées. Cache vidé à la déconnexion.
+- **Commande sans réseau** : sur la fiche client, « Envoyer la commande » part tout de suite s'il y a du réseau ; sinon (ou
+  si l'envoi échoue en route) elle est **gardée sur le téléphone** et part **toute seule au retour du réseau** (ou par
+  « Envoyer maintenant »). Panneau « Commandes à envoyer » sur les pages terrain, avec l'heure de prise et le total estimé.
+- **Jamais de doublon** : chaque commande porte une clé tirée par le téléphone ; un renvoi avec la même clé rend la commande
+  déjà reçue. Le numéro « CC » est attribué à la réception.
+- **Contrôles à la réception** (prix du jour, stock, plafond de crédit) : une commande refusée reste sur le téléphone avec
+  le motif (« Quantité non disponible… ») ; le commercial la supprime et en refait une. La commande porte « prise sans
+  réseau le 23/12 à 22:36 » et le journal le note.
+- Seules les commandes du compte connecté sont envoyées depuis un téléphone partagé.
+- **Migration `S49CommandesHorsLigne`** : colonnes `CleHorsLigne` (index unique) et `DateSaisieHorsLigne` sur
+  `CommandesClient`. Script `docs/migrations/S49-commandes-hors-ligne.sql`.
+- **Supposé, à confirmer** : prix, remise et stock sont ceux du jour de la réception, pas du jour de la prise ; les
+  commandes gardées sont dans le navigateur du téléphone (effacer les données du navigateur les supprime) ; pas de prise de
+  commande pour un client dont la fiche n'a jamais été ouverte sur ce téléphone.
+- **Vérifié** : 4 tests (même clé = même commande, clé invalide ou d'un autre client, heure absurde ignorée, stock contrôlé
+  à la réception, envoi par un commercial, renvoi sans doublon, refus 422 avec motif, client d'un autre commercial 404,
+  jeton obligatoire) ; 1177 tests SQLite, 100 PostgreSQL ; navigateur iPhone réseau coupé : fiche rouverte, commande
+  gardée (rien en base), refus « stock » affiché au retour du réseau, commande CC-2026-00005 reçue au retour du réseau,
+  envoi direct avec réseau ; 3 robots : 274 écrans sans problème.

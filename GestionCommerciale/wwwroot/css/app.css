@@ -815,3 +815,10 @@ body.scanner-ouvert { overflow: hidden; }
 .treso-barre-negative { background: var(--grenade); border-radius: 0 0 4px 4px; }
 .treso-date { font-size: .7rem; color: var(--gris); text-align: center; padding-top: .25rem; white-space: nowrap; overflow: hidden; }
 .treso-table td, .treso-table th { white-space: nowrap; }
+
+/* ===== S49 : commandes gardées sur le téléphone ===== */
+.file-hors-ligne { border-color: var(--ambre); }
+.file-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.file-commande { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem .75rem; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: var(--ambre-pale); }
+.file-commande.file-refusee { background: var(--grenade-pale); }
+.file-refusee .file-etat { color: var(--grenade); }

@@ -36,6 +36,28 @@ public class ClientModel : PageModel
         return RedirectToPage("Index");
     }
 
+    /// <summary>S49 : commande envoyée par le téléphone (tout de suite, ou plus tard si elle a été prise sans réseau).</summary>
+    public sealed class EnvoiHorsLigne
+    {
+        public string? Cle { get; set; }
+        public List<LigneDistance> Lignes { get; set; } = new();
+        public string? Commentaire { get; set; }
+        public DateTime? SaisieLe { get; set; }
+    }
+
+    public async Task<IActionResult> OnPostHorsLigneAsync(int id, [FromBody] EnvoiHorsLigne? envoi)
+    {
+        var client = await Perimetre.ClientAsync(_db, User, id);
+        if (client == null) return new JsonResult(new { ok = false, erreur = _lg.T("Ce client ne vous est plus attribué.") }) { StatusCode = 404 };
+        if (envoi == null || string.IsNullOrWhiteSpace(envoi.Cle))
+            return new JsonResult(new { ok = false, erreur = _lg.T("Clé de commande invalide.") }) { StatusCode = 400 };
+        var r = await _commandes.CreerAsync(id, envoi.Lignes, envoi.Commentaire, OrigineCommande.Terrain, envoi.Cle, envoi.SaisieLe);
+        if (r.Erreur != null) return new JsonResult(new { ok = false, erreur = _lg.T(r.Erreur) }) { StatusCode = 422 };
+        var message = _lg.T("Commande {0} envoyée pour {1} : {2} DT TTC.", r.Commande!.NumeroCommande, client.Nom, FormatMontants.Dinars(r.Commande.MontantTTC))
+            + (r.Avertissement != null ? " Attention : " + r.Avertissement : "");
+        return new JsonResult(new { ok = true, numero = r.Commande.NumeroCommande, message, dejaRecue = r.DejaRecue });
+    }
+
     private async Task<bool> ChargerAsync(int id)
     {
         var client = await Perimetre.ClientAsync(_db, User, id);

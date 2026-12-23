@@ -24,11 +24,14 @@
     </div>
 </header>
 
+<partial name="_FileHorsLigne" />
+
 <partial name="_SituationClient" model="Model.Situation" />
 
-<form method="post" class="commande-distance">
+<form method="post" class="commande-distance" data-commande-terrain data-client="@Model.Client.Id" data-client-nom="@Model.Client.Nom">
     <h2 class="h5 mt-4 mb-2">@Lg.T("Nouvelle commande")</h2>
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="alert alert-danger" role="alert" data-erreur-envoi hidden></div>
     <partial name="_CommandeCatalogue" model="Model.Catalogue" />
     <label for="Commentaire" class="form-label mt-3">@Lg.T("Commentaire (facultatif)")</label>
     <textarea asp-for="Commentaire" maxlength="500" rows="2" class="form-control mb-5" placeholder="@Lg.T("Ex. : livrer avant jeudi")"></textarea>

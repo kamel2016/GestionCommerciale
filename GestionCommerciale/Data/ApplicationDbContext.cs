@@ -318,6 +318,7 @@ namespace GestionCommerciale.Data
             // ── S40 : terrain et portail ─────────────────────
             modelBuilder.Entity<Client>().HasIndex(c => c.UtilisateurPortailId).IsUnique();
             modelBuilder.Entity<CommandeClient>().HasIndex(c => new { c.Origine, c.Statut });
+            modelBuilder.Entity<CommandeClient>().HasIndex(c => c.CleHorsLigne).IsUnique().HasFilter("\"CleHorsLigne\" IS NOT NULL");   // S49
 
             // ── S36 : achats ─────────────────────────────────
             modelBuilder.Entity<FactureAchat>(e =>
