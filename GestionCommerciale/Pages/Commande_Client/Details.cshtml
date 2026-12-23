@@ -1,161 +1,106 @@
 ﻿@page
 @using GestionCommerciale.Enums
+@using GestionCommerciale.Helpers
 @model GestionCommerciale.Pages.Commande_Client.DetailsModel
 @{
-    ViewData["Title"] = "Détail Commande";
+    var cmd = Model.CommandeClient;
+    ViewData["Title"] = "Commande " + cmd.NumeroCommande;
+    var cachet = cmd.Statut switch
+    {
+        StatutCommande.Livree => "cachet cachet-ok",
+        StatutCommande.Annulee => "cachet cachet-annule",
+        StatutCommande.EnAttente => "cachet cachet-attente",
+        _ => "cachet cachet-info"
+    };
 }
 
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-info text-white">
-                    <h4 class="mb-0">
-                        <i class="fas fa-eye me-2"></i>
-                        Détail de la Commande @Model.CommandeClient.NumeroCommande
-                    </h4>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="card mb-3">
-                                <div class="card-header bg-light">
-                                    <h6 class="mb-0">Informations Générales</h6>
-                                </div>
-                                <div class="card-body">
-                                    <dl class="row">
-                                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.CommandeClient.NumeroCommande)</dt>
-                                        <dd class="col-sm-8">@Html.DisplayFor(model => model.CommandeClient.NumeroCommande)</dd>
-                                        
-                                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.CommandeClient.DateCommande)</dt>
-                                        <dd class="col-sm-8">@Html.DisplayFor(model => model.CommandeClient.DateCommande)</dd>
-                                        
-                                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.CommandeClient.DateLivraison)</dt>
-                                        <dd class="col-sm-8">@Html.DisplayFor(model => model.CommandeClient.DateLivraison)</dd>
-                                        
-                                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.CommandeClient.Statut)</dt>
-                                        <dd class="col-sm-8">
-                                            <span class="badge bg-@(Model.CommandeClient.Statut == StatutCommande.EnAttente ? "warning" : 
-                                                                   Model.CommandeClient.Statut == StatutCommande.Confirmee ? "success" : 
-                                                                   Model.CommandeClient.Statut == StatutCommande.Livree ? "primary" : "danger")">
-                                                @Model.CommandeClient.Statut.Libelle()
-                                            </span>
-                                        </dd>
-                                    </dl>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="card mb-3">
-                                <div class="card-header bg-light">
-                                    <h6 class="mb-0">Informations Client</h6>
-                                </div>
-                                <div class="card-body">
-                                    <dl class="row">
-                                        <dt class="col-sm-4">Client</dt>
-                                        <dd class="col-sm-8">@Html.DisplayFor(model => model.CommandeClient.Client.Nom)</dd>
-                                        
-                                        <dt class="col-sm-4">Email</dt>
-                                        <dd class="col-sm-8">@Html.DisplayFor(model => model.CommandeClient.Client.Email)</dd>
-                                        
-                                        <dt class="col-sm-4">Téléphone</dt>
-                                        <dd class="col-sm-8">@Html.DisplayFor(model => model.CommandeClient.Client.Telephone)</dd>
-                                    </dl>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(Model.CommandeClient.Commentaire))
-                    {
-                        <div class="card mb-3">
-                            <div class="card-header bg-light">
-                                <h6 class="mb-0">Commentaire</h6>
-                            </div>
-                            <div class="card-body">
-                                <p class="mb-0">@Html.DisplayFor(model => model.CommandeClient.Commentaire)</p>
-                            </div>
-                        </div>
-                    }
-
-                    <!-- Articles de la commande -->
-                    <div class="card">
-                        <div class="card-header bg-light">
-                            <h6 class="mb-0">Articles de la commande</h6>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Article</th>
-                                            <th>Quantité</th>
-                                            <th>Livré</th>
-                                            <th>Reste</th>
-                                            <th>Prix unitaire</th>
-                                            <th>Total</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var ligne in Model.CommandeClient.LignesCommande)
-                                        {
-                                            <tr>
-                                                <td>@ligne.Article.Libelle</td>
-                                                <td>@ligne.Quantite</td>
-                                                <td>@ligne.QuantiteLivree</td>
-                                                <td>@ligne.QuantiteRestante</td>
-                                                <td>@GestionCommerciale.Helpers.FormatMontants.Dinars(ligne.PrixUnitaire) DT</td>
-                                                <td>@GestionCommerciale.Helpers.FormatMontants.Dinars(ligne.Quantite * ligne.PrixUnitaire) DT</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                    <tfoot>
-                                        <tr class="table-info">
-                                            <th colspan="5">Total HT</th>
-                                            <th>@Html.DisplayFor(model => model.CommandeClient.MontantHT)</th>
-                                        </tr>
-                                        <tr class="table-info">
-                                            <th colspan="5">TVA</th>
-                                            <th>@Html.DisplayFor(model => model.CommandeClient.MontantTVA)</th>
-                                        </tr>
-                                        <tr class="table-success">
-                                            <th colspan="5">Total TTC</th>
-                                            <th>@Html.DisplayFor(model => model.CommandeClient.MontantTTC)</th>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-between mt-4">
-                        <a asp-page="./Index" class="btn btn-secondary">
-                            <i class="fas fa-arrow-left me-1"></i>
-                            Retour à la liste
-                        </a>
-                        <div>
-                            @if (Model.PeutCreerBonLivraison)
-                            {
-                                <a asp-page="/BonsLivraison/Create"
-                                   asp-route-commandeId="@Model.CommandeClient.Id"
-                                   class="btn btn-success me-2">
-                                    <i class="fas fa-truck me-1"></i>
-                                    Créer un bon de livraison
-                                </a>
-                            }
-
-                            <a asp-page="./Edit" asp-route-id="@Model.CommandeClient.Id" class="btn btn-primary me-2">
-                                <i class="fas fa-edit me-1"></i>
-                                Modifier
-                            </a>
-                            <button type="button" class="btn btn-secondary" onclick="window.print()">
-                                <i class="fas fa-print me-1"></i>
-                                Imprimer
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<a asp-page="./Index" class="page-retour no-print"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Commandes clients</a>
+<header class="doc-entete">
+    <div>
+        <div class="doc-type">Commande client</div>
+        <div class="doc-numero">
+            <h1>@cmd.NumeroCommande</h1>
+            <span class="@cachet">@cmd.Statut.Libelle()</span>
         </div>
     </div>
+    <div class="page-actions">
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
+        <a asp-page="./Edit" asp-route-id="@cmd.Id" class="btn btn-secondary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+        @if (Model.PeutCreerBonLivraison)
+        {
+            <a asp-page="/BonsLivraison/Create" asp-route-commandeId="@cmd.Id" class="btn btn-primary">
+                <i class="fa-solid fa-truck" aria-hidden="true"></i>Créer un bon de livraison
+            </a>
+        }
+    </div>
+</header>
+
+<div class="grille-2">
+    <section class="panel">
+        <div class="panel-head"><h2>Commande</h2></div>
+        <div class="panel-body">
+            <dl class="infos">
+                <dt>Date de commande</dt><dd>@cmd.DateCommande.ToString("dd/MM/yyyy")</dd>
+                <dt>Livraison prévue</dt><dd>@(cmd.DateLivraison?.ToString("dd/MM/yyyy") ?? "–")</dd>
+                <dt>Statut</dt><dd>@cmd.Statut.Libelle()</dd>
+            </dl>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Client</h2></div>
+        <div class="panel-body">
+            <dl class="infos">
+                <dt>Client</dt>
+                <dd><a href="/clients/details/@cmd.ClientId" class="fw-medium">@cmd.Client.Nom @cmd.Client.Prenom</a></dd>
+                <dt>E-mail</dt><dd>@(string.IsNullOrWhiteSpace(cmd.Client.Email) ? "–" : cmd.Client.Email)</dd>
+                <dt>Téléphone</dt><dd>@(string.IsNullOrWhiteSpace(cmd.Client.Telephone) ? "–" : cmd.Client.Telephone)</dd>
+            </dl>
+        </div>
+    </section>
 </div>
+
+@if (!string.IsNullOrEmpty(cmd.Commentaire))
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Commentaire</h2></div>
+        <div class="panel-body"><p class="mb-0">@cmd.Commentaire</p></div>
+    </section>
+}
+
+<section class="tableau">
+    <div class="panel-head"><h2>Articles commandés</h2></div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Article</th>
+                    <th scope="col" class="text-end">Quantité</th>
+                    <th scope="col" class="text-end">Livré</th>
+                    <th scope="col" class="text-end">Reste</th>
+                    <th scope="col" class="text-end">Prix unitaire HT</th>
+                    <th scope="col" class="text-end">Total HT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ligne in cmd.LignesCommande)
+                {
+                    <tr>
+                        <td>@ligne.Article.Libelle</td>
+                        <td class="text-end">@ligne.Quantite</td>
+                        <td class="text-end">@ligne.QuantiteLivree</td>
+                        <td class="text-end @(ligne.QuantiteRestante > 0 ? "fw-medium text-body" : "text-muted")">@ligne.QuantiteRestante</td>
+                        <td class="text-end">@FormatMontants.Dinars(ligne.PrixUnitaire) DT</td>
+                        <td class="text-end">@FormatMontants.Dinars(ligne.Quantite * ligne.PrixUnitaire) DT</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="panel-body">
+        <table class="totaux">
+            <tr><td>Total HT</td><td>@FormatMontants.Dinars(cmd.MontantHT) DT</td></tr>
+            <tr><td>TVA</td><td>@FormatMontants.Dinars(cmd.MontantTVA) DT</td></tr>
+            <tr class="total-final"><td>Total TTC</td><td>@FormatMontants.Dinars(cmd.MontantTTC) DT</td></tr>
+        </table>
+    </div>
+</section>

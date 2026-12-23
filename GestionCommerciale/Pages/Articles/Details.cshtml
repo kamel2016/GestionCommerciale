@@ -5,14 +5,13 @@
     Layout = "_Layout";
 }
 
-<link href="~/css/article-details.css" rel="stylesheet" />
 
-<div class="article-container">
+<div class="form-page">
     <!-- En-tête avec actions -->
-    <div class="article-header">
+    <div class="page-head">
         <div>
-            <h1><i class="fas fa-box"></i> Détails de l'article</h1>
-            <div class="header-info">
+            <h1>Détails de l'article</h1>
+            <div class="page-sous-titre">
                 @if (Model.Fiche.Article.ID > 0)
                 {
                     <span>ID: @Model.Fiche.Article.ID | Réf: @Model.Fiche.Article.Reference | Code-barre: @Model.Fiche.Article.CodeBarre</span>
@@ -72,8 +71,8 @@
             <div class="tab-content active" id="general">
                 <h3>Informations Générales</h3>
 
-                <div class="info-grid">
-                    <div class="info-card">
+                <div class="grille">
+                    <div class="panel bloc-form">
                         <div class="info-item">
                             <label>Référence</label>
                             <span class="value">@Model.Fiche.Article.Reference</span>
@@ -92,7 +91,7 @@
                         </div>
                     </div>
 
-                    <div class="info-card">
+                    <div class="panel bloc-form">
                         <div class="info-item">
                             <label>Marque</label>
                             <span class="value">@(string.IsNullOrEmpty(Model.Fiche.Article.Marque) ? "-" : Model.Fiche.Article.Marque)</span>
@@ -111,11 +110,11 @@
                         </div>
                     </div>
 
-                    <div class="info-card">
+                    <div class="panel bloc-form">
                         <div class="info-item">
                             <label>Statut</label>
                             <span class="value">
-                                <span class="badge @(Model.Fiche.Article.EstActif ? "badge-success" : "badge-danger")">
+                                <span class="badge @(Model.Fiche.Article.EstActif ?"badge-success" : "badge-danger")">
                                     @(Model.Fiche.Article.EstActif ? "Actif" : "Inactif")
                                 </span>
                             </span>
@@ -145,14 +144,14 @@
             <div class="tab-content" id="description">
                 <h3>Description et Caractéristiques</h3>
 
-                <div class="description-section">
+                <div class="panel bloc-form">
                     <div class="description-text">
                         <h4>Description complète</h4>
                         <p>@if (string.IsNullOrEmpty(Model.Fiche.Article.Description)) { <em>Aucune description disponible</em> } else { @Model.Fiche.Article.Description }</p>
                     </div>
 
-                    <div class="characteristics-grid">
-                        <div class="characteristic-card">
+                    <div class="grille">
+                        <div class="panel bloc-form">
                             <div class="characteristic-item">
                                 <label>Couleur</label>
                                 <span class="value">@(string.IsNullOrEmpty(Model.Fiche.Article.Couleur) ? "-" : Model.Fiche.Article.Couleur)</span>
@@ -163,7 +162,7 @@
                             </div>
                         </div>
 
-                        <div class="characteristic-card">
+                        <div class="panel bloc-form">
                             <div class="characteristic-item">
                                 <label>Poids</label>
                                 <span class="value">
@@ -188,8 +187,8 @@
 
                 @if (Model.Fiche.Tarifs.Any())
                 {
-                    <div class="pricing-table-wrapper">
-                        <table class="pricing-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle pricing-table">
                             <thead>
                                 <tr>
                                     <th>Fournisseur</th>
@@ -208,13 +207,13 @@
                                         <td data-label="Fournisseur">
                                             <strong>@supplier.Fournisseur.Nom</strong>
                                         </td>
-                                        <td data-label="Prix Gros HT" class="text-right">
+                                        <td data-label="Prix Gros HT" class="text-end">
                                             <strong>@GestionCommerciale.Helpers.FormatMontants.Dinars(supplier.PrixGrosHT)</strong> DT
                                         </td>
-                                        <td data-label="Prix Détail HT" class="text-right">
+                                        <td data-label="Prix Détail HT" class="text-end">
                                             @GestionCommerciale.Helpers.FormatMontants.Dinars(supplier.PrixDetailHT) DT
                                         </td>
-                                        <td data-label="Prix Promo HT" class="text-right">
+                                        <td data-label="Prix Promo HT" class="text-end">
                                             @if (supplier.PrixPromoHT > 0)
                                             {
                                                 <span class="price-badge promo">@GestionCommerciale.Helpers.FormatMontants.Dinars(supplier.PrixPromoHT.Value) DT</span>
@@ -224,10 +223,10 @@
                                                 <span class="text-muted">-</span>
                                             }
                                         </td>
-                                        <td data-label="Marge Détail" class="text-right">
+                                        <td data-label="Marge Détail" class="text-end">
                                             <span class="margin-badge">@DetailsModel.MargeDetail(supplier.PrixGrosHT, supplier.PrixDetailHT).ToString("N1")%</span>
                                         </td>
-                                        <td data-label="Remise Max" class="text-right">
+                                        <td data-label="Remise Max" class="text-end">
                                             @supplier.RemiseMax.ToString("N1")%
                                         </td>
                                         <td data-label="Dernier Achat">
@@ -248,7 +247,7 @@
                 }
                 else
                 {
-                    <div class="empty-state">
+                    <div class="vide">
                         <i class="fas fa-inbox"></i>
                         <p>Aucun fournisseur défini pour cet article</p>
                     </div>
@@ -287,9 +286,9 @@
                 </div>
 
                 <!-- Paramètres de stock -->
-                <div class="stock-parameters">
+                <div class="panel bloc-form">
                     <h4>Paramètres de gestion</h4>
-                    <div class="param-grid">
+                    <div class="grille">
                         <div class="param-item">
                             <label>Stock Minimum</label>
                             <span>@Model.Fiche.Article.StockMin @Model.Fiche.Article.Unite</span>
@@ -315,12 +314,12 @@
                 </div>
 
                 <!-- Historique des mouvements de stock -->
-                <div class="stock-history">
+                <div class="panel bloc-form">
                     <h4>Historique des mouvements</h4>
                     @if (Model.Fiche.DerniersMouvements.Any())
                     {
-                        <div class="movements-table-wrapper">
-                            <table class="movements-table">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle movements-table">
                                 <thead>
                                     <tr>
                                         <th>Date</th>
@@ -333,15 +332,15 @@
                                 <tbody>
                                     @foreach (var movement in Model.Fiche.DerniersMouvements)
                                     {
-                                        <tr class="movement-@(movement.QuantiteSignee > 0 ? "in" : "out")">
+                                        <tr class="movement-@(movement.QuantiteSignee > 0 ?"in" : "out")">
                                             <td data-label="Date">
                                                 <span class="date-badge">@movement.Date.ToString("dd/MM/yyyy HH:mm")</span>
                                             </td>
                                             <td data-label="Type">
                                                 <span class="type-badge @movement.Type.ToString().ToLower()">@DetailsModel.LibelleType(movement.Type)</span>
                                             </td>
-                                            <td data-label="Quantité" class="text-right">
-                                                <span class="quantity @(movement.QuantiteSignee > 0 ? "text-success" : "text-danger")">
+                                            <td data-label="Quantité" class="text-end">
+                                                <span class="quantity @(movement.QuantiteSignee > 0 ?"text-success" : "text-danger")">
                                                     @(movement.QuantiteSignee > 0 ? "+" : "")@movement.QuantiteSignee
                                                 </span>
                                             </td>
@@ -359,7 +358,7 @@
                     }
                     else
                     {
-                        <div class="empty-state">
+                        <div class="vide">
                             <i class="fas fa-history"></i>
                             <p>Aucun mouvement enregistré</p>
                         </div>

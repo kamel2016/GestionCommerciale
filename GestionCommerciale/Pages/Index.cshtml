@@ -4,113 +4,122 @@
     ViewData["Title"] = "Accueil";
 }
 
-@section Styles {
-    <link rel="stylesheet" href="~/css/home-index.css" asp-append-version="true" />
+<header class="page-head">
+    <div>
+        <h1>Accueil</h1>
+        <p class="page-sous-titre">Le point sur l'activité et l'accès direct à chaque étape de vos circuits.</p>
+    </div>
+</header>
+
+@if (Model.ParametresNonRenseignes)
+{
+    <div class="alert alert-warning" role="alert">
+        <strong>Paramètres de la société à renseigner.</strong>
+        La raison sociale, le matricule fiscal et l'adresse qui figurent sur les factures ne sont pas tous enregistrés :
+        la facturation est bloquée en attendant.
+        @if (User.IsInRole(GestionCommerciale.Securite.Roles.Admin))
+        {
+            <a asp-page="/Parametres/Index" class="alert-link">Renseigner les paramètres</a>
+        }
+        else
+        {
+            <span>Seul un administrateur peut les enregistrer.</span>
+        }
+    </div>
 }
 
-<div class="home-container">
-
-    <!-- Bandeau d'accueil -->
-    <section class="home-hero">
-        <div>
-            <h1>Gestion Commerciale</h1>
-            <p>Pilotez vos ventes, achats et stocks depuis un seul endroit.</p>
-        </div>
-        <i class="fas fa-chart-line hero-icon"></i>
-    </section>
-
-    @if (Model.ParametresNonRenseignes)
+@* Indicateurs et circuits : S24, seulement ceux que le profil connecté peut ouvrir. *@
+<section class="kpis home-stats" aria-label="Indicateurs">
+    @if (Model.VoitVentes)
     {
-        <div class="alert alert-warning" role="alert">
-            <strong>Paramètres de la société à renseigner.</strong>
-            La raison sociale, le matricule fiscal et l'adresse qui figurent sur les factures ne sont pas tous enregistrés :
-            la facturation est bloquée en attendant.
-            @if (User.IsInRole(GestionCommerciale.Securite.Roles.Admin))
-            {
-                <a asp-page="/Parametres/Index" class="alert-link">Renseigner les paramètres</a>
-            }
-            else
-            {
-                <span>Seul un administrateur peut les enregistrer.</span>
-            }
+        <div class="kpi">
+            <div class="kpi-libelle">Commandes clients en cours</div>
+            <div class="kpi-valeur">@Model.CommandesClientsEnCours</div>
         </div>
     }
+    @if (Model.VoitAchats)
+    {
+        <div class="kpi">
+            <div class="kpi-libelle">Commandes fournisseur en cours</div>
+            <div class="kpi-valeur">@Model.OrdersInProgress</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-libelle">Réceptions aujourd'hui</div>
+            <div class="kpi-valeur">@Model.GoodsReceiptsToday</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-libelle">Fournisseurs</div>
+            <div class="kpi-valeur">@Model.TotalSuppliers</div>
+        </div>
+    }
+</section>
 
-    <!-- Indicateurs et modules : S24, seulement ceux que le profil connecté peut ouvrir. -->
-    <section class="home-stats">
-        @if (Model.VoitVentes)
-        {
-            <div class="stat-card">
-                <i class="fas fa-file-invoice"></i>
-                <div>
-                    <span class="stat-value">@Model.CommandesClientsEnCours</span>
-                    <span class="stat-label">Commandes clients en cours</span>
-                </div>
+<section class="home-modules">
+    @if (Model.VoitVentes)
+    {
+        <div class="panel">
+            <div class="panel-head"><h2>Circuit de vente</h2></div>
+            <ol class="circuit">
+                <li>
+                    <a asp-page="/Commande_Client/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Commandes clients</span>
+                        <span class="circuit-texte">Saisir et suivre les commandes des clients.</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-page="/BonsLivraison/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-truck" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Bons de livraison</span>
+                        <span class="circuit-texte">Livrer les commandes confirmées.</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-page="/Factures/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Factures</span>
+                        <span class="circuit-texte">Facturer, encaisser et suivre les impayés.</span>
+                    </a>
+                </li>
+            </ol>
+            <div class="circuit-raccourcis">
+                <a asp-page="/Commande_Client/Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande client</a>
+                <a asp-page="/Factures/CreateDirecte" class="btn btn-secondary btn-sm">Facture directe (client de passage)</a>
+                <a asp-page="/Factures/Echeancier" class="btn btn-link btn-sm">Voir l'échéancier</a>
             </div>
-        }
-        @if (Model.VoitAchats)
-        {
-            <div class="stat-card">
-                <i class="fas fa-truck"></i>
-                <div>
-                    <span class="stat-value">@Model.TotalSuppliers</span>
-                    <span class="stat-label">Fournisseurs</span>
-                </div>
+        </div>
+    }
+    @if (Model.VoitAchats)
+    {
+        <div class="panel">
+            <div class="panel-head"><h2>Circuit d'achat</h2></div>
+            <ol class="circuit">
+                <li>
+                    <a asp-page="/Fournisseurs/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-industry" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Fournisseurs</span>
+                        <span class="circuit-texte">Gérer les fiches fournisseurs et leurs contacts.</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-page="/Commande_Fournisseur/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Commandes fournisseur</span>
+                        <span class="circuit-texte">Créer et suivre les commandes d'achat.</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-page="/GoodsReceipt/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-dolly" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Réceptions</span>
+                        <span class="circuit-texte">Enregistrer les marchandises reçues.</span>
+                    </a>
+                </li>
+            </ol>
+            <div class="circuit-raccourcis">
+                <a asp-page="/Commande_Fournisseur/Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande fournisseur</a>
+                <a asp-page="/Stock/Reapprovisionnement" class="btn btn-link btn-sm">Articles à réapprovisionner</a>
             </div>
-            <div class="stat-card">
-                <i class="fas fa-cart-shopping"></i>
-                <div>
-                    <span class="stat-value">@Model.OrdersInProgress</span>
-                    <span class="stat-label">Commandes fournisseur en cours</span>
-                </div>
-            </div>
-            <div class="stat-card">
-                <i class="fas fa-boxes-stacked"></i>
-                <div>
-                    <span class="stat-value">@Model.GoodsReceiptsToday</span>
-                    <span class="stat-label">Réceptions aujourd'hui</span>
-                </div>
-            </div>
-        }
-    </section>
-
-    <section class="home-modules">
-        @if (Model.VoitVentes)
-        {
-            <a asp-page="/Commande_Client/Index" class="module-card">
-                <i class="fas fa-file-invoice"></i>
-                <h3>Commandes clients</h3>
-                <p>Saisir et suivre les commandes des clients.</p>
-            </a>
-            <a asp-page="/BonsLivraison/Index" class="module-card">
-                <i class="fas fa-truck-fast"></i>
-                <h3>Bons de livraison</h3>
-                <p>Livrer les commandes confirmées.</p>
-            </a>
-            <a asp-page="/Factures/Index" class="module-card">
-                <i class="fas fa-receipt"></i>
-                <h3>Factures</h3>
-                <p>Facturer, encaisser et suivre les impayés.</p>
-            </a>
-        }
-        @if (Model.VoitAchats)
-        {
-            <a asp-page="/Fournisseurs/Index" class="module-card">
-                <i class="fas fa-truck"></i>
-                <h3>Fournisseurs</h3>
-                <p>Gérer les fiches fournisseurs et leurs contacts.</p>
-            </a>
-            <a asp-page="/Commande_Fournisseur/Index" class="module-card">
-                <i class="fas fa-cart-shopping"></i>
-                <h3>Commandes fournisseur</h3>
-                <p>Créer et suivre les commandes d'achat.</p>
-            </a>
-            <a asp-page="/GoodsReceipt/Index" class="module-card">
-                <i class="fas fa-boxes-stacked"></i>
-                <h3>Réceptions</h3>
-                <p>Enregistrer les marchandises reçues.</p>
-            </a>
-        }
-    </section>
-
-</div>
+        </div>
+    }
+</section>

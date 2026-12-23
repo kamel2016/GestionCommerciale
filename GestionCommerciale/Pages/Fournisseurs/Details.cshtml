@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model GestionCommerciale.Pages.Fournisseurs.DetailsModel
 @using GestionCommerciale.Helpers
 @using GestionCommerciale.Services
@@ -9,7 +9,7 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <h2 class="me-auto mb-0">@f.Nom
-        <span class="badge @(f.EstActif ? "bg-success" : "bg-secondary") align-middle">@(f.EstActif ? "Actif" : "Inactif")</span>
+        <span class="badge @(f.EstActif ?"bg-success" : "bg-secondary") align-middle">@(f.EstActif ? "Actif" : "Inactif")</span>
     </h2>
     <a asp-page="./Index" class="btn btn-link">Retour</a>
     <a asp-page="./Edit" asp-route-id="@f.Id" class="btn btn-outline-primary">Modifier</a>

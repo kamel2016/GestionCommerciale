@@ -9,29 +9,33 @@
     var receptionPossible = AchatService.StatutsAutorisantUneReception.Contains(c.Statut) && Model.Reste.Values.Any(r => r > 0);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="mb-0">Commande @c.NumeroCommande
-        <span class="badge @AchatService.ClasseStatutCommande(c.Statut) fs-6 align-middle">@AchatService.LibelleStatutCommande(c.Statut)</span>
-    </h2>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-page="Index" class="btn btn-outline-secondary">Retour</a>
-        @if (c.Statut == StatutCommande.EnAttente)
-        {
-            <a asp-page="Edit" asp-route-id="@c.Id" class="btn btn-outline-primary">Modifier</a>
-            <form method="post" asp-page-handler="Confirmer" asp-route-id="@c.Id">
-                <button type="submit" class="btn btn-success">Confirmer la commande</button>
-            </form>
-        }
-        @if (receptionPossible)
-        {
-            <a asp-page="/GoodsReceipt/Create" asp-route-commandeId="@c.Id" class="btn btn-success">Réceptionner</a>
-        }
+<a asp-page="Index" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Commandes fournisseur</a>
+<header class="doc-entete">
+    <div>
+        <div class="doc-type">Commande fournisseur</div>
+        <div class="doc-numero">
+            <h1>@c.NumeroCommande</h1>
+            <span class="@Cachet.DepuisBadge(AchatService.ClasseStatutCommande(c.Statut))">@AchatService.LibelleStatutCommande(c.Statut)</span>
+        </div>
+    </div>
+    <div class="page-actions">
         @if (c.Statut is StatutCommande.EnAttente or StatutCommande.Confirmee)
         {
             <a asp-page="Delete" asp-route-id="@c.Id" class="btn btn-outline-danger">Annuler la commande</a>
         }
+        @if (c.Statut == StatutCommande.EnAttente)
+        {
+            <a asp-page="Edit" asp-route-id="@c.Id" class="btn btn-secondary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+            <form method="post" asp-page-handler="Confirmer" asp-route-id="@c.Id" class="m-0">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Confirmer la commande</button>
+            </form>
+        }
+        @if (receptionPossible)
+        {
+            <a asp-page="/GoodsReceipt/Create" asp-route-commandeId="@c.Id" class="btn btn-primary"><i class="fa-solid fa-dolly" aria-hidden="true"></i>Réceptionner</a>
+        }
     </div>
-</div>
+</header>
 
 @if (TempData["Succes"] is string succes)
 {
@@ -42,22 +46,20 @@
     <div class="alert alert-danger">@erreur</div>
 }
 
-<div class="row mb-3">
-    <div class="col-md-6">
-        <dl class="row mb-0">
-            <dt class="col-sm-5">Fournisseur</dt><dd class="col-sm-7">@c.Fournisseur.Nom</dd>
-            <dt class="col-sm-5">Date de commande</dt><dd class="col-sm-7">@c.DateCommande.ToString("dd/MM/yyyy")</dd>
-            <dt class="col-sm-5">Livraison prévue</dt><dd class="col-sm-7">@(c.DateLivraisonPrevue?.ToString("dd/MM/yyyy") ?? "—")</dd>
-            <dt class="col-sm-5">Réception complète</dt><dd class="col-sm-7">@(c.DateLivraisonReelle?.ToString("dd/MM/yyyy") ?? "—")</dd>
+<section class="panel">
+    <div class="panel-body">
+        <dl class="infos">
+            <dt>Fournisseur</dt><dd><a asp-page="/Fournisseurs/Details" asp-route-id="@c.FournisseurId" class="fw-medium">@c.Fournisseur.Nom</a></dd>
+            <dt>Date de commande</dt><dd>@c.DateCommande.ToString("dd/MM/yyyy")</dd>
+            <dt>Livraison prévue</dt><dd>@(c.DateLivraisonPrevue?.ToString("dd/MM/yyyy") ?? "–")</dd>
+            <dt>Réception complète</dt><dd>@(c.DateLivraisonReelle?.ToString("dd/MM/yyyy") ?? "–")</dd>
+            @if (!string.IsNullOrWhiteSpace(c.Commentaire))
+            {
+                <dt>Commentaire</dt><dd>@c.Commentaire</dd>
+            }
         </dl>
     </div>
-    <div class="col-md-6">
-        @if (!string.IsNullOrWhiteSpace(c.Commentaire))
-        {
-            <div class="border rounded p-2 bg-light">@c.Commentaire</div>
-        }
-    </div>
-</div>
+</section>
 
 <div class="table-responsive">
     <table class="table align-middle">

@@ -1,117 +1,126 @@
 ﻿@page
 @model GestionCommerciale.Pages.Categories.IndexModel
+@{
+    ViewData["Title"] = "Catégories";
+    var filtre = !string.IsNullOrEmpty(Model.SearchTerm) || !string.IsNullOrEmpty(Model.StatusFilter);
+}
 
-<link href="~/css/category-index.css" rel="stylesheet" />
-
-<div class="category-page">
-
-    <div class="page-header">
+<header class="page-head">
+    <div>
         <h1>Catégories</h1>
-        <a asp-page="./Create" class="btn btn-primary">
-            <i class="fas fa-plus"></i> Nouvelle catégorie
-        </a>
+        <p class="page-sous-titre">@Model.TotalCount catégorie(s) : @Model.TotalActive active(s), @Model.TotalInactive inactive(s).</p>
     </div>
-
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
-    }
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
-    }
-
-    <!-- Statistiques -->
-    <div class="stats-grid">
-        <div class="stat-card">
-            <span class="stat-value">@Model.TotalCount</span>
-            <span class="stat-label">Total</span>
-        </div>
-        <div class="stat-card success">
-            <span class="stat-value">@Model.TotalActive</span>
-            <span class="stat-label">Actives</span>
-        </div>
-        <div class="stat-card muted">
-            <span class="stat-value">@Model.TotalInactive</span>
-            <span class="stat-label">Inactives</span>
-        </div>
+    <div class="page-actions">
+        <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle catégorie</a>
     </div>
+</header>
 
-    <!-- Filtres -->
-    <form method="get" class="filters">
-        <input type="search" name="SearchTerm" value="@Model.SearchTerm"
-               placeholder="Rechercher (nom, code, description)..." />
-        <select name="StatusFilter">
-            <option value="">Tous les statuts</option>
-            <option value="active" selected="@(Model.StatusFilter == "active")">Actives</option>
-            <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactives</option>
-        </select>
-        <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filtrer</button>
-        <a asp-page="./Index" class="btn btn-light">Réinitialiser</a>
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+}
+
+<div class="tableau">
+    <form method="get" class="filtres">
+        <div class="filtre-recherche">
+            <label for="SearchTerm" class="form-label">Recherche</label>
+            <div class="champ-recherche mw-100">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="SearchTerm" name="SearchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Nom, code ou description" />
+            </div>
+        </div>
+        <div>
+            <label for="StatusFilter" class="form-label">Statut</label>
+            <select id="StatusFilter" name="StatusFilter" class="form-select">
+                <option value="">Tous</option>
+                <option value="active" selected="@(Model.StatusFilter == "active")">Actives</option>
+                <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactives</option>
+            </select>
+        </div>
+        <div class="filtres-actions">
+            <button type="submit" class="btn btn-secondary">Filtrer</button>
+            @if (filtre)
+            {
+                <a asp-page="./Index" class="btn btn-link">Effacer</a>
+            }
+        </div>
     </form>
 
-    <!-- Tableau -->
-    <div class="table-wrapper">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Code</th>
-                    <th>Nom</th>
-                    <th>Parent</th>
-                    <th class="center">Articles</th>
-                    <th class="center">Sous-cat.</th>
-                    <th class="center">Ordre</th>
-                    <th>Statut</th>
-                    <th style="text-align:right">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var c in Model.Categories)
-                {
+    @if (Model.Categories.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
                     <tr>
-                        <td>
-                            <span class="cat-code">
-                                <span class="cat-icon" style="background:@c.Color">
-                                    <i class="@c.Icon"></i>
-                                </span>
-                                @c.Code
-                            </span>
-                        </td>
-                        <td>
-                            <span class="cat-name">@c.Name</span>
-                            @if (!string.IsNullOrWhiteSpace(c.Description))
-                            {
-                                <span class="cat-desc" title="@c.Description">@c.Description</span>
-                            }
-                        </td>
-                        <td>@(c.ParentCategory?.Name ?? "—")</td>
-                        <td class="center"><span class="count-pill @(c.ArticlesCount == 0 ? "zero" : "")">@c.ArticlesCount</span></td>
-                        <td class="center"><span class="count-pill @(c.SubCategoriesCount == 0 ? "zero" : "")">@c.SubCategoriesCount</span></td>
-                        <td class="center">@c.DisplayOrder</td>
-                        <td>
-                            <span class="badge @(c.IsActive ? "badge-active" : "badge-inactive")">
-                                @(c.IsActive ? "Active" : "Inactive")
-                            </span>
-                        </td>
-                        <td>
-                            <div class="actions">
-                                <a asp-page="./Edit" asp-route-id="@c.Id" class="btn-icon edit" title="Modifier">
-                                    <i class="fas fa-pen"></i>
-                                </a>
-                                <button type="button" class="btn-icon delete btn-delete"
-                                        data-id="@c.Id" data-name="@c.Name" title="Supprimer"
-                                        disabled="@(c.ArticlesCount > 0 || c.SubCategoriesCount > 0)">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Parent</th>
+                        <th scope="col" class="text-end">Articles</th>
+                        <th scope="col" class="text-end">Sous-catégories</th>
+                        <th scope="col" class="text-end">Ordre</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
-                }
-                @if (!Model.Categories.Any())
-                {
-                    <tr><td colspan="8" class="empty">Aucune catégorie trouvée.</td></tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Categories)
+                    {
+                        var supprimable = c.ArticlesCount == 0 && c.SubCategoriesCount == 0;
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="pastille-categorie" style="background:@c.Color"><i class="@c.Icon" aria-hidden="true"></i></span>
+                                    <div>
+                                        <a asp-page="./Edit" asp-route-id="@c.Id" class="fw-medium">@c.Name</a>
+                                        <div class="small text-muted">@c.Code@(string.IsNullOrWhiteSpace(c.Description) ? "" : ", " + c.Description)</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@(c.ParentCategory?.Name ?? "–")</td>
+                            <td class="text-end">@c.ArticlesCount</td>
+                            <td class="text-end">@c.SubCategoriesCount</td>
+                            <td class="text-end">@c.DisplayOrder</td>
+                            <td><span class="@(c.IsActive ? "statut statut-ok" : "statut statut-neutre")">@(c.IsActive ? "Active" : "Inactive")</span></td>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a asp-page="./Edit" asp-route-id="@c.Id" class="btn btn-secondary btn-icone" title="Modifier" aria-label="Modifier @c.Name">
+                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                    </a>
+                                    @* S26 : le bouton n'était relié à aucune action ; il envoie maintenant la suppression, après confirmation. *@
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="m-0"
+                                          onsubmit="return confirm('Supprimer la catégorie « @c.Name » ?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-icone" disabled="@(!supprimable)"
+                                                title="@(supprimable ? "Supprimer" : "Impossible : la catégorie contient des articles ou des sous-catégories")"
+                                                aria-label="Supprimer @c.Name">
+                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="vide">
+            <i class="fa-solid fa-tags" aria-hidden="true"></i>
+            @if (filtre)
+            {
+                <div class="vide-titre">Aucune catégorie ne correspond</div>
+                <a asp-page="./Index" class="btn btn-secondary">Effacer les filtres</a>
+            }
+            else
+            {
+                <div class="vide-titre">Aucune catégorie</div>
+                <p class="mb-0">Les catégories regroupent vos articles dans les listes et les rapports.</p>
+                <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle catégorie</a>
+            }
+        </div>
+    }
 </div>

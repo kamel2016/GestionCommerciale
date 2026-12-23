@@ -1,26 +1,28 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Compte.ConnexionModel
 @{
     ViewData["Title"] = "Connexion";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <h2>Connexion</h2>
+<div class="panel">
+    <div class="panel-body p-4">
+        <h1 class="h3 mb-1">Connexion</h1>
+        <p class="text-muted mb-4">Identifiez-vous pour accéder à la gestion commerciale.</p>
         @if (Model.Erreur != null)
         {
-            <div class="alert alert-danger">@Model.Erreur</div>
+            <div class="alert alert-danger" role="alert">@Model.Erreur</div>
         }
         <form method="post">
             <div class="mb-3">
                 <label asp-for="Email" class="form-label">Adresse e-mail</label>
                 <input asp-for="Email" type="email" class="form-control" required autofocus autocomplete="username" />
             </div>
-            <div class="mb-3">
+            <div class="mb-4">
                 <label asp-for="MotDePasse" class="form-label">Mot de passe</label>
                 <input asp-for="MotDePasse" type="password" class="form-control" required autocomplete="current-password" />
             </div>
-            <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+            <button type="submit" class="btn btn-primary w-100 btn-lg">Se connecter</button>
         </form>
     </div>
 </div>
+<p class="text-muted small text-center">Mot de passe oublié : demandez à l'administrateur de le réinitialiser.</p>
