@@ -68,7 +68,7 @@
             if (ev.key !== 'Enter') return;
             ev.preventDefault();
             const q = recherche.value.trim().toLowerCase();
-            const exact = lignes.find(tr => tr.dataset.code && tr.dataset.code.toLowerCase() === q);
+            const exact = lignes.find(tr => (tr.dataset.code && tr.dataset.code.toLowerCase() === q) || (tr.dataset.codeCarton && tr.dataset.codeCarton.toLowerCase() === q));
             const visibles = lignes.filter(tr => !tr.hidden);
             const cible = exact || (visibles.length === 1 ? visibles[0] : null);
             if (cible) { const i = cible.querySelector('[data-compte]'); i.focus(); i.select(); }

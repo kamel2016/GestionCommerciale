@@ -127,6 +127,7 @@ namespace GestionCommerciale.Services
                 StockMin = article.StockMin,
                 StockMax = article.StockMax,
                 PiecesParCarton = article.PiecesParCarton,   // S37
+                CodeBarreCarton = CodesBarres.Nettoyer(article.CodeBarreCarton),   // S44
                 Emplacement = string.IsNullOrWhiteSpace(article.Emplacement) ? null : article.Emplacement.Trim(),   // S38
                 EstActif = article.EstActif,
                 Description = article.Description,
@@ -185,6 +186,7 @@ namespace GestionCommerciale.Services
             article.StockMin = saisie.StockMin;
             article.StockMax = saisie.StockMax;
             article.PiecesParCarton = saisie.PiecesParCarton;   // S37
+            article.CodeBarreCarton = CodesBarres.Nettoyer(saisie.CodeBarreCarton);   // S44
             article.Emplacement = string.IsNullOrWhiteSpace(saisie.Emplacement) ? null : saisie.Emplacement.Trim();   // S38
             article.EstActif = saisie.EstActif;
             article.Description = saisie.Description;
@@ -221,6 +223,21 @@ namespace GestionCommerciale.Services
             if (article.CodeBarre != null
                 && await UnAutreArticleALeCodeBarreAsync(article.CodeBarre, idExclu, cancellationToken))
                 resultat.Erreurs.Add((nameof(Article.CodeBarre), "Ce code-barres existe déjà."));
+
+            // S44 : un code ne désigne qu'une chose : ni la pièce ni le carton d'un autre article, ni la pièce du même article.
+            article.CodeBarreCarton = CodesBarres.Nettoyer(article.CodeBarreCarton);
+            if (article.CodeBarre != null && await _context.Articles.AnyAsync(a => a.CodeBarreCarton == article.CodeBarre.Trim() && (idExclu == null || a.ID != idExclu), cancellationToken))
+                resultat.Erreurs.Add((nameof(Article.CodeBarre), "Ce code-barres est déjà celui du carton d'un autre article."));
+            if (article.CodeBarreCarton != null)
+            {
+                if (article.PiecesParCarton == null)
+                    resultat.Erreurs.Add((nameof(Article.CodeBarreCarton), "Indiquez d'abord le nombre de pièces par carton."));
+                else if (string.Equals(article.CodeBarreCarton, article.CodeBarre?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    resultat.Erreurs.Add((nameof(Article.CodeBarreCarton), "Le code du carton doit être différent de celui de la pièce."));
+                else if (await UnAutreArticleALeCodeBarreAsync(article.CodeBarreCarton, idExclu, cancellationToken)
+                         || await _context.Articles.AnyAsync(a => a.CodeBarreCarton == article.CodeBarreCarton && (idExclu == null || a.ID != idExclu), cancellationToken))
+                    resultat.Erreurs.Add((nameof(Article.CodeBarreCarton), "Ce code-barres est déjà utilisé par un autre article."));
+            }
 
             if (article.CategoryId.HasValue
                 && !await _context.Categories.AnyAsync(c => c.Id == article.CategoryId.Value, cancellationToken))

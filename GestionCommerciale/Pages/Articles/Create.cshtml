@@ -27,7 +27,7 @@
 
                     <div class="champ">
                         <label asp-for="Article.CodeBarre"></label>
-                        <input asp-for="Article.CodeBarre" class="form-control" autocomplete="off" />
+                        <input asp-for="Article.CodeBarre" class="form-control" autocomplete="off" data-scanner />
                         <span asp-validation-for="Article.CodeBarre" class="field-validation-error"></span>
                     </div>
 
@@ -92,6 +92,12 @@
                         <input asp-for="Article.PiecesParCarton" type="number" min="2" step="1" class="form-control" />
                         <span asp-validation-for="Article.PiecesParCarton" class="text-danger"></span>
                         <small class="form-text">Vide si l'article ne se vend pas au carton. Stock et prix restent à la pièce.</small>
+                    </div>
+                    <div class="champ">
+                        <label asp-for="Article.CodeBarreCarton"></label>
+                        <input asp-for="Article.CodeBarreCarton" class="form-control" autocomplete="off" data-scanner />
+                        <span asp-validation-for="Article.CodeBarreCarton" class="text-danger"></span>
+                        <small class="form-text">Facultatif. Scanner ce code ajoute un carton entier.</small>
                     </div>
                     <div class="champ">
                         <label asp-for="Article.Emplacement"></label>

@@ -1,0 +1,117 @@
+﻿@page
+@model GestionCommerciale.Pages.Articles.EtiquettesModel
+@{
+    var imprimer = Model.Planche.Count > 0;
+    ViewData["Title"] = imprimer ? "Étiquettes à imprimer" : "Étiquettes code-barres";
+}
+@if (imprimer)
+{
+    <div class="etiquettes-barre no-print">
+        <a asp-page="Etiquettes" class="btn btn-secondary"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retour</a>
+        <span>@Model.Planche.Count étiquette(s), planche A4 @Model.Format.Replace("x", " × ")</span>
+        <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
+        <span class="text-muted small">À l'impression : marges « Aucune » ou « Minimales », échelle 100 %.</span>
+    </div>
+    <div class="planche-etiquettes planche-@Model.Format">
+        @foreach (var e in Model.Planche)
+        {
+            <div class="etiquette">
+                <div class="etiquette-nom">@e.Libelle</div>
+                <div class="etiquette-ligne"><span class="numero-doc">@e.Reference</span>@if (e.Mention != null) { <span>@e.Mention</span> }@if (e.Prix != null) { <strong>@e.Prix</strong> }</div>
+                @{ var svg = GestionCommerciale.Pages.Articles.EtiquettesModel.Svg(e.Code); }
+                @if (svg != null) { <div class="etiquette-code">@Html.Raw(svg)</div> }
+                else { <div class="etiquette-code etiquette-code-texte">@e.Code</div> }
+            </div>
+        }
+    </div>
+    return;
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Articles</a>
+        <h1>Étiquettes code-barres</h1>
+        <p class="page-sous-titre">Cochez les articles, puis imprimez leurs étiquettes. Un article sans code-barres reçoit un code interne (commençant par 20, réservé à l'usage en magasin) que la douchette et l'appareil photo reconnaissent.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+
+@if (Model.NbSansCode > 0)
+{
+    <div class="alert alert-info d-flex flex-wrap gap-2 align-items-center">
+        <span><strong>@Model.NbSansCode article(s) actif(s) sans code-barres.</strong> Créez-leur un code interne pour pouvoir les scanner.</span>
+        <form method="post" asp-page-handler="Generer" class="m-0 ms-auto">
+            <input type="hidden" name="tous" value="true" />
+            <button class="btn btn-sm btn-primary" onclick="return confirm('Créer un code-barres interne pour les @Model.NbSansCode article(s) sans code ?');">Créer les codes manquants</button>
+        </form>
+    </div>
+}
+
+<form method="get" class="filtres mb-3">
+    <div class="champ-recherche">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input asp-for="Recherche" type="search" class="form-control" placeholder="Référence, désignation ou code-barres" aria-label="Chercher un article" data-scanner="valider" />
+    </div>
+    <div class="form-check">
+        <input asp-for="SansCode" class="form-check-input" onchange="this.form.submit()" />
+        <label asp-for="SansCode" class="form-check-label">Sans code-barres seulement</label>
+    </div>
+    <button class="btn btn-secondary">Filtrer</button>
+</form>
+
+<form method="get" id="form-etiquettes">
+    <input type="hidden" name="handler" value="Imprimer" />
+    <div class="panel">
+        <div class="panel-head d-flex flex-wrap gap-3 align-items-end">
+            <div class="champ m-0"><label for="n">Exemplaires de chaque</label><input id="n" name="n" type="number" min="1" max="100" value="1" class="form-control" style="width:6rem" /></div>
+            <div class="champ m-0"><label for="format">Planche A4</label>
+                <select id="format" name="format" class="form-select">
+                    <option value="2x5">10 grandes (2 × 5)</option>
+                    <option value="3x8" selected>24 moyennes (3 × 8)</option>
+                    <option value="4x10">40 petites (4 × 10)</option>
+                </select></div>
+            <div class="form-check m-0"><input class="form-check-input" type="checkbox" id="prix" name="prix" value="true" checked /><input type="hidden" name="prix" value="false" /><label class="form-check-label" for="prix">Prix TTC</label></div>
+            <div class="form-check m-0"><input class="form-check-input" type="checkbox" id="carton" name="carton" value="true" /><label class="form-check-label" for="carton">Étiquette du carton</label></div>
+            <div class="ms-auto d-flex gap-2">
+                <button type="submit" formaction="?handler=Generer" formmethod="post" class="btn btn-secondary" id="bouton-generer">Créer un code pour les cochés</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer les étiquettes</button>
+            </div>
+        </div>
+        @if (Model.Articles.Count == 0)
+        {
+            <p class="vide">Aucun article ne correspond.</p>
+        }
+        else
+        {
+            <table class="table align-middle cartes-mobile">
+                <thead><tr><th><input type="checkbox" class="form-check-input" id="tout" aria-label="Tout cocher" /></th><th>Référence</th><th>Désignation</th><th>Code-barres</th><th>Carton</th><th class="text-end">Prix TTC</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Articles)
+                    {
+                        <tr>
+                            <td><input type="checkbox" class="form-check-input" name="ids" value="@a.Id" aria-label="Choisir @a.Libelle" /></td>
+                            <td data-label="Référence" class="numero-doc">@a.Reference</td>
+                            <td data-label="Désignation">@a.Libelle @if (a.Categorie != null) { <span class="text-muted small d-block">@a.Categorie</span> }</td>
+                            <td data-label="Code-barres">@if (a.CodeBarre is { Length: > 0 } c) { <span class="numero-doc">@c</span> } else { <span class="statut statut-attente">sans code</span> }</td>
+                            <td data-label="Carton">@if (a.CodeBarreCarton != null) { <span class="numero-doc">@a.CodeBarreCarton</span> <span class="text-muted small">(@a.PiecesParCarton)</span> } else { <span class="text-muted">—</span> }</td>
+                            <td data-label="Prix TTC" class="text-end">@a.PrixTTC.ToString("N3")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (Model.Articles.Count >= Model.Limite) { <p class="text-muted small p-2">Les @Model.Limite premiers articles sont affichés : affinez la recherche.</p> }
+        }
+    </div>
+    @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+<script>
+    document.getElementById('tout')?.addEventListener('change', e => document.querySelectorAll('input[name=ids]').forEach(c => c.checked = e.target.checked));
+    document.getElementById('form-etiquettes').addEventListener('submit', e => {
+        if (!document.querySelector('input[name=ids]:checked')) { e.preventDefault(); alert('Cochez au moins un article.'); }
+    });
+</script>
+}

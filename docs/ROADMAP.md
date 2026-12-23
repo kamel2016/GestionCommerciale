@@ -951,3 +951,39 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   Français, retour vers un autre site refusé, bureau toujours en français) ; 1138 tests SQLite, 100 PostgreSQL ; parcours
   iPhone (client de langue arabe : portail en arabe d'office, commande CC-2026-00004 envoyée en arabe, PDF ; terrain,
   chauffeur, menu à droite) ; robots sans problème.
+
+### S44 – Codes-barres (2026-12-23, branche `s44-codes-barres` créée depuis `main`)
+- **Douchette (lecteur USB ou Bluetooth)** : elle « tape » le code puis Entrée, rien à installer. Reconnue dans la
+  recherche globale (ouvre la fiche), l'ajout rapide des lignes (devis, factures, commandes fournisseur), l'inventaire
+  (curseur sur la quantité), le catalogue terrain / portail (+1) et le nouveau **contrôle de préparation**.
+- **Appareil photo** (téléphone, tablette, webcam) : bouton 📷 à côté de ces mêmes champs et du code-barres de la fiche
+  article. Lecture dans le navigateur (bibliothèque ZXing 0.21.3, licence Apache 2.0, servie par l'application :
+  `wwwroot/lib/zxing/`), aucune image n'est envoyée. Un code tenu devant l'objectif ne compte qu'une fois. Besoin du
+  HTTPS (Render l'a) et de l'accord du navigateur pour la caméra.
+- **Code du carton** (fiche article, onglet Stock) : scanné, il ajoute un carton entier (`Pièces par carton`). Un code ne
+  désigne qu'une seule chose : ni la pièce ni le carton d'un autre article. Les codes UPC (12 chiffres) sont aussi
+  reconnus lus avec un 0 devant.
+- **Articles sans code-barres** : Articles > **Étiquettes** crée un code interne EAN-13 commençant par **20** (préfixe
+  réservé à l'usage en magasin, jamais attribué à un fabricant) : 20 + numéro de l'article + clé. Bouton « Créer un code
+  interne » aussi sur la fiche. Puis impression de **planches A4** (10, 24 ou 40 étiquettes) : désignation, référence,
+  prix TTC (pièce ou carton), code-barres dessiné en vectoriel.
+- **Contrôle de préparation** (bon de livraison > « Contrôler la préparation », ou depuis la tournée) : on scanne les
+  articles prélevés ; chaque ligne passe au vert quand la quantité est juste, « en trop » / « manque » sinon ; un code
+  qui n'est pas sur le bon est signalé. Préparation conforme : notée au journal. Ne touche ni au stock ni au bon.
+- **Migration `S44CodesBarres`** : colonne `Articles.CodeBarreCarton` (vide) et son index unique. Script
+  `docs/migrations/S44-codes-barres.sql`, appliqué automatiquement au démarrage (S41).
+- **Supposé, à confirmer** :
+  - les codes internes « 20… » ne servent qu'en interne : un article vendu à un revendeur qui le scanne chez lui devrait
+    avoir son vrai code GS1 (619… pour la Tunisie, payant auprès de GS1 Tunisie) ;
+  - planches A4 sans marge, étiquettes découpées ou planches autocollantes au même format ; formats Avery précis non
+    calés (à régler sur une vraie imprimante) ;
+  - la lecture par caméra a été vérifiée avec une caméra simulée (vidéo d'une étiquette imprimée) dans Chromium, **pas
+    encore sur un vrai téléphone** : à essayer sur iPhone et Android ;
+  - pas de saisie rapide sur la création de bon de livraison et de commande client (ces écrans n'en avaient pas ; leur
+    contrôle se fait au moment de la préparation).
+- **Vérifié** : 13 tests (clé EAN-13, code interne, dessin 95 modules, variantes UPC, code carton unique et différent,
+  recherche par code pièce / carton / article inactif, droits des pages, création des codes, planche, contrôle noté au
+  journal, saisie rapide) ; 1151 tests SQLite, 100 PostgreSQL ; navigateur : codes créés puis **relus par ZXing depuis
+  le dessin imprimé**, douchette simulée (pièce +1, carton +6 deux fois → 12, inventaire, recherche, catalogue terrain,
+  contrôle de préparation conforme noté), caméra simulée sur iPhone (article ajouté une seule fois) ; robots sans
+  problème.

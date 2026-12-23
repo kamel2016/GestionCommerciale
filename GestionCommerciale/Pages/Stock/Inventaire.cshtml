@@ -53,7 +53,7 @@
     <div class="recherche">
         <div class="champ-recherche">
             <i class="fa-solid fa-barcode" aria-hidden="true"></i>
-            <input type="search" class="form-control" id="inventaire-recherche" placeholder="Référence, désignation ou code-barres" aria-describedby="aide-douchette" autocomplete="off" />
+            <input type="search" class="form-control" id="inventaire-recherche" placeholder="Référence, désignation ou code-barres" aria-describedby="aide-douchette" autocomplete="off" data-scanner="entree" />
         </div>
         <span id="aide-douchette" class="text-muted small">Avec une douchette, scannez : le curseur va sur la quantité.</span>
     </div>
@@ -88,7 +88,7 @@
                                 <tr class="ligne-groupe" data-groupe><th colspan="6" scope="rowgroup">@categorie</th></tr>
                             }
                             <tr data-ligne data-article="@l.ArticleId" data-theorique="@l.StockTheorique" data-prix="@l.PrixAchatHT.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                data-cherche="@($"{l.Reference} {l.Libelle} {l.CodeBarre}".ToLowerInvariant())" data-code="@l.CodeBarre">
+                                data-cherche="@($"{l.Reference} {l.Libelle} {l.CodeBarre} {l.CodeBarreCarton}".ToLowerInvariant())" data-code="@l.CodeBarre" data-code-carton="@l.CodeBarreCarton">
                                 <td class="numero-doc">@l.Reference</td>
                                 <td>@l.Libelle</td>
                                 <td class="text-end">@l.StockTheorique</td>

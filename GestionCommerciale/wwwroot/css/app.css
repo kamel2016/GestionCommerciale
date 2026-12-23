@@ -742,3 +742,48 @@ details.panel > summary h2 { font-size: 1rem; margin: 0; }
 
 /* Bouton de langue. */
 .bouton-langue { display: inline-flex; align-items: center; gap: .35rem; }
+
+/* ---------- S44 : scanner avec l'appareil photo ---------- */
+.scanner-groupe { display: flex; gap: .35rem; align-items: stretch; width: 100%; }
+.scanner-groupe > input { flex: 1; min-width: 0; }
+.bouton-scanner { flex: 0 0 auto; min-width: 2.75rem; display: grid; place-items: center; }
+.champ-recherche .bouton-scanner i, [dir="rtl"] .champ-recherche .bouton-scanner i { position: static; transform: none; color: inherit; font-size: .9rem; }
+.app-recherche .bouton-scanner { min-width: 2rem; padding: 0 .5rem; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .14); color: #fff; }
+body.scanner-ouvert { overflow: hidden; }
+.scanner-ecran { position: fixed; inset: 0; z-index: 2000; background: rgba(13, 22, 38, .94); display: grid; place-items: center; padding: 1rem; }
+.scanner-cadre { width: 100%; max-width: 34rem; text-align: center; color: #fff; }
+.scanner-titre { font-weight: 600; font-size: 1.0625rem; margin-bottom: .75rem; }
+.scanner-video { position: relative; border-radius: var(--rayon); overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scanner-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-viseur { position: absolute; left: 10%; right: 10%; top: 35%; bottom: 35%; border: 2px solid rgba(255, 255, 255, .9); border-radius: 6px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .25); }
+.scanner-etat { min-height: 1.5rem; margin: .75rem 0; font-size: .9375rem; }
+.scanner-fermer { min-width: 10rem; min-height: 2.75rem; }
+@media (prefers-reduced-motion: no-preference) { .scanner-viseur { transition: border-color .15s; } }
+.app-recherche .scanner-groupe + kbd { right: 2.9rem; }
+[dir="rtl"] .app-recherche .scanner-groupe + kbd { right: auto; left: 2.9rem; }
+.controle-etat { min-height: 1.5rem; font-weight: 500; }
+.controle-lignes tr.controle-complet td { background: var(--olive-pale); }
+
+/* ---------- S44 : planche d'étiquettes A4 ---------- */
+.etiquettes-barre { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: 1rem; }
+.planche-etiquettes { --col: 3; --lig: 8; display: grid; grid-template-columns: repeat(var(--col), 1fr); grid-auto-rows: calc(297mm / var(--lig) - 1px);
+    width: 210mm; max-width: 100%; background: #fff; border: 1px dashed var(--trait); }
+.planche-2x5 { --col: 2; --lig: 5; }
+.planche-4x10 { --col: 4; --lig: 10; }
+.etiquette { overflow: hidden; padding: 2.5mm 3mm; border: 1px dotted #d5dbe3; display: flex; flex-direction: column; gap: 1mm; color: #000; break-inside: avoid; }
+.etiquette-nom { font-weight: 600; font-size: 9pt; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.etiquette-ligne { display: flex; gap: 2mm; align-items: baseline; font-size: 8pt; }
+.etiquette-ligne strong { margin-left: auto; font-size: 10.5pt; }
+.etiquette-code { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
+.etiquette-code svg { width: 92%; height: auto; max-height: 100%; }
+.etiquette-code-texte { font: 600 11pt/1 ui-monospace, monospace; align-items: center; letter-spacing: .05em; }
+.planche-4x10 .etiquette { padding: 1.5mm 2mm; }
+.planche-4x10 .etiquette-nom { font-size: 7pt; -webkit-line-clamp: 1; }
+.planche-4x10 .etiquette-ligne { font-size: 6.5pt; }
+.planche-4x10 .etiquette-ligne strong { font-size: 8pt; }
+@media print {
+    @page { size: A4; margin: 0; }
+    body:has(.planche-etiquettes) .app-main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    .planche-etiquettes { border: 0; width: 210mm; }
+    .etiquette { border-color: transparent; }
+}

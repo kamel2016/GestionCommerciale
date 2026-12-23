@@ -118,6 +118,8 @@ namespace GestionCommerciale.Data
                 entity.Property(e => e.Reference).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Libelle).IsRequired().HasMaxLength(200);
                 entity.Property(e => e.CodeBarre).HasMaxLength(50);
+                // S44 : code du carton, unique lui aussi (le contrôle « pas déjà pris par la pièce d'un autre article » est fait par ArticleService).
+                entity.HasIndex(e => e.CodeBarreCarton).IsUnique().HasFilter("\"CodeBarreCarton\" IS NOT NULL");
                 entity.Property(e => e.PrixAchatHT).HasPrecision(18, 3);
                 entity.Property(e => e.PrixVenteHT).HasPrecision(18, 3);
                 entity.Property(e => e.PrixVenteTTC).HasPrecision(18, 3);

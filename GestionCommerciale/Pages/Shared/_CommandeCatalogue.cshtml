@@ -7,13 +7,14 @@
 <div class="catalogue" id="catalogue">
     <div class="catalogue-recherche">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input type="search" id="filtre-catalogue" class="form-control" placeholder="@Lg.T("Chercher un article (nom, référence)")" autocomplete="off" aria-label="@Lg.T("Chercher un article")" />
+        <input type="search" id="filtre-catalogue" class="form-control" placeholder="@Lg.T("Chercher un article (nom, référence)")" autocomplete="off" aria-label="@Lg.T("Chercher un article")" data-scanner="continu" data-scanner-etat="#catalogue-scan" />
     </div>
+    <p class="small text-muted mb-0 px-2" id="catalogue-scan" aria-live="polite" data-inconnu="@Lg.T("Code inconnu :")"></p>
     <ul class="catalogue-liste" aria-label="@Lg.T("Articles")">
         @{ var i = 0; }
         @foreach (var a in Model)
         {
-            <li class="catalogue-article" data-texte="@($"{a.Reference} {a.Libelle} {a.Categorie}".ToLowerInvariant())" data-prix="@a.PrixHT.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-tva="@a.TauxTVA.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+            <li class="catalogue-article" data-texte="@($"{a.Reference} {a.Libelle} {a.Categorie}".ToLowerInvariant())" data-prix="@a.PrixHT.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-tva="@a.TauxTVA.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-code="@a.CodeBarre" data-code-carton="@a.CodeBarreCarton" data-carton="@a.PiecesParCarton">
                 <div class="catalogue-info">
                     <span class="catalogue-nom">@a.Libelle</span>
                     <span class="catalogue-detail"><span class="numero-doc">@a.Reference</span> <bdi dir="ltr">@FormatMontants.Dinars(a.PrixHT)</bdi> @Lg.T("DT HT")
@@ -66,7 +67,28 @@
         total();
     });
     liste.addEventListener('input', total);
-    document.getElementById('filtre-catalogue').addEventListener('input', e => {
+    // S44 : code-barres scanné (douchette ou caméra) puis Entrée : +1 pièce, ou +1 carton pour le code du carton.
+    const filtre = document.getElementById('filtre-catalogue');
+    const etatScan = document.getElementById('catalogue-scan');
+    filtre.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const code = filtre.value.trim().toLowerCase(); if (!code) return;
+        let pas = 0, li = null;
+        liste.querySelectorAll('.catalogue-article').forEach(x => {
+            if (li) return;
+            if ((x.dataset.code || '').toLowerCase() === code) { li = x; pas = 1; }
+            else if ((x.dataset.codeCarton || '').toLowerCase() === code && x.dataset.carton) { li = x; pas = parseInt(x.dataset.carton, 10); }
+        });
+        if (!li) { etatScan.textContent = etatScan.dataset.inconnu + ' ' + filtre.value.trim(); etatScan.classList.add('text-danger'); return; }
+        const champ = li.querySelector('input[type=number]');
+        champ.value = (parseInt(champ.value, 10) || 0) + pas;
+        filtre.value = ''; filtre.dispatchEvent(new Event('input'));
+        etatScan.classList.remove('text-danger');
+        etatScan.textContent = li.querySelector('.catalogue-nom').textContent + ' : ' + champ.value;
+        total();
+    });
+    filtre.addEventListener('input', e => {
         const mots = e.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean); let vus = 0;
         liste.querySelectorAll('.catalogue-article').forEach(li => {
             const ok = mots.every(m => li.dataset.texte.includes(m)) || li.classList.contains('choisi');
