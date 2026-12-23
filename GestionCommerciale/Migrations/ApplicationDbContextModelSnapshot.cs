@@ -516,6 +516,9 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<int?>("GrilleTarifaireId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("MatriculeFiscale")
                         .HasMaxLength(20)
                         .HasColumnType("citext")
@@ -571,6 +574,8 @@ namespace GestionCommerciale.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("GrilleTarifaireId");
 
                     b.ToTable("Clients");
                 });
@@ -1120,6 +1125,34 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("Fournisseurs");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.GrilleTarifaire", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("EstActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("RemisePourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nom")
+                        .IsUnique();
+
+                    b.ToTable("GrillesTarifaires", (string)null);
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.JournalAction", b =>
                 {
                     b.Property<int>("Id")
@@ -1560,6 +1593,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("FodecDefaut")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("GrillesTarifairesActives")
+                        .HasColumnType("boolean");
+
                     b.Property<byte[]>("LogoContenu")
                         .HasColumnType("bytea");
 
@@ -1578,6 +1614,9 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<bool>("PrixDegressifsActifs")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("RaisonSociale")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -1588,6 +1627,12 @@ namespace GestionCommerciale.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("citext")
                         .UseCollation("francais");
+
+                    b.Property<bool>("RemiseClientAutomatique")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("RemiseMaximaleVendeur")
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<bool>("RetenueActive")
                         .HasColumnType("boolean");
@@ -1619,6 +1664,58 @@ namespace GestionCommerciale.Migrations
                     b.HasKey("ID");
 
                     b.ToTable("ParametresSociete");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.PrixDegressif", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PrixHT")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("QuantiteMin")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId", "QuantiteMin")
+                        .IsUnique();
+
+                    b.ToTable("PrixDegressifs", (string)null);
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.PrixGrille", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GrilleTarifaireId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PrixHT")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.HasIndex("GrilleTarifaireId", "ArticleId")
+                        .IsUnique();
+
+                    b.ToTable("PrixGrilles", (string)null);
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.Reglement", b =>
@@ -2170,6 +2267,16 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.Client", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.GrilleTarifaire", "GrilleTarifaire")
+                        .WithMany("Clients")
+                        .HasForeignKey("GrilleTarifaireId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("GrilleTarifaire");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.CommandeClient", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Client", "Client")
@@ -2410,6 +2517,36 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Article");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.PrixDegressif", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.PrixGrille", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GestionCommerciale.Models.GrilleTarifaire", "GrilleTarifaire")
+                        .WithMany("Prix")
+                        .HasForeignKey("GrilleTarifaireId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("GrilleTarifaire");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.Reglement", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Facture", "Facture")
@@ -2555,6 +2692,13 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Articles");
 
                     b.Navigation("CommandesFournisseur");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.GrilleTarifaire", b =>
+                {
+                    b.Navigation("Clients");
+
+                    b.Navigation("Prix");
                 });
 #pragma warning restore 612, 618
         }

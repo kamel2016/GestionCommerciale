@@ -86,6 +86,26 @@ namespace GestionCommerciale.Models
         [Display(Name = "Seuil d'alerte espèces (DT, 0 = aucune alerte)")]
         public decimal SeuilAlerteEspeces { get; set; } = 5000.000m;
 
+        // ============================================
+        // S34 : TARIFS ET REMISES (chaque grossiste règle sa façon de travailler)
+        // ============================================
+
+        /// <summary>La « remise par défaut » de la fiche client est proposée automatiquement sur ses devis, commandes et factures directes.</summary>
+        [Display(Name = "Appliquer automatiquement la remise du client")]
+        public bool RemiseClientAutomatique { get; set; } = true;
+
+        [Display(Name = "Utiliser des grilles tarifaires par type de client")]
+        public bool GrillesTarifairesActives { get; set; }
+
+        [Display(Name = "Utiliser des prix dégressifs selon la quantité")]
+        public bool PrixDegressifsActifs { get; set; }
+
+        /// <summary>Remise la plus forte qu'un utilisateur non administrateur peut saisir (sur une ligne, une commande ou une fiche client).</summary>
+        [Column(TypeName = "decimal(5,2)")]
+        [Range(0, 100, ErrorMessage = "La remise maximale doit être comprise entre 0 et 100 %.")]
+        [Display(Name = "Remise maximale pour les vendeurs (%)")]
+        public decimal RemiseMaximaleVendeur { get; set; } = 100m;
+
         /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
         /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
         public bool EstCompletPourFacturer() =>

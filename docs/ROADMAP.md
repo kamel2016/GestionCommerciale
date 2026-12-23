@@ -680,3 +680,31 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 3 tests HTTP du mot de passe oublié (lien unique, adresse inconnue, non configuré), 2 tests des exports
   (filtres, droits, pas de formule), parcours navigateur réel (e-mail reçu par un serveur SMTP local, nouveau mot de passe,
   connexion, 3 fichiers Excel ouverts), 1056 tests SQLite, 94 PostgreSQL.
+
+### S34 – Tarifs et remises des grossistes (2026-12-23, branche `s34-tarifs` créée depuis `main`)
+- **Remise du client appliquée** : la « remise par défaut » de la fiche client existait mais n'était utilisée nulle part [V].
+  Elle est maintenant proposée sur ses devis (remise de ligne), ses commandes (remise globale, nouveau champ, modifiable) et
+  ses factures directes. La remise de la commande suit jusqu'à la facture (circuit existant).
+- **Grilles tarifaires** (désactivées par défaut) : « Revendeurs », « Demi-gros »… Chaque grille a une remise sur le prix de
+  vente et, si besoin, un prix propre par article. Un client est rattaché à une grille depuis sa fiche (administrateur).
+- **Prix dégressifs** (désactivés par défaut) : à partir de N pièces, prix HT plus bas, pour tous les clients.
+- **Règle unique** (`Services/TarifService`) : prix de vente → prix de grille → palier dégressif s'il est plus bas ;
+  la remise du client s'ajoute sur le document. Le navigateur préremplit, le serveur recalcule toujours (le prix posté
+  d'une commande est ignoré ; sur un devis, le prix reste modifiable comme avant).
+- **Remise maximale d'un vendeur** (paramètre, 100 % = aucune limite) : au-delà, refus sur devis, commande et fiche
+  client ; la remise déjà accordée au client par un administrateur reste utilisable.
+- Écrans : « Administration > Tarifs et remises », bloc « Tarifs et remises » des Paramètres, bloc « Conditions
+  commerciales » ajouté à la création d'un client, grille affichée sur la fiche, brut et remise affichés sur la commande.
+- **Migration `S34Tarifs`** : tables `GrillesTarifaires`, `PrixGrilles`, `PrixDegressifs`, colonne `Clients.GrilleTarifaireId`,
+  4 réglages dans `ParametresSociete` (pour une société déjà paramétrée : remise client appliquée, aucune limite de remise,
+  grilles et paliers désactivés → **aucun prix ne change tant qu'on n'active rien**, sauf la remise client si elle était
+  renseignée). Script relu : `docs/migrations/S34-tarifs.sql`.
+  - Base vide (premier démarrage sur Render) : appliqué automatiquement avec les autres scripts.
+  - **Base déjà remplie : à appliquer à la main AVANT de déployer cette version** (sauvegarde, puis `psql … -f
+    docs/migrations/S34-tarifs.sql`), sinon l'application ne trouve pas les nouvelles colonnes. Jamais sans accord.
+- **Supposé, à confirmer** : remise du client et prix de grille se cumulent (mettre la remise du client à 0 pour un client
+  qui n'a que sa grille) ; le palier dégressif ne s'applique que s'il est plus avantageux que le prix de grille.
+- **Vérifié** : 10 tests (règle de prix, facture directe, commande, plafond vendeur, droits), 1 test PostgreSQL (tarif,
+  unicité des prix, grille utilisée non supprimable), scripts SQL = modèle (test existant), 1066 tests SQLite, 95 PostgreSQL ;
+  parcours navigateur réel (grille 14,000 au lieu de 15,750, palier 13,500 dès 5 pièces, remise client 3 % proposée,
+  montants affichés = montants enregistrés, remise de 20 % refusée au vendeur) ; robots 86 et 49 écrans sans problème.

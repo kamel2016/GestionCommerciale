@@ -1,4 +1,4 @@
-using GestionCommerciale.Models;
+﻿using GestionCommerciale.Models;
 
 namespace GestionCommerciale.Services.Interface
 {
@@ -27,6 +27,8 @@ namespace GestionCommerciale.Services.Interface
         public int NombreCommandes { get; init; }
         public IReadOnlyList<CommandeResume> DernieresCommandes { get; init; } = Array.Empty<CommandeResume>();
         public bool ModeFacturationVerrouille { get; init; }
+        /// <summary>S34 : nom de la grille tarifaire du client (null si aucune).</summary>
+        public string? Grille { get; init; }
     }
 
     public interface IClientService

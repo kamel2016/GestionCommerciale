@@ -6,7 +6,8 @@
     // Même règle que le serveur (Helpers/CalculTotaux) : calcul en MILLIMES ENTIERS (pas de virgule flottante), TVA par taux sur la
     // somme des lignes de ce taux, arrondie au millime, demi arrondi vers le haut. Affichage indicatif : le serveur recalcule tout.
     // (Entiers exacts jusqu'à environ 900 millions de DT par taux ; au-delà, l'affichage peut différer du serveur.)
-    function calculerTotauxMillimes(lignes) {
+    // S34 : remise globale répartie au prorata des taux (le dernier taux reçoit le reste), comme le serveur.
+    function calculerTotauxMillimes(lignes, remisePourcent) {
         const bases = {};   // taux en centièmes de % -> base HT en millimes
         let brut = 0;
         lignes.forEach(l => {
@@ -15,11 +16,35 @@
             bases[centiemes] = (bases[centiemes] || 0) + ligne;
             brut += ligne;
         });
-        let tva = 0;
-        Object.keys(bases).forEach(c => {
-            tva += Math.floor((bases[c] * Number(c) + 5000) / 10000);   // base x taux / 100, arrondi au millime vers le haut
+        const remise = Math.floor(brut * (remisePourcent || 0) / 100 + 0.5);
+        const taux = Object.keys(bases).map(Number).sort((a, b) => a - b);
+        let tva = 0, reparti = 0;
+        taux.forEach((c, i) => {
+            const part = i === taux.length - 1 ? remise - reparti : (brut === 0 ? 0 : Math.floor(remise * bases[c] / brut + 0.5));
+            reparti += part;
+            tva += Math.floor(((bases[c] - part) * c + 5000) / 10000);   // base nette x taux / 100, arrondi au millime vers le haut
         });
-        return { ht: brut / 1000, tva: tva / 1000, ttc: (brut + tva) / 1000 };
+        return { brut: brut / 1000, remise: remise / 1000, ht: (brut - remise) / 1000, tva: tva / 1000, ttc: (brut - remise + tva) / 1000 };
+    }
+
+    // S34 : tarif du client choisi (grille, prix dégressifs, remise).
+    let tarif = null;
+    const selectClient = document.getElementById('CommandeClient_ClientId');
+    const remiseInput = document.getElementById('Remise');
+    const lireNombre = v => { const n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+    function prixPour(articleId, qte, prixDefaut) {
+        const t = window.Tarifs ? Tarifs.prix(tarif, articleId, qte) : null;
+        return t ? t.prix : prixDefaut;
+    }
+    function chargerTarif() {
+        if (!window.Tarifs) return;
+        Tarifs.charger(selectClient && selectClient.value).then(t => {
+            tarif = t;
+            if (t && remiseInput && !remiseInput.dataset.manuel) remiseInput.value = String(t.remise || 0).replace('.', ',');
+            document.getElementById('remise-aide').textContent = t && t.grille ? 'Grille « ' + t.grille + ' ». Remise du client, modifiable.' : 'Remise du client, modifiable.';
+            commandeArticles.forEach(a => a.prix = prixPour(a.articleId, a.quantite, a.prixBase));
+            renderTable();
+        });
     }
 
     let commandeArticles = []; // { articleId, nom, prix, tva, quantite, stock }
@@ -60,9 +85,9 @@
             previewEl.textContent = fmt(0);
             return;
         }
-        const prix = parseFloat(opt.dataset.prix) || 0;
         const stock = parseInt(opt.dataset.stock) || 0;
         const qte = parseInt(qteInput.value) || 0;
+        const prix = prixPour(opt.value, Math.max(qte, 1), parseFloat(opt.dataset.prix) || 0);
 
         prixInput.value = fmt(prix);
         stockInput.value = stock;
@@ -107,11 +132,13 @@
                 return;
             }
             existing.quantite = nouvelleQte;
+            existing.prix = prixPour(articleId, nouvelleQte, existing.prixBase);   // palier dégressif
         } else {
             commandeArticles.push({
                 articleId,
                 nom: opt.dataset.nom,
-                prix: parseFloat(opt.dataset.prix),
+                prixBase: parseFloat(opt.dataset.prix),
+                prix: prixPour(articleId, qte, parseFloat(opt.dataset.prix)),
                 tva: parseFloat(opt.dataset.tva),
                 quantite: qte,
                 stock: stock
@@ -158,7 +185,9 @@
     }
 
     function updateTotaux() {
-        const totaux = calculerTotauxMillimes(commandeArticles);
+        const totaux = calculerTotauxMillimes(commandeArticles, remiseInput ? lireNombre(remiseInput.value) : 0);
+        document.getElementById('montant-brut').textContent = fmt(totaux.brut);
+        document.getElementById('montant-remise').textContent = totaux.remise ? '− ' + fmt(totaux.remise) : '';
         document.getElementById('montant-ht').textContent = fmt(totaux.ht);
         document.getElementById('montant-tva').textContent = fmt(totaux.tva);
         document.getElementById('montant-ttc').textContent = fmt(totaux.ttc);
@@ -178,5 +207,11 @@
         return div.innerHTML;
     }
 
+    if (selectClient) selectClient.addEventListener('change', chargerTarif);
+    if (remiseInput) {
+        if (remiseInput.value !== '') remiseInput.dataset.manuel = '1';   // page renvoyée après une erreur : valeur saisie gardée
+        remiseInput.addEventListener('input', () => { remiseInput.dataset.manuel = '1'; updateTotaux(); });
+    }
     renderTable();
+    chargerTarif();
 })();

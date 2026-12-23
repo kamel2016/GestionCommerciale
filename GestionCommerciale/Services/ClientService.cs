@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
@@ -84,7 +84,9 @@ namespace GestionCommerciale.Services
                 Client = client,
                 NombreCommandes = nombre,
                 DernieresCommandes = dernieres,
-                ModeFacturationVerrouille = await ADesDocumentsAsync(id, cancellationToken)
+                ModeFacturationVerrouille = await ADesDocumentsAsync(id, cancellationToken),
+                Grille = client.GrilleTarifaireId == null ? null
+                    : await _context.GrillesTarifaires.Where(g => g.Id == client.GrilleTarifaireId).Select(g => g.Nom).FirstOrDefaultAsync(cancellationToken)
             };
         }
 
@@ -141,6 +143,7 @@ namespace GestionCommerciale.Services
             existant.PlafondCredit = saisie.PlafondCredit;
             existant.DelaiPaiement = saisie.DelaiPaiement;
             existant.RemiseDefaut = saisie.RemiseDefaut;
+            existant.GrilleTarifaireId = saisie.GrilleTarifaireId;   // S34 (la page ne laisse un vendeur que garder la grille actuelle)
             existant.EstActif = saisie.EstActif;
             existant.SoumisRetenueSource = saisie.SoumisRetenueSource;
             existant.TauxRetenueSource = saisie.TauxRetenueSource;

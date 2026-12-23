@@ -94,6 +94,11 @@ namespace GestionCommerciale.Models
         [Range(0, 100)]
         public decimal RemiseDefaut { get; set; } = 0;
 
+        /// <summary>S34 : grille tarifaire du client (utilisée seulement si les grilles sont activées dans les paramètres).</summary>
+        [Display(Name = "Grille tarifaire")]
+        public int? GrilleTarifaireId { get; set; }
+        public GrilleTarifaire? GrilleTarifaire { get; set; }
+
         // ============================================
         // STATUT ET AUDIT
         // ============================================

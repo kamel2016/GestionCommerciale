@@ -9,11 +9,22 @@ namespace GestionCommerciale.Pages.Clients
     {
         private readonly IClientService _clientService;
         private readonly ILogger<CreateModel> _logger;
+        private readonly Data.ApplicationDbContext? _db;
 
-        public CreateModel(IClientService clientService, ILogger<CreateModel> logger)
+        public CreateModel(IClientService clientService, ILogger<CreateModel> logger, Data.ApplicationDbContext? db = null)
         {
             _clientService = clientService;
             _logger = logger;
+            _db = db;
+        }
+
+        /// <summary>S34 : grille tarifaire et plafond de remise (bloc « Conditions commerciales »).</summary>
+        public ConditionsCommerciales Conditions { get; private set; } = new();
+
+        public override async Task OnPageHandlerExecutionAsync(Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext context, Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutionDelegate next)
+        {
+            Conditions = await ConditionsCommerciales.ChargerAsync(_db, User.IsInRole(Securite.Roles.Admin));
+            await next();
         }
 
         [BindProperty]
@@ -51,6 +62,8 @@ namespace GestionCommerciale.Pages.Clients
             ModelState.Remove("Client.Code");
             // Collection de navigation : ne doit pas être validée.
             ModelState.Remove("Client.CommandesClient");
+            ModelState.Remove("Client.GrilleTarifaire");
+            Conditions.Appliquer(Client, null, ModelState);   // S34
 
             // Le prénom n'a de sens que pour un particulier.
             if (Client.TypeClient == TypeClient.Societe)

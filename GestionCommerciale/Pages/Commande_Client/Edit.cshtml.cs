@@ -208,6 +208,7 @@ namespace GestionCommerciale.Pages.Commande_Client
                     foreach (var ancienne in anciennesLignes)
                         commande.LignesCommande.Remove(ancienne);   // les totaux ne portent que sur les nouvelles lignes
 
+                    var tarif = await new Services.TarifService(_context).TarifAsync(client.Id, lignes.Select(x => x.ArticleId));   // S34
                     foreach (var l in lignes)
                     {
                         var article = articles[l.ArticleId];
@@ -219,7 +220,10 @@ namespace GestionCommerciale.Pages.Commande_Client
                         {
                             ArticleId = article.ID,
                             Quantite = l.Quantite,
-                            PrixUnitaire = existante?.PrixUnitaire ?? article.PrixVenteHT,
+                            // S34 : article nouveau, ou quantité changée avec un prix dégressif : prix selon le tarif du client.
+                            PrixUnitaire = existante != null && !(existante.Quantite != l.Quantite && tarif.Paliers.ContainsKey(article.ID))
+                                ? existante.PrixUnitaire
+                                : Services.TarifService.Prix(tarif, article.ID, l.Quantite).PrixHT,
                             TauxTVA = existante?.TauxTVA ?? article.TauxTVA
                         });
                     }

@@ -42,6 +42,9 @@ namespace GestionCommerciale.Data
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
         public DbSet<JournalAction> Journal => Set<JournalAction>();
+        public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
+        public DbSet<PrixGrille> PrixGrilles => Set<PrixGrille>();
+        public DbSet<PrixDegressif> PrixDegressifs => Set<PrixDegressif>();
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -219,6 +222,28 @@ namespace GestionCommerciale.Data
                 entity.Property(e => e.Nom).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.PlafondCredit).HasPrecision(18, 3);
                 entity.Property(e => e.RemiseDefaut).HasPrecision(5, 2);
+                // S34 : une grille utilisée par des clients ne peut pas être supprimée (on la désactive).
+                entity.HasOne(e => e.GrilleTarifaire).WithMany(g => g.Clients).HasForeignKey(e => e.GrilleTarifaireId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── S34 : tarifs ─────────────────────────────────
+            modelBuilder.Entity<GrilleTarifaire>(e =>
+            {
+                e.ToTable("GrillesTarifaires");
+                e.HasIndex(g => g.Nom).IsUnique();
+            });
+            modelBuilder.Entity<PrixGrille>(e =>
+            {
+                e.ToTable("PrixGrilles");
+                e.HasIndex(p => new { p.GrilleTarifaireId, p.ArticleId }).IsUnique();
+                e.HasOne(p => p.GrilleTarifaire).WithMany(g => g.Prix).HasForeignKey(p => p.GrilleTarifaireId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(p => p.Article).WithMany().HasForeignKey(p => p.ArticleId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<PrixDegressif>(e =>
+            {
+                e.ToTable("PrixDegressifs");
+                e.HasIndex(p => new { p.ArticleId, p.QuantiteMin }).IsUnique();
+                e.HasOne(p => p.Article).WithMany().HasForeignKey(p => p.ArticleId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // ===== Client =====

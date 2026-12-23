@@ -116,6 +116,8 @@ else
                         <div class="app-nav-titre">Administration</div>
                         @{ a = Actif(new[] { "/parametres/index" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/Index"><i class="fa-solid fa-building"></i>Société</a>
+                        @{ a = Actif(new[] { "/tarifs" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Tarifs/Index"><i class="fa-solid fa-tags"></i>Tarifs et remises</a>
                         @{ a = Actif(new[] { "/parametres/tauxtva" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/TauxTva"><i class="fa-solid fa-percent"></i>Taux de TVA</a>
                         @{ a = Actif(new[] { "/utilisateurs" }); }

@@ -16,6 +16,7 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <form method="post" id="commande-form">
+                        <span hidden data-tarif-url="@Url.Page("/Clients/Tarif")"></span>
                         <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
                         <!-- Informations générales -->
@@ -91,7 +92,22 @@
                                 <div class="card">
                                     <div class="card-body">
                                         <div class="row mb-2">
-                                            <div class="col-6"><strong>Montant HT :</strong></div>
+                                            <div class="col-6"><strong>Montant HT brut :</strong></div>
+                                            <div class="col-6 text-end" id="montant-brut">0,000 DT</div>
+                                        </div>
+                                        <div class="row mb-2 align-items-center">
+                                            <div class="col-6">
+                                                <label for="Remise" class="fw-bold">Remise (%) :</label>
+                                                <div class="form-text mt-0" id="remise-aide">Remise du client, modifiable.</div>
+                                            </div>
+                                            <div class="col-6 text-end">
+                                                <input asp-for="Remise" id="Remise" class="form-control form-control-sm text-end d-inline-block" style="max-width:7rem" inputmode="decimal" />
+                                                <div class="small" id="montant-remise"></div>
+                                                <span asp-validation-for="Remise" class="text-danger"></span>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-2">
+                                            <div class="col-6"><strong>Montant HT net :</strong></div>
                                             <div class="col-6 text-end" id="montant-ht">0,000 DT</div>
                                         </div>
                                         <div class="row mb-2">
@@ -204,5 +220,6 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/tarifs.js" asp-append-version="true"></script>
     <script src="~/js/commande-create.js" asp-append-version="true"></script>
 }

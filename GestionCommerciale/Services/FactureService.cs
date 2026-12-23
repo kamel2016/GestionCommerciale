@@ -109,6 +109,7 @@ namespace GestionCommerciale.Services
             var regroupees = demandees.GroupBy(l => l.ArticleId).Select(g => (ArticleId: g.Key, Quantite: g.Sum(l => l.Quantite))).ToList();
             var ids = regroupees.Select(l => l.ArticleId).ToList();
             var articles = await _db.Articles.Where(a => ids.Contains(a.ID)).ToDictionaryAsync(a => a.ID);
+            var tarif = await new TarifService(_db).TarifAsync(client.Id, ids);   // S34 : grille, prix dégressifs, remise du client
 
             var facture = new Facture
             {
@@ -117,7 +118,7 @@ namespace GestionCommerciale.Services
                 Statut = StatutFacture.Brouillon,
                 DateEcheance = DateTime.Today,   // client passager : paiement comptant
                 RegleCalcul = 2,
-                RemiseGlobalePourcent = 0m
+                RemiseGlobalePourcent = tarif.Remise
             };
 
             foreach (var (articleId, quantite) in regroupees)
@@ -132,7 +133,7 @@ namespace GestionCommerciale.Services
                     ArticleId = article.ID,
                     Designation = article.Libelle,
                     Quantite = quantite,
-                    PrixUnitaireHt = article.PrixVenteHT,   // prix de l'article au jour de la création, figé
+                    PrixUnitaireHt = TarifService.Prix(tarif, article.ID, quantite).PrixHT,   // prix proposé au jour de la création, figé
                     TauxTva = article.TauxTVA,              // taux historique figé
                     RemisePourcent = 0m,
                     SoumiseFodec = article.Fodec
@@ -290,12 +291,16 @@ namespace GestionCommerciale.Services
 
             var nouveaux = regroupees.Where(l => !gardees.ContainsKey(l.ArticleId)).Select(l => l.ArticleId).ToList();
             var articles = await _db.Articles.Where(a => nouveaux.Contains(a.ID)).ToDictionaryAsync(a => a.ID);
+            var tarif = await new TarifService(_db).TarifAsync(f.ClientId, regroupees.Select(l => l.ArticleId));
 
             foreach (var (articleId, quantite) in regroupees)
             {
                 if (gardees.TryGetValue(articleId, out var existante))
                 {
-                    existante.Quantite = quantite;   // prix, TVA et FODEC figés : inchangés
+                    // TVA et FODEC figés. Prix figé aussi, sauf si la quantité change et que les prix dégressifs sont activés (S34).
+                    if (existante.Quantite != quantite && tarif.Paliers.ContainsKey(articleId))
+                        existante.PrixUnitaireHt = TarifService.Prix(tarif, articleId, quantite).PrixHT;
+                    existante.Quantite = quantite;
                     continue;
                 }
                 if (!articles.TryGetValue(articleId, out var article))
@@ -307,7 +312,7 @@ namespace GestionCommerciale.Services
                     ArticleId = article.ID,
                     Designation = article.Libelle,
                     Quantite = quantite,
-                    PrixUnitaireHt = article.PrixVenteHT,
+                    PrixUnitaireHt = TarifService.Prix(tarif, article.ID, quantite).PrixHT,
                     TauxTva = article.TauxTVA,
                     RemisePourcent = 0m,
                     SoumiseFodec = article.Fodec

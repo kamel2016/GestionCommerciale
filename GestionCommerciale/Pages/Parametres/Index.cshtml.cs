@@ -74,6 +74,10 @@ namespace GestionCommerciale.Pages.Parametres
             existant.TimbreFiscal = Parametres.TimbreFiscal;
             existant.RetenueActive = Parametres.RetenueActive;
             existant.SeuilAlerteEspeces = Parametres.SeuilAlerteEspeces;
+            existant.RemiseClientAutomatique = Parametres.RemiseClientAutomatique;   // S34
+            existant.GrillesTarifairesActives = Parametres.GrillesTarifairesActives;
+            existant.PrixDegressifsActifs = Parametres.PrixDegressifsActifs;
+            existant.RemiseMaximaleVendeur = Parametres.RemiseMaximaleVendeur;
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

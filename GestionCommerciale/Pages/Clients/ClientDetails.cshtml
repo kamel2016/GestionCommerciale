@@ -81,6 +81,10 @@
                 <dt>Plafond de crédit</dt><dd class="montant">@Montant(c.PlafondCredit)</dd>
                 <dt>Délai de paiement</dt><dd>@c.DelaiPaiement jours</dd>
                 <dt>Remise par défaut</dt><dd>@c.RemiseDefaut.ToString("0.##", fr) %</dd>
+                @if (Model.Fiche.Grille != null)
+                {
+                    <dt>Grille tarifaire</dt><dd>@Model.Fiche.Grille</dd>
+                }
             </dl>
         </div>
     </section>

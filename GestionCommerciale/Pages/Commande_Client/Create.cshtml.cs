@@ -17,13 +17,19 @@ namespace GestionCommerciale.Pages.Commande_Client
         private readonly ApplicationDbContext _context;
         private readonly ILogger<CreateModel> _logger;
         private readonly INumerotationService _numerotation;
+        private readonly Services.TarifService _tarifs;
 
-        public CreateModel(ApplicationDbContext context, ILogger<CreateModel> logger, INumerotationService numerotation)
+        public CreateModel(ApplicationDbContext context, ILogger<CreateModel> logger, INumerotationService numerotation, Services.TarifService? tarifs = null)
         {
             _context = context;
             _logger = logger;
             _numerotation = numerotation;
+            _tarifs = tarifs ?? new Services.TarifService(context);
         }
+
+        /// <summary>S34 : remise globale de la commande (%). Vide : remise du client (si activée dans les paramètres).</summary>
+        [BindProperty]
+        public decimal? Remise { get; set; }
 
         [BindProperty]
         public Models.CommandeClient CommandeClient { get; set; } = new();
@@ -111,9 +117,21 @@ namespace GestionCommerciale.Pages.Commande_Client
                     }
                 }
 
+                // S34 : prix selon le tarif du client (grille, prix dégressifs) et remise du client, contrôlée pour un vendeur.
+                var tarif = await _tarifs.TarifAsync(CommandeClient.ClientId, articleIds);
+                var remise = Remise ?? tarif.Remise;
+                if (remise != tarif.Remise
+                    && Services.TarifService.ControlerRemise(remise, User.IsInRole(Securite.Roles.Admin), await _tarifs.ParametresAsync()) is { } refus)
+                {
+                    ModelState.AddModelError("Remise", refus);
+                    await LoadDataAsync();
+                    return Page();
+                }
+
                 // Construction de la commande
                 var commande = new Models.CommandeClient
                 {
+                    TauxRemiseGlobale = remise,
                     ClientId = CommandeClient.ClientId,
                     DateCommande = CommandeClient.DateCommande,
                     DateLivraison = CommandeClient.DateLivraison,
@@ -126,12 +144,12 @@ namespace GestionCommerciale.Pages.Commande_Client
                 {
                     var article = articles[ligne.ArticleId];
 
-                    // Prix de vente et taux de TVA de l'article COPIÉS sur la ligne : ils sont figés (le prix posté par le navigateur est ignoré).
+                    // Prix proposé (tarif du client) et taux de TVA de l'article COPIÉS sur la ligne : ils sont figés (le prix posté par le navigateur est ignoré).
                     commande.LignesCommande.Add(new LigneCommandeClient
                     {
                         ArticleId = article.ID,
                         Quantite = ligne.Quantite,
-                        PrixUnitaire = article.PrixVenteHT,
+                        PrixUnitaire = Services.TarifService.Prix(tarif, article.ID, ligne.Quantite).PrixHT,
                         TauxTVA = article.TauxTVA
                     });
                     // Aucune écriture sur le stock : seul le bon de livraison validé fait sortir le stock (S7).

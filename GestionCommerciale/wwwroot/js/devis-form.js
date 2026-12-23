@@ -8,12 +8,36 @@
     const arrondir = v => Math.round((v + Number.EPSILON) * 1000) / 1000;
     const lire = v => { const n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
 
+    // S34 : tarif du destinataire (grille, prix dégressifs, remise du client). Un prix ou une remise tapés à la main ne sont plus touchés.
+    let tarif = null;
+    const selectClient = form.querySelector('[data-bloc="client"] select');
+    function proposer(tr) {
+        const opt = tr.querySelector('[data-champ="ArticleId"]').selectedOptions[0];
+        if (!opt || !opt.value) return;
+        const pu = tr.querySelector('[data-champ="PrixUnitaireHT"]');
+        const remise = tr.querySelector('[data-champ="TauxRemise"]');
+        const qte = lire(tr.querySelector('[data-champ="Quantite"]').value) || 1;
+        const t = window.Tarifs ? Tarifs.prix(tarif, opt.value, qte) : null;
+        if (!pu.dataset.manuel) { pu.value = (t ? t.prix : lire(opt.dataset.prix)).toFixed(3).replace('.', ','); pu.title = t ? t.origine : ''; }
+        if (!remise.dataset.manuel && tarif) remise.value = String(tarif.remise || 0).replace('.', ',');
+    }
+    function chargerTarif() {
+        if (!window.Tarifs) return;
+        const prospect = form.querySelector('#dest-prospect').checked;
+        Tarifs.charger(prospect ? null : selectClient && selectClient.value).then(t => {
+            tarif = t;
+            corps.querySelectorAll('[data-ligne]').forEach(proposer);
+            totaux();
+        });
+    }
+
     function destinataire() {
         const prospect = form.querySelector('#dest-prospect').checked;
         form.querySelector('[data-bloc="client"]').hidden = prospect;
         form.querySelector('[data-bloc="prospect"]').hidden = !prospect;
     }
-    form.querySelectorAll('[data-destinataire]').forEach(r => r.addEventListener('change', destinataire));
+    form.querySelectorAll('[data-destinataire]').forEach(r => r.addEventListener('change', () => { destinataire(); chargerTarif(); }));
+    if (selectClient) selectClient.addEventListener('change', chargerTarif);
     destinataire();
 
     function ligne(tr) {
@@ -60,13 +84,20 @@
 
     corps.addEventListener('change', e => {
         if (e.target.matches('[data-champ="ArticleId"]')) {
+            const tr = e.target.closest('tr');
             const opt = e.target.selectedOptions[0];
-            const pu = e.target.closest('tr').querySelector('[data-champ="PrixUnitaireHT"]');
-            pu.value = opt && opt.value ? lire(opt.dataset.prix).toFixed(3).replace('.', ',') : '';
+            const pu = tr.querySelector('[data-champ="PrixUnitaireHT"]');
+            delete pu.dataset.manuel;
+            delete tr.querySelector('[data-champ="TauxRemise"]').dataset.manuel;
+            if (opt && opt.value) proposer(tr); else pu.value = '';
         }
         totaux();
     });
-    corps.addEventListener('input', totaux);
+    corps.addEventListener('input', e => {
+        if (e.target.matches('[data-champ="PrixUnitaireHT"], [data-champ="TauxRemise"]')) e.target.dataset.manuel = '1';
+        if (e.target.matches('[data-champ="Quantite"]')) proposer(e.target.closest('tr'));   // palier dégressif
+        totaux();
+    });
 
     corps.addEventListener('click', e => {
         const bouton = e.target.closest('[data-ligne-retirer]');
@@ -81,7 +112,7 @@
     form.querySelector('[data-ligne-ajouter]').addEventListener('click', () => {
         const modele = corps.querySelector('[data-ligne]');
         const tr = modele.cloneNode(true);
-        tr.querySelectorAll('input, select').forEach(c => c.value = c.dataset.champ === 'Quantite' ? '1' : c.dataset.champ === 'TauxRemise' ? '0' : '');
+        tr.querySelectorAll('input, select').forEach(c => { c.value = c.dataset.champ === 'Quantite' ? '1' : c.dataset.champ === 'TauxRemise' ? '0' : ''; delete c.dataset.manuel; });
         corps.appendChild(tr);
         totaux();
         tr.querySelector('select').focus();
@@ -93,5 +124,11 @@
             tr.querySelectorAll('[data-champ]').forEach(c => c.name = `Saisie.Lignes[${i}].${c.dataset.champ}`));
     });
 
+    // Lignes déjà saisies (modification, ou page renvoyée après une erreur) : prix et remises gardés tels quels.
+    corps.querySelectorAll('[data-ligne]').forEach(tr => {
+        if (tr.querySelector('[data-champ="ArticleId"]').value)
+            tr.querySelectorAll('[data-champ="PrixUnitaireHT"], [data-champ="TauxRemise"]').forEach(c => c.dataset.manuel = '1');
+    });
+    chargerTarif();
     totaux();
 })();
