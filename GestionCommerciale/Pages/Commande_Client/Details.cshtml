@@ -26,6 +26,10 @@
     <div class="page-actions">
         <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
         <a asp-page="./Edit" asp-route-id="@cmd.Id" class="btn btn-secondary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+        @if (cmd.Statut != GestionCommerciale.Enums.StatutCommande.Annulee)
+        {
+            <partial name="_BoutonWhatsApp" model="(GestionCommerciale.Services.DocumentWhatsApp.Commande, cmd.Id)" />
+        }
         @if (Model.PeutCreerBonLivraison)
         {
             <a asp-page="/BonsLivraison/Create" asp-route-commandeId="@cmd.Id" class="btn btn-primary">

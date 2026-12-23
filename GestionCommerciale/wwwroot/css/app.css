@@ -679,3 +679,8 @@ details.panel > summary h2 { font-size: 1rem; margin: 0; }
 .kpi-libelle, .kpi-valeur { display: block; }
 .liste-simple li > span:last-child { flex-shrink: 0; white-space: nowrap; text-align: right; }
 .liste-simple li > span:first-child { min-width: 0; }
+
+/* ---------- S42 : WhatsApp ---------- */
+.btn-whatsapp { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 600; }
+.btn-whatsapp:hover, .btn-whatsapp:focus { background: #17603c; border-color: #17603c; color: #fff; }
+.btn-whatsapp-contour .fa-whatsapp { color: #1f7a4d; }

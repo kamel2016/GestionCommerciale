@@ -1,0 +1,46 @@
+﻿@page "{type}/{id:int}"
+@model GestionCommerciale.Pages.WhatsApp.EnvoyerModel
+@{
+    ViewData["Title"] = "WhatsApp – " + Model.Brouillon.Titre;
+}
+
+<header class="page-head">
+    <div>
+        <a href="@Model.Brouillon.PageRetour" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@Model.Brouillon.Titre</a>
+        <h1>Envoyer par WhatsApp</h1>
+        <p class="page-sous-titre">@Model.Brouillon.Destinataire. Vérifiez le numéro et le message, puis ouvrez WhatsApp : c'est vous qui appuyez sur « Envoyer », depuis votre téléphone ou WhatsApp Web.</p>
+    </div>
+</header>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <form method="post" class="panel" target="_blank" id="form-whatsapp">
+            <div class="panel-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="Telephone" class="form-label"></label>
+                    <input asp-for="Telephone" class="form-control" inputmode="tel" autocomplete="off" placeholder="+216 22 333 444" />
+                    <span asp-validation-for="Telephone" class="text-danger"></span>
+                    @if (Model.Brouillon.Numero == null)
+                    {
+                        <div class="form-text text-warning-emphasis">Aucun mobile valide sur la fiche du client : saisissez-le ici (pensez à compléter la fiche).</div>
+                    }
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Texte" class="form-label"></label>
+                    <textarea asp-for="Texte" rows="11" maxlength="3000" class="form-control"></textarea>
+                    <span asp-validation-for="Texte" class="text-danger"></span>
+                </div>
+                <button class="btn btn-whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Ouvrir WhatsApp</button>
+                <a href="@Model.Brouillon.PageRetour" class="btn btn-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel"><div class="panel-body small text-muted">
+            <p class="mb-2"><strong>Comment ça marche</strong></p>
+            <p class="mb-2">WhatsApp s'ouvre avec le message déjà écrit, dans la conversation du client. L'envoi est noté au journal des actions.</p>
+            <p class="mb-0">Le lien du message ouvre le PDF du document, sans mot de passe, pendant la durée réglée dans Société (WhatsApp). Il ne donne accès qu'à ce document.</p>
+        </div></div>
+    </div>
+</div>

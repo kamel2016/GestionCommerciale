@@ -905,3 +905,23 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   migration en attente, second démarrage sans effet) ; image Docker finale lancée sur une base d'avant S34 **sans** la
   nouvelle variable (comme Render si render.yaml n'est pas relu) : « 7 script(s) appliqué(s) », puis « déjà à jour » au
   redémarrage ; parcours complets 35 étapes sans échec, robots 208 écrans sans problème ; 1114 tests SQLite, 100 PostgreSQL.
+
+### S42 – Envoi par WhatsApp (2026-12-23, branche `s42-whatsapp` créée depuis `main`)
+- Bouton **WhatsApp** sur les factures et avoirs validés, les devis, les commandes (confirmation), la page de relance et la
+  fiche client du commercial terrain. Une page montre le numéro (mobile du client d'abord, mis au format +216) et le
+  message, **modifiables** ; « Ouvrir WhatsApp » ouvre la conversation avec le message prêt (lien wa.me) : c'est
+  l'utilisateur qui envoie, depuis son téléphone ou WhatsApp Web. **Aucun abonnement, aucun compte WhatsApp Business**.
+- Le message contient un **lien vers le PDF** du document, ouvrable **sans mot de passe**, signé par l'application, limité
+  à ce document et valable N jours ; un document annulé ou remplacé n'est plus servi (page « lien plus valable »).
+- La relance WhatsApp liste les factures en retard (un lien par facture) et compte comme une relance (date de dernière
+  relance). Chaque envoi est noté au journal.
+- **Réglages** (Société > WhatsApp) : activer, joindre le lien PDF, durée du lien (30 jours), indicatif pays (216).
+- **Migration `S42WhatsApp`** : 4 réglages (valeurs ci-dessus pour la société existante). Script :
+  `docs/migrations/S42-whatsapp.sql`, appliqué **automatiquement** au démarrage là où `Base__MigrationAuto` est actif (S41).
+- **Supposé, à confirmer** : un lien PDF sans mot de passe est acceptable (qui a le lien voit le document, comme une pièce
+  jointe transférée) ; messages en français (l'arabe arrive en S43).
+- **Vérifié** : 15 tests (numéros tunisiens et étrangers, mobile avant fixe, encodage du lien, jeton modifié / expiré /
+  d'une autre installation refusés, textes facture et relance, brouillon refusé, réglages), 1 test HTTP (droits, redirection
+  wa.me, numéro invalide, PDF sans connexion, faux lien 404) ; 1130 tests SQLite, 100 PostgreSQL ; parcours navigateur
+  (facture → WhatsApp → adresse wa.me identique au message, PDF ouvert sans connexion, lien modifié refusé, commande,
+  relance, journal) ; robots sans problème. Corrigé au passage : lien de retour de la commande (adresse « ?id= »).

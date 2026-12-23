@@ -88,6 +88,10 @@ namespace GestionCommerciale.Pages.Parametres
             existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
             existant.JoursProduitDormant = Parametres.JoursProduitDormant;
             existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40
+            existant.WhatsAppActif = Parametres.WhatsAppActif;                                     // S42
+            existant.WhatsAppLienDocument = Parametres.WhatsAppLienDocument;
+            existant.WhatsAppDureeLienJours = Parametres.WhatsAppDureeLienJours;
+            existant.IndicatifPays = Parametres.IndicatifPays;
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

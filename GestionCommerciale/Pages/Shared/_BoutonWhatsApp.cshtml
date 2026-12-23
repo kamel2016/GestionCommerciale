@@ -1,0 +1,8 @@
+﻿@model (GestionCommerciale.Services.DocumentWhatsApp Type, int Id)
+@inject GestionCommerciale.Data.ApplicationDbContext Db
+@using Microsoft.EntityFrameworkCore
+@* S42 : bouton « WhatsApp » (si le réglage est actif). *@
+@if (await Db.ParametresSociete.AsNoTracking().Select(p => (bool?)p.WhatsAppActif).FirstOrDefaultAsync() ?? true)
+{
+    <a href="/WhatsApp/Envoyer/@Model.Type/@Model.Id" class="btn btn-secondary btn-whatsapp-contour"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a>
+}

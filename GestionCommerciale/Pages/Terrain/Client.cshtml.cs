@@ -4,6 +4,7 @@ using GestionCommerciale.Helpers;
 using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Pages.Terrain;
 
@@ -15,6 +16,8 @@ public class ClientModel : PageModel
     public ClientModel(ApplicationDbContext db, CommandeDistanceService commandes) { _db = db; _commandes = commandes; }
 
     public Client Client { get; private set; } = null!;
+    /// <summary>S42 : numéro WhatsApp du client (null : pas de mobile valide ou WhatsApp désactivé).</summary>
+    public string? WhatsApp { get; private set; }
     public SituationClient Situation { get; private set; } = null!;
     public List<ArticleCatalogue> Catalogue { get; private set; } = new();
     [BindProperty] public List<LigneDistance> Lignes { get; set; } = new();
@@ -37,6 +40,8 @@ public class ClientModel : PageModel
         var client = await Perimetre.ClientAsync(_db, User, id);
         if (client == null) return false;
         Client = client;
+        var p = await _db.ParametresSociete.AsNoTracking().FirstOrDefaultAsync();
+        WhatsApp = p?.WhatsAppActif == false ? null : WhatsAppService.NumeroClient(client, p?.IndicatifPays ?? "216");
         Situation = await _commandes.SituationAsync(id);
         Catalogue = await _commandes.CatalogueAsync(id);
         return true;

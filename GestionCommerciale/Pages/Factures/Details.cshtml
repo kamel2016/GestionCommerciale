@@ -27,6 +27,7 @@
         @if (Model.Facture.Statut == GestionCommerciale.Enums.StatutFacture.Validee)
         {
             <a href="/Courriel/Envoyer/Facture/@Model.Facture.Id" class="btn btn-secondary"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Envoyer par e-mail</a>
+            <partial name="_BoutonWhatsApp" model="(GestionCommerciale.Services.DocumentWhatsApp.Facture, Model.Facture.Id)" />
         }
         @if (f.Statut == StatutFacture.Validee)
         {

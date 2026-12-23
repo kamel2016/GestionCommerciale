@@ -65,7 +65,8 @@ builder.Services.AddScoped<DepotService>();
 builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton
 builder.Services.AddScoped<TourneeService>();           // S38 : tournées de livraison
 builder.Services.AddScoped<PilotageService>();          // S39 : marges, commissions, dormants
-builder.Services.AddScoped<CommandeDistanceService>();  // S40 : commandes du terrain et du portail          // S37 : dépôts et transferts
+builder.Services.AddScoped<CommandeDistanceService>();
+builder.Services.AddScoped<WhatsAppService>();               // S42 : WhatsApp et liens de partage  // S40 : commandes du terrain et du portail          // S37 : dépôts et transferts
 
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();

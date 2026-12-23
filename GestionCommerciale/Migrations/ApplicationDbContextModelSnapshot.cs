@@ -1991,6 +1991,12 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("GrillesTarifairesActives")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("IndicatifPays")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<int>("JoursProduitDormant")
                         .HasColumnType("integer");
 
@@ -2072,6 +2078,15 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("VenteAuCartonActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WhatsAppActif")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("WhatsAppDureeLienJours")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("WhatsAppLienDocument")
                         .HasColumnType("boolean");
 
                     b.HasKey("ID");

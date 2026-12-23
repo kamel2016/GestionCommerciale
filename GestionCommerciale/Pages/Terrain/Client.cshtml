@@ -11,10 +11,16 @@
         <h1>@Model.Client.Nom</h1>
         <p class="page-sous-titre">@Model.Client.Code@(Model.Client.Ville != null ? " · " + Model.Client.Ville : "")@(Model.Client.RemiseDefaut > 0 ? $" · remise {Model.Client.RemiseDefaut:0.##} %" : "")</p>
     </div>
-    @if (!string.IsNullOrWhiteSpace(tel))
-    {
-        <div class="page-actions"><a href="tel:@tel.Replace(" ", "")" class="btn btn-secondary"><i class="fa-solid fa-phone" aria-hidden="true"></i>Appeler</a></div>
-    }
+    <div class="page-actions">
+        @if (!string.IsNullOrWhiteSpace(tel))
+        {
+            <a href="tel:@tel.Replace(" ", "")" class="btn btn-secondary"><i class="fa-solid fa-phone" aria-hidden="true"></i>Appeler</a>
+        }
+        @if (Model.WhatsApp != null)
+        {
+            <a href="https://wa.me/@Model.WhatsApp" target="_blank" rel="noopener" class="btn btn-secondary btn-whatsapp-contour"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a>
+        }
+    </div>
 </header>
 
 <partial name="_SituationClient" model="Model.Situation" />

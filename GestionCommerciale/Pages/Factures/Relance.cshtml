@@ -96,6 +96,14 @@
             </div>
         </section>
     </form>
+
+    <section class="panel mt-4">
+        <div class="panel-head"><h2 class="h6 mb-0">Relance par WhatsApp</h2></div>
+        <div class="panel-body d-flex gap-3 flex-wrap align-items-center">
+            <p class="mb-0 text-muted flex-grow-1">Message court avec la liste des factures en retard et un lien vers chacune. Noté dans les relances.</p>
+            <partial name="_BoutonWhatsApp" model="(GestionCommerciale.Services.DocumentWhatsApp.Relance, d.Client.Id)" />
+        </div>
+    </section>
 }
 
 @if (d.Historique.Any())
