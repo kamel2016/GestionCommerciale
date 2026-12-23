@@ -1,4 +1,4 @@
-# ROADMAP – GestionCommerciale
+﻿# ROADMAP – GestionCommerciale
 
 Rapport d'audit en lecture seule du 2026-11-15 (branche `claude-audit`), suivi du découpage en sessions de travail.
 Effort : **S** = quelques heures, **M** = environ une session, **G** = plusieurs sessions.
@@ -708,3 +708,30 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   unicité des prix, grille utilisée non supprimable), scripts SQL = modèle (test existant), 1066 tests SQLite, 95 PostgreSQL ;
   parcours navigateur réel (grille 14,000 au lieu de 15,750, palier 13,500 dès 5 pièces, remise client 3 % proposée,
   montants affichés = montants enregistrés, remise de 20 % refusée au vendeur) ; robots 86 et 49 écrans sans problème.
+
+### S35 – Plafond de crédit et portefeuille des chèques et traites (2026-12-23, branche `s35-credit` créée depuis `s34-tarifs`)
+- **Encours client** (`Services/EncoursService`) = reste à payer des factures validées + BL validés pas encore facturés
+  (TTC estimé) + chèques et traites reçus pas encore encaissés (réglage) + reste à livrer des commandes en cours (réglage).
+  Affiché sur la fiche client (avec le détail et le crédit encore autorisé) et dès le choix du client dans une commande.
+- **Plafond de crédit** : le champ « Plafond de crédit » de la fiche client existait sans effet [V] ; il est maintenant
+  contrôlé à la création d'une commande et quand une commande augmente. Réglage « Contrôle du plafond » : aucun,
+  avertir (par défaut) ou bloquer. En blocage, seul un administrateur peut passer outre (case à cocher, noté au journal).
+  Plafond 0 = pas de plafond.
+- **Portefeuille des chèques et traites** (« Ventes > Chèques et traites ») : tout chèque ou traite saisi entre « en
+  portefeuille » avec son échéance (nouveau champ du règlement ; vide = date du règlement). Onglets En portefeuille /
+  Remis / Encaissés / Impayés, indicateurs, filtre « arrivés à échéance ». Remise en banque groupée avec bordereau
+  numéroté `REM-AAAA-NNNNN` et PDF, encaissement groupé, impayé (le règlement est annulé et la facture redevient due :
+  règle existante). Remise et encaissement notés au journal.
+- **Correction** : une commande renvoyée en erreur (remise refusée, plafond…) perdait ses lignes ; elles sont gardées.
+- **Migration `S35Credit`** : 6 colonnes dans `Reglements` (échéance, état, remise, encaissement), 3 réglages dans
+  `ParametresSociete`, 2 index. Script relu : `docs/migrations/S35-credit.sql`. Pour une société déjà paramétrée : contrôle
+  « avertir », effets et commandes comptés. **Les chèques et traites déjà saisis restent « non suivis »** (pas d'état) :
+  on ne suppose pas qu'ils sont encaissés ; ils n'entrent ni dans le portefeuille ni dans l'encours.
+  - Base vide : appliqué automatiquement. **Base déjà remplie : à appliquer à la main AVANT de déployer** (sauvegarde,
+    puis `psql … -f docs/migrations/S35-credit.sql`, après S34). Jamais sans accord.
+- **Supposé, à confirmer** : les commandes non livrées comptent dans l'encours (réglage désactivable) ; un chèque compte
+  dans l'encours jusqu'à son encaissement (réglage) ; le contrôle se fait à la commande, pas au BL ni à la facture directe.
+- **Vérifié** : 7 tests (encours, réglages, avertir/bloquer/passer outre, cycle portefeuille → banque → encaissé,
+  impayé, droits), scripts SQL = modèle, 1073 tests SQLite, 95 PostgreSQL ; parcours navigateur réel (échéance visible
+  seulement pour chèque et traite, bordereau REM-2026-00002 en PDF, encaissement, impayé qui rouvre la facture, commande
+  bloquée pour le vendeur, forcée par l'administrateur avec trace au journal) ; robots 95 et 58 écrans sans problème.

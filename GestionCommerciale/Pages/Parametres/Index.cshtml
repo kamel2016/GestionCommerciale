@@ -181,6 +181,29 @@
         </div>
     </section>
 
+    <section class="panel mb-4" id="credit">
+        <div class="panel-head"><h2 class="h6 mb-0">Crédit client</h2></div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Parametres.ControlePlafondCredit" class="form-label"></label>
+                    <select asp-for="Parametres.ControlePlafondCredit" class="form-select" asp-items="Html.GetEnumSelectList<GestionCommerciale.Models.Enums.ControlePlafond>()"></select>
+                    <div class="form-text">Le plafond se règle sur chaque fiche client (0 = pas de plafond). Contrôlé à la création d'une commande.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check mb-2">
+                        <input asp-for="Parametres.EncoursInclutEffets" class="form-check-input" />
+                        <label asp-for="Parametres.EncoursInclutEffets" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="Parametres.EncoursInclutCommandes" class="form-check-input" />
+                        <label asp-for="Parametres.EncoursInclutCommandes" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
 

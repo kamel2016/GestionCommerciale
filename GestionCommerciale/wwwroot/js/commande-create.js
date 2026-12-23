@@ -27,6 +27,17 @@
         return { brut: brut / 1000, remise: remise / 1000, ht: (brut - remise) / 1000, tva: tva / 1000, ttc: (brut - remise + tva) / 1000 };
     }
 
+    // S35 : encours et plafond du client, rappelés dès qu'il est choisi (le serveur contrôle à l'enregistrement).
+    function afficherCredit(c) {
+        const bloc = document.getElementById('credit-info');
+        if (!bloc) return;
+        if (!c || !c.plafond) { bloc.hidden = true; return; }
+        bloc.hidden = false;
+        bloc.className = 'alert ' + (c.encours > c.plafond ? 'alert-danger' : 'alert-info');
+        bloc.textContent = 'Encours du client : ' + fmt(c.encours) + ' pour un plafond de ' + fmt(c.plafond)
+            + (c.encours > c.plafond ? ' (déjà dépassé).' : ', reste autorisé : ' + fmt(c.plafond - c.encours) + '.');
+    }
+
     // S34 : tarif du client choisi (grille, prix dégressifs, remise).
     let tarif = null;
     const selectClient = document.getElementById('CommandeClient_ClientId');
@@ -41,6 +52,7 @@
         Tarifs.charger(selectClient && selectClient.value).then(t => {
             tarif = t;
             if (t && remiseInput && !remiseInput.dataset.manuel) remiseInput.value = String(t.remise || 0).replace('.', ',');
+            afficherCredit(t && t.credit);
             document.getElementById('remise-aide').textContent = t && t.grille ? 'Grille « ' + t.grille + ' ». Remise du client, modifiable.' : 'Remise du client, modifiable.';
             commandeArticles.forEach(a => a.prix = prixPour(a.articleId, a.quantite, a.prixBase));
             renderTable();
@@ -212,6 +224,18 @@
         if (remiseInput.value !== '') remiseInput.dataset.manuel = '1';   // page renvoyée après une erreur : valeur saisie gardée
         remiseInput.addEventListener('input', () => { remiseInput.dataset.manuel = '1'; updateTotaux(); });
     }
+    // Page renvoyée après une erreur (remise refusée, plafond de crédit…) : on remet les lignes saisies.
+    try {
+        JSON.parse(lignesJsonInput.value || '[]').forEach(l => {
+            const opt = select.querySelector('option[value="' + l.articleId + '"]');
+            if (!opt || !(l.quantite > 0)) return;
+            const prixBase = parseFloat(opt.dataset.prix);
+            commandeArticles.push({
+                articleId: l.articleId, nom: opt.dataset.nom, prixBase, prix: prixPour(l.articleId, l.quantite, prixBase),
+                tva: parseFloat(opt.dataset.tva), quantite: l.quantite, stock: parseInt(opt.dataset.stock)
+            });
+        });
+    } catch (e) { commandeArticles = []; }
     renderTable();
     chargerTarif();
 })();

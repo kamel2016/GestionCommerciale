@@ -106,6 +106,23 @@ namespace GestionCommerciale.Models
         [Display(Name = "Remise maximale pour les vendeurs (%)")]
         public decimal RemiseMaximaleVendeur { get; set; } = 100m;
 
+        // ============================================
+        // S35 : CRÉDIT CLIENT
+        // ============================================
+
+        /// <summary>Que faire quand une commande fait dépasser le plafond de crédit du client (plafond 0 = pas de plafond).</summary>
+        [Display(Name = "Contrôle du plafond de crédit")]
+        public Enums.ControlePlafond ControlePlafondCredit { get; set; } = Enums.ControlePlafond.Alerte;
+
+        /// <summary>Les chèques et traites reçus mais pas encore encaissés comptent dans l'encours (prudence : ils peuvent revenir impayés).</summary>
+        [Display(Name = "Compter les chèques et traites non encaissés dans l'encours")]
+        public bool EncoursInclutEffets { get; set; } = true;
+
+        /// <summary>Le reste à livrer des commandes en cours (ni livrées ni annulées) compte dans l'encours :
+        /// sinon plusieurs commandes saisies juste sous le plafond passeraient toutes.</summary>
+        [Display(Name = "Compter les commandes en cours (reste à livrer) dans l'encours")]
+        public bool EncoursInclutCommandes { get; set; } = true;
+
         /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
         /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
         public bool EstCompletPourFacturer() =>

@@ -88,6 +88,21 @@ namespace GestionCommerciale.Services
                 }
             }
 
+            // S35 : un chèque ou une traite entre en portefeuille, avec son échéance (par défaut la date du règlement).
+            if (reglement.Mode is ModeReglement.Cheque or ModeReglement.Traite)
+            {
+                reglement.Etat = EtatEffet.EnPortefeuille;
+                reglement.DateEcheance = (reglement.DateEcheance ?? reglement.DateReglement).Date;
+                if (reglement.DateEcheance < reglement.DateReglement.Date)
+                    throw new InvalidOperationException("L'échéance ne peut pas précéder la date du règlement.");
+            }
+            else
+            {
+                reglement.Etat = null;
+                reglement.DateEcheance = null;
+            }
+            reglement.DateRemise = null; reglement.NumeroRemise = null; reglement.BanqueRemise = null; reglement.DateEncaissement = null;
+
             reglement.DateCreation = DateTime.Now;
             _db.Reglements.Add(reglement);
             Appliquer(facture, dejaRegle + reglement.Montant, dejaRetenu + reglement.MontantRetenueSource);

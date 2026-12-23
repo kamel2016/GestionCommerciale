@@ -131,6 +131,15 @@
                             <span asp-validation-for="CommandeClient.Commentaire" class="text-danger"></span>
                         </div>
 
+                        <div class="alert alert-warning" id="credit-info" hidden></div>
+                        @if (Model.PlafondBloquant && User.IsInRole(GestionCommerciale.Securite.Roles.Admin))
+                        {
+                            <div class="form-check mb-3">
+                                <input asp-for="PasserOutrePlafond" class="form-check-input" />
+                                <label asp-for="PasserOutrePlafond" class="form-check-label">Passer outre le plafond de crédit (noté au journal)</label>
+                            </div>
+                        }
+
                         <!-- Données des lignes (sérialisées par JS) -->
                         <input type="hidden" asp-for="LignesJson" id="lignes-json" />
 

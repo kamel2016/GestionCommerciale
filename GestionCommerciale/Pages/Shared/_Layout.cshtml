@@ -73,6 +73,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Echeancier"><i class="fa-solid fa-calendar-days"></i>Échéancier</a>
                         @{ a = Actif(new[] { "/factures/relance" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Relances"><i class="fa-solid fa-bell"></i>Relances</a>
+                        @{ a = Actif(new[] { "/factures/portefeuille" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Portefeuille"><i class="fa-solid fa-money-check"></i>Chèques et traites</a>
                         @{ a = Actif(new[] { "/avoirs" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Avoirs/Index"><i class="fa-solid fa-file-circle-minus"></i>Avoirs</a>
                         @{ a = Actif(new[] { "/clients" }); }

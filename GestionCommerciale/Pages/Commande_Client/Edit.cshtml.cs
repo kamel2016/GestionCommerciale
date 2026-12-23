@@ -151,6 +151,8 @@ namespace GestionCommerciale.Pages.Commande_Client
                     return NotFound();
                 }
 
+                var ancienTtc = commande?.MontantTTC ?? 0m;   // S35 : contrôle du plafond seulement si la commande augmente
+                var ancienClient = commande?.ClientId;
                 var client = await _context.Clients.FindAsync(Input.ClientId!.Value);
                 if (client == null)
                 {
@@ -232,6 +234,27 @@ namespace GestionCommerciale.Pages.Commande_Client
                     commande.RecalculerTotaux();
                 }
 
+                var avertissement = "";
+                // S35 : plafond de crédit, si la commande augmente (ou change de client) et reste à livrer.
+                if (Input.Statut is not (StatutCommande.Annulee or StatutCommande.Livree)
+                    && (commande.MontantTTC > ancienTtc || ancienClient != client.Id))
+                {
+                    var supplement = ancienClient == client.Id ? commande.MontantTTC - ancienTtc : commande.MontantTTC;
+                    var credit = await new Services.EncoursService(_context).ControlerAsync(client.Id, supplement, sansCommande: ancienClient == client.Id ? null : commande.Id);
+                    if (credit.Bloquant && !User.IsInRole(Securite.Roles.Admin))
+                    {
+                        ModelState.AddModelError(string.Empty, credit.Message + " Seul un administrateur peut passer outre.");
+                        LignesExistantes = lignes;
+                        await LoadDataAsync();
+                        return Page();
+                    }
+                    if (credit.Depasse)
+                    {
+                        _context.Journal.Add(Securite.Journal.Ligne(HttpContext, "Plafond dépassé", $"Commande {commande.NumeroCommande} modifiée. " + credit.Message));
+                        avertissement = " Attention : " + credit.Message;
+                    }
+                }
+
                 // 4. Mettre à jour l'entête
                 commande.ClientId = client.Id;
                 commande.DateCommande = Input.DateCommande;
@@ -242,7 +265,7 @@ namespace GestionCommerciale.Pages.Commande_Client
 
                 await _context.SaveChangesAsync();
 
-                TempData["Success"] = $"Commande {commande.NumeroCommande} modifiée avec succès.";
+                TempData["Success"] = $"Commande {commande.NumeroCommande} modifiée avec succès." + avertissement;
                 return RedirectToPage("Index");
             }
             catch (DbUpdateConcurrencyException)

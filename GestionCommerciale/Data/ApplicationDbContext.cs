@@ -226,6 +226,10 @@ namespace GestionCommerciale.Data
                 entity.HasOne(e => e.GrilleTarifaire).WithMany(g => g.Clients).HasForeignKey(e => e.GrilleTarifaireId).OnDelete(DeleteBehavior.Restrict);
             });
 
+            // ── S35 : portefeuille des effets ────────────────
+            modelBuilder.Entity<Reglement>().HasIndex(r => new { r.Etat, r.DateEcheance });
+            modelBuilder.Entity<Reglement>().HasIndex(r => r.NumeroRemise);
+
             // ── S34 : tarifs ─────────────────────────────────
             modelBuilder.Entity<GrilleTarifaire>(e =>
             {

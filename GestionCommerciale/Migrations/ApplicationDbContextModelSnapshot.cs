@@ -1585,10 +1585,19 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("BaseTvaInclutFodec")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("ControlePlafondCredit")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Email")
                         .HasMaxLength(100)
                         .HasColumnType("citext")
                         .UseCollation("francais");
+
+                    b.Property<bool>("EncoursInclutCommandes")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EncoursInclutEffets")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("FodecDefaut")
                         .HasColumnType("boolean");
@@ -1734,17 +1743,34 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<string>("BanqueRemise")
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<DateTime?>("DateAnnulation")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<DateTime?>("DateEcheance")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateEncaissement")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("DateReglement")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateRemise")
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<bool>("DepassementEspecesConfirme")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("Etat")
+                        .HasColumnType("integer");
 
                     b.Property<int>("FactureId")
                         .HasColumnType("integer");
@@ -1771,6 +1797,11 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<string>("NumeroRemise")
+                        .HasMaxLength(20)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<string>("Reference")
                         .HasMaxLength(50)
                         .HasColumnType("citext")
@@ -1784,6 +1815,10 @@ namespace GestionCommerciale.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FactureId");
+
+                    b.HasIndex("NumeroRemise");
+
+                    b.HasIndex("Etat", "DateEcheance");
 
                     b.ToTable("Reglements");
                 });

@@ -78,6 +78,9 @@ namespace GestionCommerciale.Pages.Parametres
             existant.GrillesTarifairesActives = Parametres.GrillesTarifairesActives;
             existant.PrixDegressifsActifs = Parametres.PrixDegressifsActifs;
             existant.RemiseMaximaleVendeur = Parametres.RemiseMaximaleVendeur;
+            existant.ControlePlafondCredit = Parametres.ControlePlafondCredit;   // S35
+            existant.EncoursInclutEffets = Parametres.EncoursInclutEffets;
+            existant.EncoursInclutCommandes = Parametres.EncoursInclutCommandes;
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

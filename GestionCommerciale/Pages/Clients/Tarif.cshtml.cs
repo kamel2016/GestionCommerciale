@@ -9,7 +9,8 @@ namespace GestionCommerciale.Pages.Clients
     public class TarifModel : PageModel
     {
         private readonly TarifService _tarifs;
-        public TarifModel(TarifService tarifs) => _tarifs = tarifs;
+        private readonly EncoursService _encours;
+        public TarifModel(TarifService tarifs, EncoursService encours) { _tarifs = tarifs; _encours = encours; }
 
         public async Task<IActionResult> OnGetAsync(int? id)
         {
@@ -24,7 +25,9 @@ namespace GestionCommerciale.Pages.Clients
                     paliers = t.Paliers.TryGetValue(a, out var l) ? l.Select(x => new[] { x.QuantiteMin, x.PrixHT }).ToList() : null
                 };
             });
-            return new JsonResult(new { remise = t.Remise, grille = t.Grille, articles });
+            var e = id == null ? null : await _encours.EncoursAsync(id.Value);   // S35
+            var credit = e == null ? null : new { encours = e.Total, plafond = e.Plafond };
+            return new JsonResult(new { remise = t.Remise, grille = t.Grille, articles, credit });
         }
     }
 }

@@ -1,0 +1,188 @@
+﻿@page
+@model GestionCommerciale.Pages.Factures.PortefeuilleModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Services
+@using GestionCommerciale.Models.Enums
+@{
+    ViewData["Title"] = "Chèques et traites";
+    var vue = Model.Vue;
+    var cochable = vue is VuePortefeuille.Portefeuille or VuePortefeuille.Remis;
+    string Onglet(VuePortefeuille v) => v == vue ? "active" : "";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Chèques et traites</h1>
+        <p class="page-sous-titre">Effets reçus en règlement : à remettre en banque à leur échéance, puis encaissés ou revenus impayés.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">
+        @succes
+        @if (TempData["Bordereau"] is string bordereau)
+        {
+            <a asp-page-handler="Bordereau" asp-route-numero="@bordereau" class="ms-2" target="_blank">Imprimer le bordereau @bordereau</a>
+        }
+    </div>
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="kpis">
+    <a class="kpi" asp-route-vue="Portefeuille">
+        <div class="kpi-libelle">En portefeuille</div>
+        <div class="kpi-valeur">@FormatMontants.Dinars(Model.Totaux.Portefeuille) DT</div>
+    </a>
+    <a class="kpi" asp-route-vue="Portefeuille" asp-route-aecheance="true">
+        <div class="kpi-libelle">Dont arrivés à échéance</div>
+        <div class="kpi-valeur">@FormatMontants.Dinars(Model.Totaux.AEcheance) DT</div>
+    </a>
+    <a class="kpi" asp-route-vue="Remis">
+        <div class="kpi-libelle">Remis, pas encore encaissés</div>
+        <div class="kpi-valeur">@FormatMontants.Dinars(Model.Totaux.Remis) DT</div>
+    </a>
+    <a class="kpi" asp-route-vue="Impayes">
+        <div class="kpi-libelle">Impayés ce mois-ci</div>
+        <div class="kpi-valeur">@FormatMontants.Dinars(Model.Totaux.ImpayesMois) DT</div>
+    </a>
+</div>
+
+<ul class="nav nav-tabs mt-4" role="tablist">
+    <li class="nav-item"><a class="nav-link @Onglet(VuePortefeuille.Portefeuille)" asp-route-vue="Portefeuille">En portefeuille</a></li>
+    <li class="nav-item"><a class="nav-link @Onglet(VuePortefeuille.Remis)" asp-route-vue="Remis">Remis en banque</a></li>
+    <li class="nav-item"><a class="nav-link @Onglet(VuePortefeuille.Encaisses)" asp-route-vue="Encaisses">Encaissés</a></li>
+    <li class="nav-item"><a class="nav-link @Onglet(VuePortefeuille.Impayes)" asp-route-vue="Impayes">Impayés</a></li>
+</ul>
+
+<form method="post" id="form-effets">
+    <input type="hidden" name="vue" value="@vue" />
+    @if (Model.Effets.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucun effet ici</p>
+            <p>@(vue == VuePortefeuille.Portefeuille ? "Les chèques et traites saisis dans les règlements des factures apparaissent ici." : "Rien pour le moment.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="tableau">
+            <div class="table-responsive">
+                <table class="table align-middle cartes-mobile">
+                    <thead>
+                        <tr>
+                            @if (cochable)
+                            {
+                                <th scope="col" style="width:40px"><input type="checkbox" class="form-check-input" id="tout" aria-label="Tout cocher" /></th>
+                            }
+                            <th scope="col">Échéance</th><th scope="col">Type</th><th scope="col">N°</th><th scope="col">Client</th>
+                            <th scope="col">Banque du client</th><th scope="col">Facture</th><th scope="col" class="text-end">Montant</th>
+                            <th scope="col">@(vue switch { VuePortefeuille.Remis => "Remise", VuePortefeuille.Encaisses => "Encaissé le", VuePortefeuille.Impayes => "Motif", _ => "" })</th>
+                            @if (cochable) { <th scope="col"><span class="visually-hidden">Impayé</span></th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Effets)
+                        {
+                            var echeance = e.DateEcheance ?? e.DateReglement;
+                            var echu = vue == VuePortefeuille.Portefeuille && echeance <= DateTime.Today;
+                            <tr>
+                                @if (cochable)
+                                {
+                                    <td><input type="checkbox" class="form-check-input" name="Choix" value="@e.Id" data-montant="@e.Montant.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Choisir l'effet @e.Reference" /></td>
+                                }
+                                <td class="@(echu ? "fw-semibold" : "")">@echeance.ToString("dd/MM/yyyy")@if (echu) {<span class="statut statut-attente ms-2">À remettre</span>}</td>
+                                <td>@(e.Mode == ModeReglement.Traite ? "Traite" : "Chèque")</td>
+                                <td>@e.Reference</td>
+                                <td><a href="/clients/details/@e.ClientId">@e.Client</a></td>
+                                <td>@e.Banque</td>
+                                <td><a asp-page="Reglements" asp-route-id="@e.FactureId" class="numero-doc">@e.Facture</a></td>
+                                <td class="text-end fw-semibold">@FormatMontants.Dinars(e.Montant)</td>
+                                <td>
+                                    @switch (vue)
+                                    {
+                                        case VuePortefeuille.Remis:
+                                            <a asp-page-handler="Bordereau" asp-route-numero="@e.NumeroRemise" target="_blank" class="numero-doc">@e.NumeroRemise</a> <span class="text-muted">@e.DateRemise?.ToString("dd/MM") · @e.BanqueRemise</span>
+                                            break;
+                                        case VuePortefeuille.Encaisses:
+                                            @e.DateEncaissement?.ToString("dd/MM/yyyy")
+                                            break;
+                                        case VuePortefeuille.Impayes:
+                                            @e.Motif
+                                            break;
+                                    }
+                                </td>
+                                @if (cochable)
+                                {
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-secondary btn-sm" data-impaye="@e.Id" data-libelle="@(e.Mode == ModeReglement.Traite ? "la traite" : "le chèque") @e.Reference de @FormatMontants.Dinars(e.Montant) DT">Impayé</button>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (cochable)
+        {
+            <section class="panel mt-3">
+                <div class="panel-body d-flex flex-wrap gap-3 align-items-end">
+                    <div><span class="text-muted">Sélection :</span> <strong id="selection">0 effet – 0,000 DT</strong></div>
+                    <div class="champ">
+                        <label for="Date" class="form-label">Date</label>
+                        <input asp-for="Date" type="date" class="form-control" />
+                    </div>
+                    @if (vue == VuePortefeuille.Portefeuille)
+                    {
+                        <div class="champ">
+                            <label for="Banque" class="form-label">Banque de dépôt</label>
+                            <input asp-for="Banque" class="form-control" list="banques" maxlength="100" placeholder="Ex. : BIAT Sfax" />
+                            <datalist id="banques">@foreach (var b in Model.Banques) { <option value="@b"></option> }</datalist>
+                        </div>
+                        <button type="submit" class="btn btn-primary" asp-page-handler="Remettre"><i class="fa-solid fa-building-columns" aria-hidden="true"></i>Remettre en banque</button>
+                        <button type="submit" class="btn btn-secondary" asp-page-handler="Encaisser" asp-route-vue="Portefeuille">Encaissé directement</button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary" asp-page-handler="Encaisser" asp-route-vue="Remis"><i class="fa-solid fa-check" aria-hidden="true"></i>Marquer encaissés</button>
+                    }
+                </div>
+            </section>
+        }
+    }
+</form>
+
+<form method="post" asp-page-handler="Impaye" id="form-impaye" hidden>
+    <input type="hidden" name="reglementId" />
+    <input type="hidden" name="motif" />
+</form>
+
+@section Scripts {
+    <script>
+    (function () {
+        const form = document.getElementById('form-effets');
+        const cases = () => Array.from(form.querySelectorAll('input[name="Choix"]'));
+        const fr = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        function maj() {
+            const choisies = cases().filter(c => c.checked);
+            const total = choisies.reduce((s, c) => s + Math.round(parseFloat(c.dataset.montant) * 1000), 0) / 1000;
+            const el = document.getElementById('selection');
+            if (el) el.textContent = choisies.length + ' effet' + (choisies.length > 1 ? 's' : '') + ' – ' + fr.format(total) + ' DT';
+        }
+        form.addEventListener('change', e => {
+            if (e.target.id === 'tout') cases().forEach(c => c.checked = e.target.checked);
+            maj();
+        });
+        document.querySelectorAll('[data-impaye]').forEach(b => b.addEventListener('click', () => {
+            const motif = prompt('Déclarer impayé ' + b.dataset.libelle + ' ?\nLe règlement sera annulé et la facture redeviendra due.\n\nMotif (ex. : provision insuffisante) :', 'Provision insuffisante');
+            if (motif === null) return;
+            const f = document.getElementById('form-impaye');
+            f.reglementId.value = b.dataset.impaye; f.motif.value = motif;
+            f.submit();
+        }));
+        maj();
+    })();
+    </script>
+}
