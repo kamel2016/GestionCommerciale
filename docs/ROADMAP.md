@@ -892,3 +892,16 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   liste → fiche → filtre « hdmi » → +1 carton → CC-2026-00010 ; client : solde, PDF de facture, facture d'un autre client
   refusée, commande CC-2026-00011 ; plafond bloquant vérifié) ; robots 124, 67 et 47 écrans sans problème. Corrigés au
   passage : lien PDF mal formé dans la liste des factures, libellés des indicateurs collés à la valeur sur téléphone.
+
+### S41 – Mise à jour automatique de la base au démarrage (2026-12-23, branche `s41-migration-auto`, accord explicite du propriétaire)
+- Avec `Base__MigrationAuto=true` (render.yaml ; **absente, elle prend la valeur de `Base__InitialisationAuto`**), une
+  base qui contient déjà les tables de l'application reçoit au démarrage les scripts relus `docs/migrations/*.sql` qui lui
+  manquent, dans l'ordre. Un script n'est lancé que si une de ses migrations manque dans `__EFMigrationsHistory` ; chaque
+  script est une transaction (tout ou rien) ; un verrou empêche deux démarrages simultanés de le faire deux fois. En cas
+  d'erreur, ce script ne change rien et l'application ne démarre pas (Render garde la version précédente en ligne).
+- **Pour une installation de production chez un client** : mettre `Base__MigrationAuto=false` et appliquer les scripts à
+  la main après sauvegarde.
+- **Vérifié** : test PostgreSQL (base arrêtée avant S34 avec une donnée → 7 scripts appliqués, donnée conservée, aucune
+  migration en attente, second démarrage sans effet) ; image Docker finale lancée sur une base d'avant S34 **sans** la
+  nouvelle variable (comme Render si render.yaml n'est pas relu) : « 7 script(s) appliqué(s) », puis « déjà à jour » au
+  redémarrage ; parcours complets 35 étapes sans échec, robots 208 écrans sans problème ; 1114 tests SQLite, 100 PostgreSQL.

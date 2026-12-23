@@ -1,4 +1,4 @@
-using GestionCommerciale.Infrastructure;
+﻿using GestionCommerciale.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
@@ -107,5 +107,57 @@ public class BaseDeDonneesEtrangerePostgresTests : IClassFixture<BasePostgresJet
         await v.OpenAsync();
         var tables = (long)(await new NpgsqlCommand("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'", v).ExecuteScalarAsync())!;
         Assert.Equal(1, tables);
+    }
+}
+
+/// <summary>S41 : une base déjà remplie, restée avant S34 (cas de Render), reçoit les scripts qui lui manquent, sans perdre ses données.</summary>
+public class BaseDeDonneesMiseAJourPostgresTests : IClassFixture<BasePostgresJetableFixture>
+{
+    private readonly BasePostgresJetableFixture _base;
+    public BaseDeDonneesMiseAJourPostgresTests(BasePostgresJetableFixture b) => _base = b;
+
+    [PostgresFact]
+    [Trait("Category", "Postgres")]
+    public async Task S41_une_base_remplie_en_retard_recoit_les_scripts_manquants_et_garde_ses_donnees()
+    {
+        _base.AssurerBaseVide();
+        // État d'avant S34 : script initial + S19 + S20 seulement, et une donnée existante.
+        await using (var c = new NpgsqlConnection(_base.ChaineConnexion))
+        {
+            await c.OpenAsync();
+            foreach (var (nom, contenu) in BaseDeDonnees.Scripts().Where(s => string.CompareOrdinal(s.Nom, "S34") < 0))
+                await new NpgsqlCommand(contenu, c).ExecuteNonQueryAsync();
+            await new NpgsqlCommand("INSERT INTO \"Categories\" (\"Code\", \"Name\", \"IsActive\", \"DisplayOrder\", \"CreatedAt\") VALUES ('AVANT', 'Catégorie d''avant S34', true, 0, now())", c).ExecuteNonQueryAsync();
+        }
+
+        // Sans l'option : rien ne change.
+        Assert.Equal(BaseDeDonnees.Resultat.DejaRemplie,
+            await BaseDeDonnees.InitialiserSiVideAsync(_base.ChaineConnexion, NullLogger.Instance));
+        await using (var contexte = _base.NouveauContexte())
+            Assert.NotEmpty(await contexte.Database.GetPendingMigrationsAsync());
+
+        // Avec l'option : les scripts manquants sont appliqués.
+        Assert.Equal(BaseDeDonnees.Resultat.MiseAJour,
+            await BaseDeDonnees.InitialiserSiVideAsync(_base.ChaineConnexion, NullLogger.Instance, miseAJour: true));
+        await using (var contexte = _base.NouveauContexte())
+        {
+            Assert.Empty(await contexte.Database.GetPendingMigrationsAsync());
+            Assert.Equal("Catégorie d'avant S34", (await contexte.Categories.SingleAsync(x => x.Code == "AVANT")).Name);
+            Assert.Equal("PRINC", (await contexte.Depots.SingleAsync()).Code);       // données de référence de S37
+            contexte.Categories.Add(new GestionCommerciale.Models.Category { Code = "APRES", Name = "Écriture après mise à jour" });
+            await contexte.SaveChangesAsync();
+        }
+
+        // Démarrage suivant : déjà à jour, rien n'est rejoué.
+        Assert.Equal(BaseDeDonnees.Resultat.DejaRemplie,
+            await BaseDeDonnees.InitialiserSiVideAsync(_base.ChaineConnexion, NullLogger.Instance, miseAJour: true));
+    }
+
+    [Fact]
+    public void S41_chaque_script_de_migration_cite_ses_migrations()
+    {
+        foreach (var (nom, contenu) in BaseDeDonnees.Scripts().Where(s => s.Nom != "000-initiale.sql"))
+            Assert.True(BaseDeDonnees.Migrations(contenu).Count > 0, nom);
+        Assert.Equal(new[] { "20261223123904_S40TerrainPortail" }, BaseDeDonnees.Migrations(BaseDeDonnees.Scripts().Single(s => s.Nom == "S40-terrain-portail.sql").Contenu));
     }
 }
