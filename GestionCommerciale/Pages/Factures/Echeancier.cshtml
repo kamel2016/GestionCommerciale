@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Factures.EcheancierModel
 @using GestionCommerciale.Services
 @{
@@ -20,6 +20,7 @@
     <div class="col-auto">
         <button type="submit" class="btn btn-outline-secondary">Filtrer</button>
         <a asp-page="Index" class="btn btn-outline-secondary">Retour aux factures</a>
+        <a asp-page="Relances" class="btn btn-primary"><i class="fa-solid fa-bell" aria-hidden="true"></i>Relancer les retards</a>
     </div>
 </form>
 

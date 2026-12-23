@@ -620,3 +620,14 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   facture reçus, PDF joints), 1034 tests SQLite, 93 PostgreSQL.
 - **Non vérifiable ici** : l'envoi par le serveur de messagerie réel de l'utilisateur (information manquante : son fournisseur
   et ses identifiants SMTP, à saisir sur Render).
+
+### S29 – Relances des impayés (2026-12-23, branche `s29-relances` créée depuis `s28-courriel`)
+- **Ajouté** : menu Ventes → « Relances » : clients ayant au moins une facture validée échue et non soldée (même calcul que
+  l'échéancier), triés du plus ancien retard ; date de la dernière relance et nombre de relances.
+- Fiche de relance d'un client : factures en retard, texte prérempli modifiable, **lettre PDF**, **e-mail** (lettre et
+  factures jointes, via S28) ou **appel noté** avec compte rendu ; historique des relances.
+- Les relances sont enregistrées dans le **journal des actions** (action « Relance ») : **aucune migration**.
+- **Non fait, volontairement** : pénalités ou intérêts de retard, relances automatiques programmées (règle à confirmer avec
+  le comptable : information manquante).
+- **Vérifié** : 4 tests du service, 1 test d'accès, parcours navigateur (lettre PDF, e-mail reçu par un serveur SMTP local
+  avec lettre et facture jointes, appel noté, historique), 1039 tests SQLite, 93 PostgreSQL.

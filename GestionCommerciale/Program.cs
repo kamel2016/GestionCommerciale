@@ -81,6 +81,7 @@ builder.Services.AddScoped<IFacturePdfService, FacturePdfService>();
 builder.Services.Configure<ReglagesCourriel>(builder.Configuration.GetSection(ReglagesCourriel.Section));
 builder.Services.AddScoped<IEnvoiCourriel, EnvoiCourrielSmtp>();
 builder.Services.AddScoped<CourrielDocuments>();
+builder.Services.AddScoped<RelanceService>();   // S29 : relances des impayés
 
 var app = builder.Build();
 
