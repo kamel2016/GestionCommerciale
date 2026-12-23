@@ -1,0 +1,16 @@
+﻿@model int?
+@inject GestionCommerciale.Data.ApplicationDbContext Db
+@* S39 : commercial qui suit le client (affiché seulement s'il existe des commerciaux). *@
+@{
+    var commerciaux = Db.Commerciaux.Where(c => c.EstActif || c.Id == Model).OrderBy(c => c.Nom).Select(c => new { c.Id, c.Nom }).ToList();
+}
+@if (commerciaux.Any())
+{
+    <div class="champ">
+        <label class="form-label" for="Client_CommercialId">Commercial</label>
+        <select class="form-select" id="Client_CommercialId" name="Client.CommercialId">
+            <option value="">Aucun</option>
+            @foreach (var c in commerciaux) { <option value="@c.Id" selected="@(c.Id == Model)">@c.Nom</option> }
+        </select>
+    </div>
+}

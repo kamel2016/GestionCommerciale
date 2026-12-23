@@ -35,6 +35,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Nom / Raison sociale")]
         public string Nom { get; set; } = string.Empty;
 
+        /// <summary>S39 : commercial qui suit ce client (facultatif).</summary>
+        [Display(Name = "Commercial")]
+        public int? CommercialId { get; set; }
+        public Commercial? Commercial { get; set; }
+
         [StringLength(100)]
         [Display(Name = "Prénom")]
         public string? Prenom { get; set; }

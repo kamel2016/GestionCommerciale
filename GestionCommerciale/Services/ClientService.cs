@@ -135,6 +135,7 @@ namespace GestionCommerciale.Services
             existant.MatriculeFiscale = saisie.MatriculeFiscale;
             existant.Email = saisie.Email;
             existant.Telephone = saisie.Telephone;
+            existant.CommercialId = saisie.CommercialId;   // S39
             existant.Mobile = saisie.Mobile;
             existant.Adresse = saisie.Adresse;
             existant.Ville = saisie.Ville;

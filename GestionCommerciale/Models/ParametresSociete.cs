@@ -140,6 +140,19 @@ namespace GestionCommerciale.Models
         public bool TourneesActives { get; set; }
 
         // ============================================
+        // S39 : PILOTAGE
+        // ============================================
+
+        /// <summary>Vrai : la commission porte sur ce qui est encaissé ; faux : sur ce qui est facturé.</summary>
+        [Display(Name = "Commission calculée sur l'encaissé (sinon sur le facturé)")]
+        public bool CommissionSurEncaisse { get; set; }
+
+        /// <summary>Un article en stock sans aucune vente depuis ce nombre de jours est « dormant ».</summary>
+        [Range(7, 3650)]
+        [Display(Name = "Produit dormant après (jours sans vente)")]
+        public int JoursProduitDormant { get; set; } = 90;
+
+        // ============================================
         // S36 : ACHATS
         // ============================================
 

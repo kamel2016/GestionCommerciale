@@ -177,6 +177,7 @@ public class CreditPortefeuilleTests : ArticleTestBase
         var remis = await Portefeuille().ListerAsync(VuePortefeuille.Remis);
         Assert.Equal(2, remis.Count);
         Assert.All(remis, e => Assert.Equal(numero, e.NumeroRemise));
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;   // ce test peut tourner seul
         Assert.True(PortefeuilleService.BordereauPdf(numero, remis, "Test").Length > 1000);
 
         Assert.Equal(1, await Portefeuille().EncaisserAsync(new[] { ch.Id }, DateTime.Today));

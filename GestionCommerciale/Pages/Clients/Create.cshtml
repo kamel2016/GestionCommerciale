@@ -78,6 +78,8 @@
                     <input class="form-control" asp-for="Client.Telephone" type="tel" placeholder="Ex: +216 XX XXX XXX" />
                     <span asp-validation-for="Client.Telephone" class="text-danger"></span>
                 </div>
+
+                <partial name="_ChoixCommercial" model="Model.Client?.CommercialId" />
             </div>
 
             <div class="grille">

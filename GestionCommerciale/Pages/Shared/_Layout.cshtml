@@ -137,6 +137,18 @@ else
                     <div class="app-nav-titre">Pilotage</div>
                     @{ a = Actif(new[] { "/rapports" }); }
                     <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Rapports/Index"><i class="fa-solid fa-chart-column"></i>Rapports</a>
+                    @if (admin)
+                    {
+                        a = Actif(new[] { "/pilotage/marges" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Marges"><i class="fa-solid fa-scale-balanced"></i>Marges</a>
+                        a = Actif(new[] { "/pilotage/commissions" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Commissions"><i class="fa-solid fa-user-tie"></i>Commerciaux</a>
+                    }
+                    @if (stock)
+                    {
+                        a = Actif(new[] { "/stock/dormants" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Dormants"><i class="fa-solid fa-hourglass-half"></i>Produits dormants</a>
+                    }
                 </div>
                 }
 

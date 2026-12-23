@@ -833,3 +833,30 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   validés → bon de préparation → tournée TOU-2026-00001, ordre inversé, chargement et feuille de route en PDF → départ →
   le livreur sur iPhone : Livré avec 20,5 DT espèces, Non livré « Magasin fermé », /Factures refusé → retour → le BL non
   livré revient à livrer) ; robots sans problème.
+
+### S39 – Pilotage : marges, commissions, produits dormants (2026-12-23, branche `s39-pilotage` créée depuis `s38-livraisons`)
+- **Coût figé à la validation** : chaque ligne de facture garde le coût moyen pondéré de l'article au moment de la
+  validation (`LignesFacture.CoutUnitaire`), et la facture garde le commercial du client (`Factures.CommercialId`).
+- **Marges** (« Pilotage > Marges », administrateur seulement) : sur une période, par article, client, catégorie ou
+  commercial : quantité, CA HT net (remise globale déduite, avoirs validés déduits), coût des ventes (un avoir avec
+  retour en stock rend son coût), marge et taux ; export Excel. Factures d'avant S39 : coût moyen actuel de l'article,
+  marqué « * estimé ».
+- **Commerciaux et commissions** (administrateur) : fiche commercial (nom, téléphone, taux de commission), attribution
+  sur la fiche client, tableau de la période : facturé HT, avoirs, encaissé HT, taux, commission. Réglage : commission sur
+  le **facturé** (avoirs déduits, par défaut) ou sur l'**encaissé** (règlements non annulés ni impayés, retenue comprise,
+  ramenés au HT).
+- **Produits dormants** (« Stock > Produits dormants », rôles Stock et Admin) : articles en stock sans aucune vente (facture
+  directe ou BL) depuis N jours (réglage, 90 par défaut), triés par valeur immobilisée au coût.
+- **Migration `S39Pilotage`** : table `Commerciaux`, colonnes `Clients.CommercialId`, `Factures.CommercialId`,
+  `LignesFacture.CoutUnitaire`, 2 réglages (le délai « dormant » vaut 90 pour la société déjà enregistrée). Aucune donnée
+  existante modifiée. Script : `docs/migrations/S39-pilotage.sql`. **Base remplie : à la main AVANT de déployer** (après
+  S34 → S38). Jamais sans accord.
+- **Supposé, à confirmer** : la marge se calcule au coût moyen pondéré (pas au dernier prix d'achat) ; pour une facture
+  issue d'un BL, le coût est celui du jour de la facture (pas du BL) ; les factures d'avant S39 sont attribuées au
+  commercial **actuel** du client ; la commission est un pourcentage unique par commercial (pas de barème par article ni
+  d'objectif) ; marges et commissions sont réservées à l'administrateur.
+- **Vérifié** : 5 tests (coût et commercial figés, marge avec avoir et retour, coût estimé, commission facturé puis
+  encaissé, dormants), 1 test de droits, 1106 tests SQLite, 98 PostgreSQL ; parcours navigateur réel (commercial Karim à
+  2,5 % → attribué au client → marges par article et par client, export Excel → commission 1,575 DT sur 63,000 DT net) ;
+  robots 117, 61 et 47 écrans sans problème. Correction au passage : un test S35 dépendait de l'ordre d'exécution
+  (licence QuestPDF), il passe désormais seul.

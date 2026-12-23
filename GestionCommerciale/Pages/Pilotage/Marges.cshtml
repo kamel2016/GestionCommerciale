@@ -1,0 +1,72 @@
+﻿@page
+@model GestionCommerciale.Pages.Pilotage.MargesModel
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = "Marges";
+    decimal ca = Model.Lignes.Sum(l => l.ChiffreAffaires), cout = Model.Lignes.Sum(l => l.Cout), marge = ca - cout;
+    var estime = Model.Lignes.Any(l => l.CoutEstime);
+}
+
+<header class="page-head">
+    <div>
+        <h1>Marges</h1>
+        <p class="page-sous-titre">Chiffre d'affaires HT net (factures validées moins avoirs) et coût des articles vendus, sur la période.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page-handler="Excel" asp-route-Du="@Model.Du?.ToString("yyyy-MM-dd")" asp-route-Au="@Model.Au?.ToString("yyyy-MM-dd")" asp-route-Axe="@Model.Axe" class="btn btn-secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>Excel</a>
+    </div>
+</header>
+
+<form method="get" class="barre-liste panel mb-3">
+    <label for="Du" class="text-muted small mb-0">Du</label><input type="date" id="Du" name="Du" value="@Model.Du?.ToString("yyyy-MM-dd")" class="form-control w-auto" />
+    <label for="Au" class="text-muted small mb-0">au</label><input type="date" id="Au" name="Au" value="@Model.Au?.ToString("yyyy-MM-dd")" class="form-control w-auto" />
+    <input type="hidden" name="Axe" value="@Model.Axe" />
+    <button class="btn btn-secondary">Afficher</button>
+</form>
+@if (Model.Erreur != null) { <div class="alert alert-danger">@Model.Erreur</div> }
+
+<nav class="segments mb-3" aria-label="Regrouper par">
+    @foreach (var axe in Enum.GetValues<AxeMarge>())
+    {
+        <a asp-route-Du="@Model.Du?.ToString("yyyy-MM-dd")" asp-route-Au="@Model.Au?.ToString("yyyy-MM-dd")" asp-route-Axe="@axe" class="segment" aria-current="@(axe == Model.Axe ? "page" : null)">Par @GestionCommerciale.Pages.Pilotage.MargesModel.Libelle(axe).ToLower()</a>
+    }
+</nav>
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Chiffre d'affaires HT net</span><span class="kpi-valeur">@FormatMontants.Dinars(ca) DT</span></div>
+    <div class="kpi"><span class="kpi-libelle">Coût des ventes</span><span class="kpi-valeur">@FormatMontants.Dinars(cout) DT</span></div>
+    <div class="kpi"><span class="kpi-libelle">Marge</span><span class="kpi-valeur">@FormatMontants.Dinars(marge) DT</span></div>
+    <div class="kpi"><span class="kpi-libelle">Taux de marge</span><span class="kpi-valeur">@(ca == 0 ? "–" : (marge / ca * 100).ToString("N1") + " %")</span></div>
+</div>
+@if (estime)
+{
+    <p class="text-muted small">* Coût estimé : factures validées avant la mise à jour du pilotage ; le coût moyen actuel de l'article est utilisé.</p>
+}
+
+<section class="tableau">
+    @if (!Model.Lignes.Any())
+    {
+        <div class="vide"><p class="vide-titre">Aucune vente sur la période</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>@GestionCommerciale.Pages.Pilotage.MargesModel.Libelle(Model.Axe)</th><th class="text-end">Quantité</th><th class="text-end">CA HT net</th><th class="text-end">Coût</th><th class="text-end">Marge</th><th class="text-end">Taux</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        <tr>
+                            <td>@l.Libelle @if (l.Detail != null) { <span class="numero-doc ms-1">@l.Detail</span> }</td>
+                            <td class="text-end">@l.Quantite.ToString("0.###")</td>
+                            <td class="text-end montant">@FormatMontants.Dinars(l.ChiffreAffaires)</td>
+                            <td class="text-end montant">@FormatMontants.Dinars(l.Cout)@(l.CoutEstime ? "*" : "")</td>
+                            <td class="text-end montant @(l.Marge < 0 ? "text-danger" : "")">@FormatMontants.Dinars(l.Marge)</td>
+                            <td class="text-end">@(l.Taux == null ? "–" : l.Taux.Value.ToString("N1") + " %")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

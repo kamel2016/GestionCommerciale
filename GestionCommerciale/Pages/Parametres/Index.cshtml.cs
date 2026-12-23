@@ -85,6 +85,8 @@ namespace GestionCommerciale.Pages.Parametres
             existant.MultiDepotsActif = Parametres.MultiDepotsActif;                               // S37
             existant.VenteAuCartonActive = Parametres.VenteAuCartonActive;
             existant.TourneesActives = Parametres.TourneesActives;                                 // S38
+            existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
+            existant.JoursProduitDormant = Parametres.JoursProduitDormant;
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

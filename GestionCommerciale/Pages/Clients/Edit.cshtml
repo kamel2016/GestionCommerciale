@@ -89,6 +89,8 @@
                     <span asp-validation-for="Client.Telephone" class="text-danger"></span>
                 </div>
 
+                <partial name="_ChoixCommercial" model="Model.Client.CommercialId" />
+
                 <div class="champ">
                     <label class="form-label" asp-for="Client.Mobile">Mobile</label>
                     <input class="form-control" asp-for="Client.Mobile" type="tel" />

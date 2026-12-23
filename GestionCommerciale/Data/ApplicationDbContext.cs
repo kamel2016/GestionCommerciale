@@ -47,6 +47,7 @@ namespace GestionCommerciale.Data
         public DbSet<TransfertStock> TransfertsStock { get; set; }           // S37
         public DbSet<Livreur> Livreurs { get; set; }                         // S38
         public DbSet<Tournee> Tournees { get; set; }                         // S38
+        public DbSet<Commercial> Commerciaux { get; set; }                   // S39
         public DbSet<PaiementFournisseur> PaiementsFournisseur { get; set; } // S36
         public DbSet<JournalAction> Journal => Set<JournalAction>();
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
@@ -273,6 +274,17 @@ namespace GestionCommerciale.Data
                 e.HasMany(t => t.Bons).WithOne(b => b.Tournee).HasForeignKey(b => b.TourneeId).OnDelete(DeleteBehavior.Restrict);
             });
             modelBuilder.Entity<BonLivraison>().Property(b => b.MontantEncaisse).HasPrecision(18, 3);
+
+            // ── S39 : pilotage ───────────────────────────────
+            modelBuilder.Entity<Commercial>(e =>
+            {
+                e.ToTable("Commerciaux");
+                e.Property(c => c.TauxCommission).HasPrecision(5, 2);
+            });
+            modelBuilder.Entity<Client>().HasOne(c => c.Commercial).WithMany().HasForeignKey(c => c.CommercialId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Facture>().HasOne(f => f.Commercial).WithMany().HasForeignKey(f => f.CommercialId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Facture>().HasIndex(f => new { f.CommercialId, f.Date });
+            modelBuilder.Entity<LigneFacture>().Property(l => l.CoutUnitaire).HasPrecision(18, 3);
 
             // ── S36 : achats ─────────────────────────────────
             modelBuilder.Entity<FactureAchat>(e =>

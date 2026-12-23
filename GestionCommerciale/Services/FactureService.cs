@@ -513,6 +513,12 @@ namespace GestionCommerciale.Services
             f.Numero = await _numerotation.ProchainNumeroAsync("FAC", dateValidation);
             f.Statut = StatutFacture.Validee;
 
+            // S39 : coût de revient figé à la validation (marges) et commercial du client (commissions).
+            var idsCout = f.Lignes.Select(l => l.ArticleId).Distinct().ToList();
+            var couts = await _db.Articles.Where(a => idsCout.Contains(a.ID)).ToDictionaryAsync(a => a.ID, a => StockService.CoutMoyen(a));
+            foreach (var l in f.Lignes) l.CoutUnitaire = couts.GetValueOrDefault(l.ArticleId);
+            f.CommercialId ??= f.Client?.CommercialId;
+
             foreach (var (article, quantite) in sorties)   // ordre des articles croissant : toujours le même, donc pas d'interblocage entre deux validations
             {
                 try
