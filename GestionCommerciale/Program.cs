@@ -65,8 +65,9 @@ builder.Services.AddScoped<DepotService>();
 builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton
 builder.Services.AddScoped<TourneeService>();           // S38 : tournées de livraison
 builder.Services.AddScoped<PilotageService>();          // S39 : marges, commissions, dormants
-builder.Services.AddScoped<CommandeDistanceService>();
-builder.Services.AddScoped<WhatsAppService>();               // S42 : WhatsApp et liens de partage  // S40 : commandes du terrain et du portail          // S37 : dépôts et transferts
+builder.Services.AddScoped<CommandeDistanceService>();  // S40 : commandes du terrain et du portail
+builder.Services.AddScoped<WhatsAppService>();          // S42 : WhatsApp et liens de partage
+builder.Services.AddScoped<LangueInterface>();          // S43 : arabe dans le portail, le terrain et l'espace chauffeur
 
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();
@@ -145,6 +146,16 @@ app.MapGet("/logo-societe", async (ApplicationDbContext db) =>   // S40 : ouvert
 }).RequireAuthorization(GestionCommerciale.Securite.Roles.Connecte);
 
 // S19 : contrôle de santé public pour l'hébergeur (« ok » si l'application et sa base répondent, 503 sinon).
+// S43 : bouton « العربية / Français » des espaces portail, terrain et chauffeur (cookie d'un an, retour sur la même page).
+app.MapGet("/langue/{code}", (string code, string? retour, HttpContext ctx) =>
+{
+    if (code is "ar" or "fr")
+        ctx.Response.Cookies.Append(LangueInterface.Cookie, code, new CookieOptions
+        { MaxAge = TimeSpan.FromDays(365), HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = ctx.Request.IsHttps, IsEssential = true });
+    var local = !string.IsNullOrEmpty(retour) && retour[0] == '/' && (retour.Length == 1 || (retour[1] != '/' && retour[1] != '\\'));
+    return Results.LocalRedirect(local ? retour! : "/");
+}).AllowAnonymous();
+
 app.MapGet("/sante", async (ApplicationDbContext db) =>
         await db.Database.CanConnectAsync() ? Results.Text("ok") : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
     .AllowAnonymous();

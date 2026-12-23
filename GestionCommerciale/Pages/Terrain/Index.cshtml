@@ -1,13 +1,14 @@
 ﻿@page
 @model GestionCommerciale.Pages.Terrain.IndexModel
+@inject GestionCommerciale.Services.LangueInterface Lg
 @{
-    ViewData["Title"] = "Mes clients";
+    ViewData["Title"] = Lg.T("Mes clients");
 }
 
 <header class="page-head">
     <div>
-        <h1>Mes clients</h1>
-        <p class="page-sous-titre">@(Model.NomCommercial != null ? Model.NomCommercial + " · " : "")@Model.Total client(s). Touchez un client pour voir son compte et prendre une commande.</p>
+        <h1>@Lg.T("Mes clients")</h1>
+        <p class="page-sous-titre">@(Model.NomCommercial != null ? Model.NomCommercial + " · " : "")@Lg.T("{0} client(s). Touchez un client pour voir son compte et prendre une commande.", Model.Total)</p>
     </div>
 </header>
 
@@ -15,16 +16,16 @@
 
 @if (Model.SansFiche)
 {
-    <div class="vide panel"><p class="vide-titre">Compte non relié</p><p>Votre compte n'est relié à aucune fiche commercial active. Demandez à l'administrateur de le relier (Pilotage &gt; Commerciaux).</p></div>
+    <div class="vide panel"><p class="vide-titre">@Lg.T("Compte non relié")</p><p>@Lg.T("Votre compte n'est relié à aucune fiche commercial active. Demandez à l'administrateur de le relier (Pilotage > Commerciaux).")</p></div>
 }
 else
 {
     <form method="get" class="mb-3">
-        <input type="search" name="Q" value="@Model.Q" class="form-control form-control-lg" placeholder="Chercher un client (nom, code, ville)" aria-label="Chercher un client" />
+        <input type="search" name="Q" value="@Model.Q" class="form-control form-control-lg" placeholder="@Lg.T("Chercher un client (nom, code, ville)")" aria-label="@Lg.T("Chercher un client")" />
     </form>
     @if (!Model.Clients.Any())
     {
-        <div class="vide panel"><p class="vide-titre">Aucun client</p><p>@(string.IsNullOrWhiteSpace(Model.Q) ? "Aucun client ne vous est encore attribué." : "Aucun client ne correspond à la recherche.")</p></div>
+        <div class="vide panel"><p class="vide-titre">@Lg.T("Aucun client")</p><p>@Lg.T(string.IsNullOrWhiteSpace(Model.Q) ? "Aucun client ne vous est encore attribué." : "Aucun client ne correspond à la recherche.")</p></div>
     }
     <ul class="terrain-clients">
         @foreach (var c in Model.Clients)
@@ -35,13 +36,13 @@ else
                     <span class="terrain-client-nom">@c.Nom</span>
                     <span class="text-muted small">@c.Code@(c.Ville != null ? " · " + c.Ville : "")</span>
                     <span class="terrain-client-chiffres">
-                        <span>Encours <strong class="@(depasse ? "text-danger" : "")">@FormatMontants.Dinars(c.Encours) DT</strong>@(c.Plafond > 0 ? " / " + FormatMontants.Dinars(c.Plafond) : "")</span>
-                        @if (c.CommandesEnAttente > 0) { <span class="statut statut-attente">@c.CommandesEnAttente en attente</span> }
+                        <span>@Lg.T("Encours") <strong class="@(depasse ? "text-danger" : "")"><bdi dir="ltr">@FormatMontants.Dinars(c.Encours)@(c.Plafond > 0 ? " / " + FormatMontants.Dinars(c.Plafond) : "")</bdi> @Lg.DT</strong></span>
+                        @if (c.CommandesEnAttente > 0) { <span class="statut statut-attente">@Lg.T("{0} en attente", c.CommandesEnAttente)</span> }
                     </span>
                 </a>
                 @if (!string.IsNullOrWhiteSpace(c.Telephone))
                 {
-                    <a href="tel:@c.Telephone.Replace(" ", "")" class="btn btn-secondary terrain-appel" aria-label="Appeler @c.Nom"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
+                    <a href="tel:@c.Telephone.Replace(" ", "")" class="btn btn-secondary terrain-appel" aria-label="@Lg.T("Appeler {0}", c.Nom)"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
                 }
             </li>
         }

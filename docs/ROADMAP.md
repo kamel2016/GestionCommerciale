@@ -925,3 +925,29 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   wa.me, numéro invalide, PDF sans connexion, faux lien 404) ; 1130 tests SQLite, 100 PostgreSQL ; parcours navigateur
   (facture → WhatsApp → adresse wa.me identique au message, PDF ouvert sans connexion, lien modifié refusé, commande,
   relance, journal) ; robots sans problème. Corrigé au passage : lien de retour de la commande (adresse « ?id= »).
+
+### S43 – Langue arabe (2026-12-23, branche `s43-arabe` créée depuis `s42-whatsapp`)
+- **Fiche client** : « Langue du client » (Français / Arabe). Pour un client de langue arabe : factures, avoirs et devis
+  **bilingues**, messages **WhatsApp en arabe**, **espace client en arabe**. Réglage Société > Langue arabe : documents
+  bilingues pour **tous** les clients.
+- **PDF bilingues** : chaque libellé en français et en arabe (titre, en-têtes de colonnes, totaux, pied de page), plus une
+  ligne arabe « حُدّد المبلغ بـ … دينار » sous le montant en lettres français. Police arabe embarquée (IBM Plex Sans Arabic).
+- **Espaces portail, terrain et chauffeur en arabe**, de droite à gauche (Bootstrap RTL, menu à droite, flèches
+  retournées) ; bouton « العربية / Français » en haut (choix gardé un an). Le **bureau reste en français**.
+- Toutes les traductions sont dans **un seul fichier** : `GestionCommerciale/Services/Langue.cs` ; un test vérifie que
+  chaque texte des pages traduites y figure.
+- **Migration `S43Arabe`** : `Clients.Langue` (0 = français) et `ParametresSociete.DocumentsBilingues` (non) : rien ne change
+  pour l'existant. Script `docs/migrations/S43-arabe.sql`, appliqué automatiquement au démarrage (S41).
+- **Supposé, à confirmer** :
+  - **traductions écrites par moi, à faire relire par un arabophone** (termes tunisiens : « حريف » pour client, « أداء »
+    pour TVA, « فاتورة تعديلية » pour avoir) ;
+  - le montant en lettres reste en français (l'écriture en lettres arabe n'est pas faite) ; chiffres occidentaux (0-9) ;
+  - les bons de livraison, relevés et lettres de relance PDF restent en français ; les messages d'erreur rares
+    (ex. quantité non disponible) aussi ;
+  - police : fichiers WOFF du paquet npm officiel `@ibm/plex-sans-arabic` (licence SIL OFL 1.1), décompressés en TTF
+    sans modification pour les PDF (`GestionCommerciale/Polices/`).
+- **Vérifié** : PDF bilingue rendu et regardé (lettres liées, sens de lecture, valeurs latines dans le bon ordre) ;
+  8 tests (PDF, bilingue selon client ou réglage, WhatsApp arabe, dictionnaire complet, portail arabe → bouton
+  Français, retour vers un autre site refusé, bureau toujours en français) ; 1138 tests SQLite, 100 PostgreSQL ; parcours
+  iPhone (client de langue arabe : portail en arabe d'office, commande CC-2026-00004 envoyée en arabe, PDF ; terrain,
+  chauffeur, menu à droite) ; robots sans problème.

@@ -85,8 +85,10 @@ namespace GestionCommerciale.Services
             string Lien(DocumentWhatsApp t, int i) => p.WhatsAppLienDocument
                 ? $"\n{adresseSite.TrimEnd('/')}/Partage/Document?t={Jeton(t, i, p.WhatsAppDureeLienJours)}"
                 : "";
-            var fin = $"\n\nCordialement,\n{societe}".TrimEnd();
-            string Dt(decimal m) => m.ToString("N3", Fr) + " DT";
+            // S43 : message en arabe pour un client de langue arabe (texte à faire relire, comme Services/Langue.cs).
+            static bool EnArabe(Client? c) => c?.Langue == LangueClient.Arabe;
+            string Fin(bool ar) => (ar ? $"\n\nمع التحية،\n{societe}" : $"\n\nCordialement,\n{societe}").TrimEnd();
+            string Dt(decimal m, bool ar = false) => m.ToString("N3", Fr) + (ar ? " د.ت" : " DT");
 
             switch (type)
             {
@@ -95,9 +97,11 @@ namespace GestionCommerciale.Services
                     var f = await _db.Factures.AsNoTracking().Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id);
                     if (f == null) return null;
                     if (f.Statut != StatutFacture.Validee) throw new InvalidOperationException("Seule une facture validée peut être envoyée.");
-                    var echeance = f.DateEcheance != null ? $", à régler avant le {f.DateEcheance:dd/MM/yyyy}" : "";
-                    return new(type, id, $"Facture {f.Numero}", f.Client?.Nom ?? "", NumeroClient(f.Client, p.IndicatifPays),
-                        $"Bonjour,\nVoici notre facture {f.Numero} du {f.Date:dd/MM/yyyy} : {Dt(f.TotalTtc)}{echeance}.{Lien(type, id)}{fin}",
+                    var ar = EnArabe(f.Client);
+                    var texte = ar
+                        ? $"مرحبا،\nإليكم فاتورتنا {f.Numero} بتاريخ {f.Date:dd/MM/yyyy}: {Dt(f.TotalTtc, true)}{(f.DateEcheance != null ? $"، يرجى تسديدها قبل {f.DateEcheance:dd/MM/yyyy}" : "")}.{Lien(type, id)}{Fin(true)}"
+                        : $"Bonjour,\nVoici notre facture {f.Numero} du {f.Date:dd/MM/yyyy} : {Dt(f.TotalTtc)}{(f.DateEcheance != null ? $", à régler avant le {f.DateEcheance:dd/MM/yyyy}" : "")}.{Lien(type, id)}{Fin(false)}";
+                    return new(type, id, $"Facture {f.Numero}", f.Client?.Nom ?? "", NumeroClient(f.Client, p.IndicatifPays), texte,
                         $"/Factures/Details/{id}", f.ClientId);
                 }
                 case DocumentWhatsApp.Avoir:
@@ -106,7 +110,9 @@ namespace GestionCommerciale.Services
                     if (a == null) return null;
                     if (a.Statut != StatutAvoir.Valide) throw new InvalidOperationException("Seul un avoir validé peut être envoyé.");
                     return new(type, id, $"Avoir {a.Numero}", a.Client?.Nom ?? "", NumeroClient(a.Client, p.IndicatifPays),
-                        $"Bonjour,\nVoici notre avoir {a.Numero} du {a.Date:dd/MM/yyyy} : {Dt(a.TotalTtc)}, sur la facture {a.Facture.Numero}.{Lien(type, id)}{fin}",
+                        EnArabe(a.Client)
+                            ? $"مرحبا،\nإليكم الفاتورة التعديلية {a.Numero} بتاريخ {a.Date:dd/MM/yyyy}: {Dt(a.TotalTtc, true)}، على الفاتورة {a.Facture.Numero}.{Lien(type, id)}{Fin(true)}"
+                            : $"Bonjour,\nVoici notre avoir {a.Numero} du {a.Date:dd/MM/yyyy} : {Dt(a.TotalTtc)}, sur la facture {a.Facture.Numero}.{Lien(type, id)}{Fin(false)}",
                         $"/Avoirs/Details/{id}", a.ClientId);
                 }
                 case DocumentWhatsApp.Devis:
@@ -115,7 +121,9 @@ namespace GestionCommerciale.Services
                     if (d == null) return null;
                     if (d.Statut == StatutDevis.Remplace) throw new InvalidOperationException("Ce devis a été remplacé par une nouvelle version : envoyez plutôt celle-ci.");
                     return new(type, id, $"Devis {d.NumeroComplet}", d.Client?.Nom ?? d.NomProspect ?? "", d.Client != null ? NumeroClient(d.Client, p.IndicatifPays) : Numero(d.TelephoneProspect, p.IndicatifPays),
-                        $"Bonjour,\nVoici notre devis {d.NumeroComplet} : {Dt(d.MontantTTC)} TTC, valable jusqu'au {d.DateValidite:dd/MM/yyyy}.{Lien(type, id)}{fin}",
+                        EnArabe(d.Client)
+                            ? $"مرحبا،\nإليكم عرض الأسعار {d.NumeroComplet}: {Dt(d.MontantTTC, true)} بكل الأداءات، صالح إلى غاية {d.DateValidite:dd/MM/yyyy}.{Lien(type, id)}{Fin(true)}"
+                            : $"Bonjour,\nVoici notre devis {d.NumeroComplet} : {Dt(d.MontantTTC)} TTC, valable jusqu'au {d.DateValidite:dd/MM/yyyy}.{Lien(type, id)}{Fin(false)}",
                         $"/Devis/Details/{id}", d.ClientId);
                 }
                 case DocumentWhatsApp.Commande:
@@ -123,9 +131,10 @@ namespace GestionCommerciale.Services
                     var c = await _db.CommandesClient.AsNoTracking().Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id);
                     if (c == null) return null;
                     if (c.Statut == StatutCommande.Annulee) throw new InvalidOperationException("Cette commande est annulée.");
-                    var livraison = c.DateLivraison != null ? $" Livraison prévue le {c.DateLivraison:dd/MM/yyyy}." : "";
-                    return new(type, id, $"Commande {c.NumeroCommande}", c.Client?.Nom ?? "", NumeroClient(c.Client, p.IndicatifPays),
-                        $"Bonjour,\nNous confirmons votre commande {c.NumeroCommande} du {c.DateCommande:dd/MM/yyyy} : {Dt(c.MontantTTC)} TTC.{livraison}{fin}",
+                    var texte = EnArabe(c.Client)
+                        ? $"مرحبا،\nنؤكد طلبيتكم {c.NumeroCommande} بتاريخ {c.DateCommande:dd/MM/yyyy}: {Dt(c.MontantTTC, true)} بكل الأداءات.{(c.DateLivraison != null ? $" التسليم مبرمج يوم {c.DateLivraison:dd/MM/yyyy}." : "")}{Fin(true)}"
+                        : $"Bonjour,\nNous confirmons votre commande {c.NumeroCommande} du {c.DateCommande:dd/MM/yyyy} : {Dt(c.MontantTTC)} TTC.{(c.DateLivraison != null ? $" Livraison prévue le {c.DateLivraison:dd/MM/yyyy}." : "")}{Fin(false)}";
+                    return new(type, id, $"Commande {c.NumeroCommande}", c.Client?.Nom ?? "", NumeroClient(c.Client, p.IndicatifPays), texte,
                         $"/Commande_Client/Details?id={id}", c.ClientId);
                 }
                 default:   // Relance : id = client
@@ -137,10 +146,15 @@ namespace GestionCommerciale.Services
                         .OrderBy(f => f.DateEcheance).ToListAsync();
                     factures = factures.Where(f => f.ResteAPayer > 0).ToList();
                     if (factures.Count == 0) throw new InvalidOperationException("Ce client n'a aucune facture en retard.");
-                    var lignes = string.Join("\n", factures.Select(f =>
-                        $"- {f.Numero} du {f.Date:dd/MM/yyyy}, échue le {f.DateEcheance:dd/MM/yyyy} : reste {Dt(f.ResteAPayer)}{Lien(DocumentWhatsApp.Facture, f.Id).Replace("\n", " ")}"));
+                    var ar = EnArabe(client);
+                    var lignes = string.Join("\n", factures.Select(f => (ar
+                        ? $"- {f.Numero} بتاريخ {f.Date:dd/MM/yyyy}، حلّ أجلها في {f.DateEcheance:dd/MM/yyyy}: المتبقي {Dt(f.ResteAPayer, true)}"
+                        : $"- {f.Numero} du {f.Date:dd/MM/yyyy}, échue le {f.DateEcheance:dd/MM/yyyy} : reste {Dt(f.ResteAPayer)}")
+                        + Lien(DocumentWhatsApp.Facture, f.Id).Replace("\n", " ")));
+                    var total = factures.Sum(f => f.ResteAPayer);
                     return new(type, id, $"Relance {client.Nom}", client.Nom, NumeroClient(client, p.IndicatifPays),
-                        $"Bonjour,\nSauf erreur de notre part, les factures suivantes restent impayées :\n{lignes}\nTotal restant dû : {Dt(factures.Sum(f => f.ResteAPayer))}.\nMerci de nous indiquer la date de règlement prévue.{fin}",
+                        ar ? $"مرحبا،\nما لم نكن مخطئين، الفواتير التالية لم تُسدَّد بعد:\n{lignes}\nالمجموع المتبقي: {Dt(total, true)}.\nنرجو إعلامنا بالتاريخ المتوقع للتسديد.{Fin(true)}"
+                           : $"Bonjour,\nSauf erreur de notre part, les factures suivantes restent impayées :\n{lignes}\nTotal restant dû : {Dt(total)}.\nMerci de nous indiquer la date de règlement prévue.{Fin(false)}",
                         $"/Factures/Relance/{id}", id);
                 }
             }

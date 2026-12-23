@@ -684,3 +684,61 @@ details.panel > summary h2 { font-size: 1rem; margin: 0; }
 .btn-whatsapp { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 600; }
 .btn-whatsapp:hover, .btn-whatsapp:focus { background: #17603c; border-color: #17603c; color: #fff; }
 .btn-whatsapp-contour .fa-whatsapp { color: #1f7a4d; }
+
+/* =====================================================================================================================
+   S43 : espaces portail, terrain et chauffeur en arabe (sens de lecture de droite à gauche).
+   Règles limitées aux pages en arabe ([dir="rtl"]) ; Bootstrap est alors servi dans sa version RTL.
+   La police arabe n'est téléchargée que si la page contient du texte arabe (unicode-range).
+   Police : IBM Plex Sans Arabic (licence SIL OFL, wwwroot/lib/ibm-plex-sans-arabic/LICENSE.txt), de la même famille
+   que la police latine de l'application.
+   ===================================================================================================================== */
+@font-face { font-family: "Plex Arabe"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url("../lib/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: "Plex Arabe"; font-style: normal; font-weight: 600; font-display: swap;
+    src: url("../lib/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+/* Gras 500 et 700 : même fichier que 600 (pas de faux gras). */
+@font-face { font-family: "Plex Arabe"; font-style: normal; font-weight: 500 700; font-display: swap;
+    src: url("../lib/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+
+[dir="rtl"] { --police: "Plex", "Plex Arabe", "Segoe UI", Tahoma, system-ui, sans-serif; }
+/* L'arabe se lit mieux un peu plus grand et plus aéré que le latin. */
+[dir="rtl"] body { font-size: 1rem; line-height: 1.6; }
+[dir="rtl"] .page-sous-titre, [dir="rtl"] .kpi-libelle { line-height: 1.6; }
+
+/* Menu latéral à droite. */
+[dir="rtl"] .app-sidebar { inset: 0 0 0 auto; }
+[dir="rtl"] .app-zone { margin-left: 0; margin-right: var(--largeur-menu); }
+@media (max-width: 991.98px) {
+    /* Ombre seulement menu ouvert : sinon elle dépasse du bord droit de l'écran. */
+    [dir="rtl"] .app-sidebar { transform: translateX(100%); box-shadow: none; }
+    [dir="rtl"] body.menu-ouvert .app-sidebar { transform: none; box-shadow: var(--ombre-flottante); }
+    [dir="rtl"] .app-zone { margin-right: 0; }
+}
+
+/* Flèche « retour » : vers la droite en arabe. */
+[dir="rtl"] .lien-retour .fa-arrow-left { transform: scaleX(-1); }
+
+/* Numéros de documents et champs numériques : lus de gauche à droite. Les montants suivent l'ordre arabe
+   (« 31,500 د.ت », le nombre à droite de l'unité), comme dans les lignes de factures. */
+[dir="rtl"] .numero-doc, [dir="rtl"] input[type=number], [dir="rtl"] input[type=tel] { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] .liste-simple li > span:last-child { text-align: left; }
+
+/* Champs et listes. */
+[dir="rtl"] .champ-recherche i { left: auto; right: .7rem; }
+[dir="rtl"] .champ-recherche .form-control, [dir="rtl"] .app-recherche .form-control { padding-left: .75rem; padding-right: 2rem; }
+[dir="rtl"] .app-recherche kbd { right: auto; left: .5rem; }
+[dir="rtl"] .catalogue-recherche i { padding-left: 0; padding-right: .4rem; }
+[dir="rtl"] .catalogue-article.choisi { box-shadow: inset -3px 0 0 var(--faience); }
+[dir="rtl"] .terrain-appel { border-left: 0; border-right: 1px solid var(--trait-leger); }
+[dir="rtl"] .alert { border-left-width: 1px; border-right-width: 3px; }
+[dir="rtl"] .alert-success { border-right-color: var(--olive); }
+[dir="rtl"] .alert-danger { border-right-color: var(--grenade); }
+[dir="rtl"] .alert-warning { border-right-color: var(--ambre-vif); }
+[dir="rtl"] .alert-info, [dir="rtl"] .alert-primary { border-right-color: var(--faience); }
+[dir="rtl"] .validation-summary-errors ul { padding-left: 0; padding-right: 1.1rem; }
+
+/* Bouton de langue. */
+.bouton-langue { display: inline-flex; align-items: center; gap: .35rem; }

@@ -12,7 +12,8 @@ public class CommandeModel : PageModel
 {
     private readonly ApplicationDbContext _db;
     private readonly CommandeDistanceService _commandes;
-    public CommandeModel(ApplicationDbContext db, CommandeDistanceService commandes) { _db = db; _commandes = commandes; }
+    private readonly LangueInterface _lg;
+    public CommandeModel(ApplicationDbContext db, CommandeDistanceService commandes, LangueInterface lg) { _db = db; _commandes = commandes; _lg = lg; }
 
     public Client? Client { get; private set; }
     public string? Fermeture { get; private set; }
@@ -26,8 +27,8 @@ public class CommandeModel : PageModel
     {
         if (!await ChargerAsync()) return Page();
         var r = await _commandes.CreerAsync(Client!.Id, Lignes, Commentaire, OrigineCommande.Portail);
-        if (r.Erreur != null) { ModelState.AddModelError(string.Empty, r.Erreur); return Page(); }
-        TempData["Succes"] = $"Commande {r.Commande!.NumeroCommande} envoyée ({FormatMontants.Dinars(r.Commande.MontantTTC)} DT TTC). Nous vous confirmerons la livraison.";
+        if (r.Erreur != null) { ModelState.AddModelError(string.Empty, _lg.T(r.Erreur)); return Page(); }
+        TempData["Succes"] = _lg.T("Commande {0} envoyée ({1} DT TTC). Nous vous confirmerons la livraison.", r.Commande!.NumeroCommande, FormatMontants.Dinars(r.Commande.MontantTTC));
         return RedirectToPage("Index");
     }
 

@@ -152,6 +152,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Produit dormant après (jours sans vente)")]
         public int JoursProduitDormant { get; set; } = 90;
 
+        /// <summary>S43 : libellés des factures, avoirs et devis en français ET en arabe, pour tous les clients
+        /// (sans ce réglage : seulement pour les clients dont la langue est l'arabe).</summary>
+        [Display(Name = "Documents bilingues (français et arabe) pour tous les clients")]
+        public bool DocumentsBilingues { get; set; }
+
         /// <summary>S42 : boutons « WhatsApp » (factures, avoirs, devis, relances, commandes).</summary>
         [Display(Name = "Proposer l'envoi par WhatsApp")]
         public bool WhatsAppActif { get; set; } = true;

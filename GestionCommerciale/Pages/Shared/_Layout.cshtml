@@ -1,4 +1,5 @@
-﻿@{
+﻿@inject GestionCommerciale.Services.LangueInterface Lg
+@{
     // S26 : menu latéral organisé par métier (ventes, achats, stock), filtré selon le profil connecté.
     var page = (ViewContext.RouteData.Values["page"]?.ToString() ?? "").ToLowerInvariant();
     var connecte = User.Identity?.IsAuthenticated == true;
@@ -10,21 +11,31 @@
     var clientPortail = User.IsInRole("Client");
     var interne = admin || vente || stock;
     var role = admin ? "Administrateur" : User.IsInRole("Vente") ? "Ventes" : User.IsInRole("Stock") ? "Stock et achats"
-        : livreur ? "Livraisons" : commercialTerrain ? "Commercial" : clientPortail ? "Espace client" : "";
+        : livreur ? Lg.T("Livraisons") : commercialTerrain ? Lg.T("Commercial") : clientPortail ? Lg.T("Espace client") : "";
     var accueil = interne ? "/Index" : livreur ? "/Chauffeur/Index" : commercialTerrain ? "/Terrain/Index" : clientPortail ? "/Portail/Index" : "/Index";
 
     // Un lien est actif quand la page courante commence par l'un de ses préfixes et par aucune des exclusions.
     string Actif(string[] prefixes, params string[] exclusions) =>
         prefixes.Any(p => page.StartsWith(p)) && !exclusions.Any(e => page.StartsWith(e)) ? "actif" : "";
     string Courant(string classe) => classe == "actif" ? "page" : "false";
+    // S43 : bouton de langue dans les espaces traduits (retour sur la même page).
+    var retourLangue = Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString);
+    var lienLangue = Lg.EspaceTraduit ? $"/langue/{(Lg.Arabe ? "fr" : "ar")}?retour={retourLangue}" : null;
 }
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="@(Lg.Arabe ? "ar" : "fr")" dir="@(Lg.Arabe ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - GestionCommerciale</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @if (Lg.Arabe)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
     @* Icônes et police servies par l'application : fonctionne sans Internet (S24, S26). *@
     <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
@@ -71,19 +82,19 @@ else
                 @if (commercialTerrain || vente)
                 {
                     <div class="app-nav-groupe">
-                        <div class="app-nav-titre">Terrain</div>
+                        <div class="app-nav-titre">@Lg.T("Terrain")</div>
                         @{ a = Actif(new[] { "/terrain" }); }
-                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Terrain/Index"><i class="fa-solid fa-mobile-screen"></i>Mes clients</a>
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Terrain/Index"><i class="fa-solid fa-mobile-screen"></i>@Lg.T("Mes clients")</a>
                     </div>
                 }
                 @if (clientPortail)
                 {
                     <div class="app-nav-groupe">
-                        <div class="app-nav-titre">Mon espace</div>
+                        <div class="app-nav-titre">@Lg.T("Mon espace")</div>
                         @{ a = Actif(new[] { "/portail/index" }); }
-                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Portail/Index"><i class="fa-solid fa-file-invoice-dollar"></i>Mon compte</a>
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Portail/Index"><i class="fa-solid fa-file-invoice-dollar"></i>@Lg.T("Mon compte")</a>
                         @{ a = Actif(new[] { "/portail/commande" }); }
-                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Portail/Commande"><i class="fa-solid fa-cart-shopping"></i>Commander</a>
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Portail/Commande"><i class="fa-solid fa-cart-shopping"></i>@Lg.T("Commander")</a>
                     </div>
                 }
 
@@ -144,7 +155,7 @@ else
                 @if (tournees && (vente || stock || livreur))
                 {
                     <div class="app-nav-groupe">
-                        <div class="app-nav-titre">Livraisons</div>
+                        <div class="app-nav-titre">@Lg.T("Livraisons")</div>
                         @if (vente || stock)
                         {
                             a = Actif(new[] { "/livraisons/index", "/livraisons/tournee" });
@@ -155,7 +166,7 @@ else
                         @if (stock || livreur)
                         {
                             a = Actif(new[] { "/chauffeur" });
-                            <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Chauffeur/Index"><i class="fa-solid fa-route"></i>Mes livraisons</a>
+                            <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Chauffeur/Index"><i class="fa-solid fa-route"></i>@Lg.T("Mes livraisons")</a>
                         }
                     </div>
                 }
@@ -204,8 +215,12 @@ else
             <div class="app-compte">
                 <div class="app-compte-nom"><i class="fa-solid fa-circle-user"></i><span title="@User.Identity!.Name">@User.Identity!.Name</span></div>
                 <div class="app-compte-role">@role</div>
+                @if (lienLangue != null)
+                {
+                    <a href="@lienLangue" class="btn btn-sm bouton-langue mb-1" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
+                }
                 <form method="post" asp-page="/Compte/Deconnexion" class="m-0">
-                    <button type="submit" class="btn btn-sm"><i class="fa-solid fa-arrow-right-from-bracket"></i>Déconnexion</button>
+                    <button type="submit" class="btn btn-sm"><i class="fa-solid fa-arrow-right-from-bracket"></i>@Lg.T("Déconnexion")</button>
                 </form>
             </div>
         </aside>
@@ -213,17 +228,21 @@ else
 
         <div class="app-zone">
             <header class="app-barre-mobile">
-                <button type="button" class="btn btn-sm" data-menu-basculer aria-controls="menu-principal" aria-expanded="false" aria-label="Ouvrir le menu">
+                <button type="button" class="btn btn-sm" data-menu-basculer aria-controls="menu-principal" aria-expanded="false" aria-label="@Lg.T("Ouvrir le menu")">
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <span class="fw-semibold">GestionCommerciale</span>
+                @if (lienLangue != null)
+                {
+                    <a href="@lienLangue" class="btn btn-sm bouton-langue ms-auto" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
+                }
             </header>
             <main class="app-main" role="main">
                 @RenderBody()
             </main>
             <footer class="app-pied">
                 <span>&copy; @DateTime.Now.Year GestionCommerciale</span>
-                <a asp-page="/Privacy">Confidentialité</a>
+                <a asp-page="/Privacy">@Lg.T("Confidentialité")</a>
             </footer>
         </div>
     </div>

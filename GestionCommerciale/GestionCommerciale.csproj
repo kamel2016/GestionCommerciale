@@ -11,6 +11,8 @@
   <ItemGroup>
     <EmbeddedResource Include="..\docs\migration-postgresql-initiale.sql" LogicalName="GestionCommerciale.ScriptsSql.000-initiale.sql" />
     <EmbeddedResource Include="..\docs\migrations\*.sql" LogicalName="GestionCommerciale.ScriptsSql.%(Filename)%(Extension)" />
+    <!-- S43 : police arabe des PDF (IBM Plex Sans Arabic, licence SIL OFL 1.1, voir Polices/). -->
+    <EmbeddedResource Include="Polices\*.ttf" LogicalName="GestionCommerciale.Polices.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

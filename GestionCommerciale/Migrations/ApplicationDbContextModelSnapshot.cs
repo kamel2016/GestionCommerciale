@@ -575,6 +575,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<int?>("GrilleTarifaireId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Langue")
+                        .HasColumnType("integer");
+
                     b.Property<string>("MatriculeFiscale")
                         .HasMaxLength(20)
                         .HasColumnType("citext")
@@ -1973,6 +1976,9 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<int>("ControlePlafondCredit")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("DocumentsBilingues")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Email")
                         .HasMaxLength(100)

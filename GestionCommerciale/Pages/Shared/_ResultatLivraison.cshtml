@@ -1,26 +1,27 @@
 ﻿@model GestionCommerciale.Models.BonLivraison
 @using GestionCommerciale.Models.Enums
+@inject GestionCommerciale.Services.LangueInterface Lg
 @* S38 : saisie du résultat d'une livraison (page de la tournée et page du livreur). Le formulaire poste vers le handler « Resultat » de la page courante. *@
 <div class="row g-2 align-items-end">
     <form method="post" asp-page-handler="Resultat" asp-route-id="@Model.TourneeId" class="col-lg-7 row g-2 align-items-end m-0">
         <input type="hidden" name="bon" value="@Model.ID" />
         <input type="hidden" name="livree" value="true" />
-        <div class="col-sm-4"><label class="form-label small" for="recu-@Model.ID">Reçu par</label><input id="recu-@Model.ID" name="receptionnaire" maxlength="80" class="form-control form-control-sm" value="@Model.Receptionnaire" /></div>
-        <div class="col-sm-3"><label class="form-label small" for="montant-@Model.ID">Encaissé (DT)</label><input id="montant-@Model.ID" name="montant" inputmode="decimal" class="form-control form-control-sm" placeholder="0,000" /></div>
-        <div class="col-sm-3"><label class="form-label small" for="mode-@Model.ID">Mode</label>
+        <div class="col-sm-4"><label class="form-label small" for="recu-@Model.ID">@Lg.T("Reçu par")</label><input id="recu-@Model.ID" name="receptionnaire" maxlength="80" class="form-control form-control-sm" value="@Model.Receptionnaire" /></div>
+        <div class="col-sm-3"><label class="form-label small" for="montant-@Model.ID">@Lg.T("Encaissé (DT)")</label><input id="montant-@Model.ID" name="montant" inputmode="decimal" class="form-control form-control-sm" placeholder="0,000" /></div>
+        <div class="col-sm-3"><label class="form-label small" for="mode-@Model.ID">@Lg.T("Mode")</label>
             <select id="mode-@Model.ID" name="mode" class="form-select form-select-sm">
                 <option value="">—</option>
                 @foreach (var m in new[] { ModeReglement.Especes, ModeReglement.Cheque, ModeReglement.Traite })
                 {
-                    <option value="@m">@m.Libelle()</option>
+                    <option value="@m">@Lg.T(m.Libelle())</option>
                 }
             </select></div>
-        <div class="col-sm-2"><button class="btn btn-sm btn-success w-100">Livré</button></div>
+        <div class="col-sm-2"><button class="btn btn-sm btn-success w-100">@Lg.T("Livré")</button></div>
     </form>
     <form method="post" asp-page-handler="Resultat" asp-route-id="@Model.TourneeId" class="col-lg-5 row g-2 align-items-end m-0">
         <input type="hidden" name="bon" value="@Model.ID" />
         <input type="hidden" name="livree" value="false" />
-        <div class="col-8"><label class="form-label small" for="motif-@Model.ID">Motif si non livré</label><input id="motif-@Model.ID" name="motif" maxlength="200" class="form-control form-control-sm" placeholder="Ex. : magasin fermé" required /></div>
-        <div class="col-4"><button class="btn btn-sm btn-outline-danger w-100">Non livré</button></div>
+        <div class="col-8"><label class="form-label small" for="motif-@Model.ID">@Lg.T("Motif si non livré")</label><input id="motif-@Model.ID" name="motif" maxlength="200" class="form-control form-control-sm" placeholder="@Lg.T("Ex. : magasin fermé")" required /></div>
+        <div class="col-4"><button class="btn btn-sm btn-outline-danger w-100">@Lg.T("Non livré")</button></div>
     </form>
 </div>

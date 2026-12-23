@@ -1,0 +1,215 @@
+﻿using GestionCommerciale.Data;
+using GestionCommerciale.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestionCommerciale.Services
+{
+    /// <summary>
+    /// S43 : langue des espaces utilisés hors du bureau (portail client, commercial terrain, chauffeur). Le reste de
+    /// l'application reste en français. Choix : bouton « العربية / Français » (cookie) ; à défaut, pour un client du
+    /// portail, la langue de sa fiche.
+    /// </summary>
+    public sealed class LangueInterface
+    {
+        public const string Cookie = "gc-langue";
+        private static readonly string[] Espaces = { "/portail", "/terrain", "/chauffeur" };
+        private readonly IHttpContextAccessor _acces;
+        private readonly ApplicationDbContext _db;
+        private bool? _arabe;
+
+        public LangueInterface(IHttpContextAccessor acces, ApplicationDbContext db) { _acces = acces; _db = db; }
+
+        /// <summary>La page courante fait partie d'un espace traduit.</summary>
+        public bool EspaceTraduit
+        {
+            get
+            {
+                var chemin = _acces.HttpContext?.Request.Path.Value?.ToLowerInvariant() ?? "";
+                return Espaces.Any(e => chemin == e || chemin.StartsWith(e + "/"));
+            }
+        }
+
+        public bool Arabe => _arabe ??= EspaceTraduit && Choix() == "ar";
+
+        private string Choix()
+        {
+            var ctx = _acces.HttpContext;
+            var cookie = ctx?.Request.Cookies[Cookie];
+            if (cookie is "ar" or "fr") return cookie;
+            if (ctx?.User.IsInRole(Securite.Roles.Client) == true)
+            {
+                var id = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                if (id != null && _db.Clients.AsNoTracking().Any(c => c.UtilisateurPortailId == id && c.Langue == LangueClient.Arabe)) return "ar";
+            }
+            return "fr";
+        }
+
+        /// <summary>Texte dans la langue de la page : la traduction arabe si elle existe, sinon le français.</summary>
+        public string T(string fr) => Arabe ? Traductions.Arabe(fr) : fr;
+        public string T(string fr, params object?[] valeurs) => string.Format(T(fr), valeurs);
+        /// <summary>Unité monétaire (« DT » / « د.ت »).</summary>
+        public string DT => Arabe ? "د.ت" : "DT";
+    }
+
+    /// <summary>
+    /// S43 : traductions arabes (texte français exact → arabe). Supposé, à faire relire par un arabophone : il suffit de
+    /// corriger le texte arabe ici. Un texte absent reste en français.
+    /// </summary>
+    public static class Traductions
+    {
+        public static string Arabe(string fr) => Ar.TryGetValue(fr, out var ar) ? ar : fr;
+        public static bool Existe(string fr) => Ar.ContainsKey(fr);
+
+        private static readonly Dictionary<string, string> Ar = new()
+        {
+            // ----- Gabarit -----
+            ["Espace client"] = "فضاء الحريف",
+            ["Commercial"] = "مندوب تجاري",
+            ["Livraisons"] = "التسليم",
+            ["Terrain"] = "الميدان",
+            ["Mes clients"] = "حرفائي",
+            ["Mon espace"] = "فضائي",
+            ["Mon compte"] = "حسابي",
+            ["Commander"] = "اطلب",
+            ["Mes livraisons"] = "تسليماتي",
+            ["Déconnexion"] = "خروج",
+            ["Confidentialité"] = "السرية",
+            ["Ouvrir le menu"] = "فتح القائمة",
+            ["Changer la langue"] = "تغيير اللغة",
+
+            // ----- Portail -----
+            ["Votre compte chez {0}"] = "حسابكم لدى {0}",
+            ["Espace indisponible"] = "الفضاء غير متاح",
+            ["L'espace client n'est pas ouvert pour le moment."] = "فضاء الحرفاء غير مفتوح حاليا.",
+            ["Votre compte n'est relié à aucune fiche client. Contactez-nous."] = "حسابكم غير مربوط بأي بطاقة حريف. اتصلوا بنا.",
+            ["Votre compte client est désactivé. Contactez-nous."] = "حسابكم معطّل. اتصلوا بنا.",
+            ["Factures réglées ({0} dernières)"] = "الفواتير المسددة (آخر {0})",
+            ["Réglée"] = "مسددة",
+            ["du {0}"] = "بتاريخ {0}",
+            ["Prix HT à vos conditions"] = "الأسعار دون اعتبار الأداءات حسب شروطكم",
+            [", remise de {0} % appliquée à la commande"] = "، مع تخفيض {0} % على الطلبية",
+            [". La disponibilité est indicative ; nous confirmons chaque commande."] = ". التوفر تقديري، ونؤكد كل طلبية.",
+            ["Commentaire (facultatif)"] = "ملاحظة (اختياري)",
+            ["Ex. : livraison le matin"] = "مثال: التسليم صباحا",
+            ["Commande {0} envoyée ({1} DT TTC). Nous vous confirmerons la livraison."] = "تم إرسال الطلبية {0} ({1} د.ت بكل الأداءات). سنؤكد لكم موعد التسليم.",
+            ["Votre encours dépasse le plafond accordé : la commande ne peut pas être enregistrée en ligne. Contactez-nous."] = "مديونيتكم تتجاوز السقف الممنوح: لا يمكن تسجيل الطلبية عبر الإنترنت. اتصلوا بنا.",
+
+            // ----- Terrain -----
+            ["{0} client(s). Touchez un client pour voir son compte et prendre une commande."] = "{0} حريف. اضغط على حريف لرؤية حسابه وتسجيل طلبية.",
+            ["Compte non relié"] = "الحساب غير مربوط",
+            ["Votre compte n'est relié à aucune fiche commercial active. Demandez à l'administrateur de le relier (Pilotage > Commerciaux)."] = "حسابك غير مربوط بأي بطاقة مندوب تجاري نشطة. اطلب من المسؤول ربطه.",
+            ["Chercher un client (nom, code, ville)"] = "ابحث عن حريف (الاسم، الرمز، المدينة)",
+            ["Chercher un client"] = "ابحث عن حريف",
+            ["Aucun client"] = "لا يوجد حرفاء",
+            ["Aucun client ne vous est encore attribué."] = "لم يُسند إليك أي حريف بعد.",
+            ["Aucun client ne correspond à la recherche."] = "لا يوجد حريف مطابق للبحث.",
+            ["Encours"] = "المديونية",
+            ["{0} en attente"] = "{0} في الانتظار",
+            ["Appeler"] = "اتصال",
+            ["Appeler {0}"] = "الاتصال بـ {0}",
+            ["remise {0} %"] = "تخفيض {0} %",
+            ["Nouvelle commande"] = "طلبية جديدة",
+            ["Ex. : livrer avant jeudi"] = "مثال: التسليم قبل الخميس",
+            ["Commande {0} envoyée pour {1} : {2} DT TTC."] = "تم إرسال الطلبية {0} لفائدة {1}: {2} د.ت بكل الأداءات.",
+
+            // ----- Commande (catalogue) -----
+            ["Chercher un article (nom, référence)"] = "ابحث عن منتج (الاسم، المرجع)",
+            ["Chercher un article"] = "ابحث عن منتج",
+            ["Articles"] = "المنتجات",
+            ["DT HT"] = "د.ت دون أداءات",
+            ["carton de {0}"] = "كرتونة من {0}",
+            ["En stock"] = "متوفر",
+            ["Stock limité"] = "مخزون محدود",
+            ["Sur commande"] = "حسب الطلب",
+            ["Retirer une pièce de {0}"] = "إنقاص قطعة من {0}",
+            ["Ajouter une pièce de {0}"] = "إضافة قطعة من {0}",
+            ["Quantité de {0}"] = "كمية {0}",
+            ["+1 carton"] = "+1 كرتونة",
+            ["Aucun article ne correspond."] = "لا يوجد منتج مطابق.",
+            ["article"] = "منتج",
+            ["articles"] = "منتجات",
+            ["DT TTC"] = "د.ت بكل الأداءات",
+            ["estimation avant remise"] = "تقدير قبل التخفيض",
+            ["Envoyer la commande"] = "إرسال الطلبية",
+            ["Envoyer cette commande ? Elle sera confirmée par le bureau."] = "إرسال هذه الطلبية؟ سيؤكدها المكتب.",
+            ["Ajoutez au moins un article avec sa quantité."] = "أضف منتجا واحدا على الأقل مع كميته.",
+            ["Les quantités doivent être positives."] = "يجب أن تكون الكميات موجبة.",
+            ["Le commentaire ne doit pas dépasser 500 caractères."] = "يجب ألا تتجاوز الملاحظة 500 حرف.",
+            ["Un des articles n'est plus proposé. Rechargez la page."] = "أحد المنتجات لم يعد معروضا. أعد تحميل الصفحة.",
+
+            // ----- Situation du client -----
+            ["Reste à payer"] = "المتبقي للدفع",
+            ["Dont échu"] = "منه حلّ أجله",
+            ["Crédit disponible"] = "الرصيد المتاح",
+            ["plafond {0} DT, encours {1} DT"] = "السقف {0} د.ت، المديونية {1} د.ت",
+            ["Factures à payer ({0})"] = "فواتير للدفع ({0})",
+            ["Aucune facture en attente de paiement."] = "لا توجد فواتير في انتظار الدفع.",
+            [", échéance {0}"] = "، الاستحقاق {0}",
+            ["sur {0}"] = "من {0}",
+            ["Dernières commandes ({0})"] = "آخر الطلبيات ({0})",
+            ["Aucune commande."] = "لا توجد طلبيات.",
+            ["En attente"] = "في الانتظار",
+            ["Confirmée"] = "مؤكدة",
+            ["En préparation"] = "قيد الإعداد",
+            ["Expédiée"] = "مرسلة",
+            ["Livrée"] = "مسلّمة",
+            ["Annulée"] = "ملغاة",
+
+            // ----- Chauffeur -----
+            ["Pour chaque arrêt : appelez le client, ouvrez l'itinéraire, puis notez « Livré » ou « Non livré »."] = "في كل محطة: اتصل بالحريف، افتح المسار، ثم سجّل «تم التسليم» أو «لم يتم التسليم».",
+            ["Votre compte n'est relié à aucun livreur : demandez à l'administrateur de le relier (Livraisons > Livreurs)."] = "حسابك غير مربوط بأي سائق: اطلب من المسؤول ربطه.",
+            ["Aucune tournée à faire"] = "لا توجد جولة",
+            ["Les tournées préparées pour vous apparaîtront ici."] = "ستظهر هنا الجولات المعدّة لك.",
+            ["Tournée"] = "الجولة",
+            ["{0}/{1} faits"] = "{0}/{1} منجزة",
+            ["BL {0}"] = "وصل التسليم {0}",
+            ["{0} pièce(s)"] = "{0} قطعة",
+            ["Livré"] = "تم التسليم",
+            ["Non livré"] = "لم يتم التسليم",
+            ["À livrer"] = "للتسليم",
+            ["Itinéraire"] = "المسار",
+            ["Reçu par {0}"] = "استلمه {0}",
+            ["Corriger"] = "تصحيح",
+            ["Reçu par"] = "المستلم",
+            ["Encaissé (DT)"] = "المبلغ المقبوض (د.ت)",
+            ["Mode"] = "طريقة الدفع",
+            ["Motif si non livré"] = "السبب إن لم يتم التسليم",
+            ["Ex. : magasin fermé"] = "مثال: المحل مغلق",
+            ["Espèces"] = "نقدا",
+            ["Chèque"] = "صك",
+            ["Traite"] = "كمبيالة",
+            ["Livraison notée."] = "تم تسجيل التسليم.",
+            ["Non-livraison notée."] = "تم تسجيل عدم التسليم.",
+
+            // ----- Documents PDF (libellés bilingues) -----
+            ["FACTURE"] = "فاتورة",
+            ["AVOIR"] = "فاتورة تعديلية",
+            ["DEVIS"] = "عرض أسعار",
+            ["N°"] = "رقم",
+            ["Date"] = "التاريخ",
+            ["Échéance"] = "تاريخ الاستحقاق",
+            ["Valable jusqu'au"] = "صالح إلى غاية",
+            ["Client"] = "الحريف",
+            ["MF"] = "المعرف الجبائي",
+            ["Motif"] = "السبب",
+            ["Désignation"] = "البيان",
+            ["Qté"] = "الكمية",
+            ["PU HT"] = "سعر الوحدة",
+            ["Remise %"] = "التخفيض %",
+            ["TVA %"] = "الأداء %",
+            ["Total HT"] = "المجموع دون أداءات",
+            ["Base HT"] = "القاعدة",
+            ["Montant TVA"] = "مبلغ الأداء",
+            ["Remise globale"] = "تخفيض جملي",
+            ["FODEC"] = "فوداك",
+            ["Total TVA"] = "مجموع الأداء على القيمة المضافة",
+            ["Timbre fiscal"] = "الطابع الجبائي",
+            ["NET À PAYER"] = "الصافي للدفع",
+            ["TOTAL TTC"] = "المجموع بكل الأداءات",
+            ["Montant à encaisser"] = "المبلغ للاستخلاص",
+            ["Pour information :"] = "للإعلام:",
+            ["Page"] = "صفحة",
+            ["Arrêté à la somme de {0} dinars."] = "حُدّد المبلغ بـ {0} دينار.",
+        };
+    }
+}
