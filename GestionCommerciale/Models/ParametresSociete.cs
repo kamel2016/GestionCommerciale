@@ -123,6 +123,15 @@ namespace GestionCommerciale.Models
         [Display(Name = "Compter les commandes en cours (reste à livrer) dans l'encours")]
         public bool EncoursInclutCommandes { get; set; } = true;
 
+        // ============================================
+        // S36 : ACHATS
+        // ============================================
+
+        /// <summary>À chaque réception validée, le prix d'achat de la fiche article prend le coût de revient reçu
+        /// (le coût moyen pondéré est calculé dans tous les cas).</summary>
+        [Display(Name = "Mettre à jour le prix d'achat des articles à chaque réception")]
+        public bool PrixAchatSuitDerniereReception { get; set; }
+
         /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
         /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
         public bool EstCompletPourFacturer() =>

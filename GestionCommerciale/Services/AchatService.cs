@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
@@ -343,6 +343,28 @@ namespace GestionCommerciale.Services
             return (bon, null);
         }
 
+        /// <summary>
+        /// S36 : coût de revient unitaire de chaque ligne. Les frais sont répartis au prorata du montant HT des lignes
+        /// (la dernière ligne reçoit le reste, pour que la somme des parts fasse exactement les frais), puis divisés par la quantité.
+        /// Sans montant HT (lignes gratuites), les frais sont répartis au prorata des quantités.
+        /// </summary>
+        public static Dictionary<LigneBonReception, decimal> CoutsDeRevient(IReadOnlyList<LigneBonReception> lignes, decimal frais)
+        {
+            var resultat = new Dictionary<LigneBonReception, decimal>();
+            var poids = lignes.Select(l => CalculTotaux.Arrondir(l.Quantite * l.PrixUnitaireHT)).ToList();
+            if (poids.Sum() == 0) poids = lignes.Select(l => (decimal)l.Quantite).ToList();
+            var total = poids.Sum();
+            var reparti = 0m;
+            for (var i = 0; i < lignes.Count; i++)
+            {
+                var l = lignes[i];
+                var part = total == 0 ? 0 : i == lignes.Count - 1 ? frais - reparti : CalculTotaux.Arrondir(frais * poids[i] / total);
+                reparti += part;
+                resultat[l] = l.Quantite > 0 ? CalculTotaux.Arrondir(l.PrixUnitaireHT + part / l.Quantite) : l.PrixUnitaireHT;
+            }
+            return resultat;
+        }
+
         /// <summary>Montants du bon au millime, TVA par taux, puis retenue à la source (règle existante, taux du fournisseur).</summary>
         private void CalculerMontants(BonReception bon)
         {
@@ -355,8 +377,10 @@ namespace GestionCommerciale.Services
         }
 
         /// <summary>Valide un brouillon : entrée en stock de chaque ligne, quantité reçue cumulée, statut de la commande mis à jour.</summary>
-        public async Task<(bool Succes, string? Erreur)> ValiderReceptionAsync(int bonReceptionId)
+        /// <param name="fraisApproche">S36 : frais d'approche HT à répartir (null = ceux déjà portés par le bon).</param>
+        public async Task<(bool Succes, string? Erreur)> ValiderReceptionAsync(int bonReceptionId, decimal? fraisApproche = null)
         {
+            if (fraisApproche is < 0 or > PrixMaximal) return (false, "Les frais d'approche doivent être positifs (ou nuls).");
             await using var tx = await _context.Database.BeginTransactionAsync();
             var commandeId = await _context.BonsReception.AsNoTracking()
                 .Where(b => b.Id == bonReceptionId).Select(b => (int?)b.CommandeFournisseurId).FirstOrDefaultAsync();
@@ -396,12 +420,19 @@ namespace GestionCommerciale.Services
                                    $"{g.Key.QuantiteRestante} (commandée {g.Key.Quantite}, déjà reçue {g.Key.QuantiteRecue}).");
             }
 
-            // 2. Entrées en stock et cumul des quantités reçues.
+            // 2. Coût de revient (S36) : prix de la ligne + part des frais d'approche au prorata du montant HT.
+            if (fraisApproche != null) bon.FraisApproche = CalculTotaux.Arrondir(fraisApproche.Value);
+            var couts = CoutsDeRevient(bon.Lignes.ToList(), bon.FraisApproche);
+            var suivrePrix = await _context.ParametresSociete.Select(p => p.PrixAchatSuitDerniereReception).FirstOrDefaultAsync();
+
+            // 3. Entrées en stock (coût moyen pondéré recalculé) et cumul des quantités reçues.
             foreach (var (ligne, ligneCommande) in correspondances)
             {
                 ligne.LigneCommandeFournisseurId = ligneCommande.Id;
+                ligne.CoutRevientUnitaire = couts[ligne];
                 await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.EntreeReception, ligne.Quantite,
-                    $"Bon de réception {bon.NumeroInterne}", bon.NumeroInterne, SourceBonReception, bon.Id);
+                    $"Bon de réception {bon.NumeroInterne}", bon.NumeroInterne, SourceBonReception, bon.Id, couts[ligne]);
+                if (suivrePrix) ligne.Article.PrixAchatHT = couts[ligne];
                 ligneCommande.QuantiteRecue += ligne.Quantite;
             }
 

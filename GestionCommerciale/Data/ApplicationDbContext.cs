@@ -41,6 +41,8 @@ namespace GestionCommerciale.Data
         public DbSet<SequenceDocument> SequencesDocument { get; set; }
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
+        public DbSet<FactureAchat> FacturesAchat { get; set; }               // S36
+        public DbSet<PaiementFournisseur> PaiementsFournisseur { get; set; } // S36
         public DbSet<JournalAction> Journal => Set<JournalAction>();
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
         public DbSet<PrixGrille> PrixGrilles => Set<PrixGrille>();
@@ -225,6 +227,23 @@ namespace GestionCommerciale.Data
                 // S34 : une grille utilisée par des clients ne peut pas être supprimée (on la désactive).
                 entity.HasOne(e => e.GrilleTarifaire).WithMany(g => g.Clients).HasForeignKey(e => e.GrilleTarifaireId).OnDelete(DeleteBehavior.Restrict);
             });
+
+            // ── S36 : achats ─────────────────────────────────
+            modelBuilder.Entity<FactureAchat>(e =>
+            {
+                e.ToTable("FacturesAchat");
+                e.HasIndex(f => f.Numero).IsUnique();
+                e.HasIndex(f => new { f.FournisseurId, f.ReferenceFournisseur });
+                e.HasIndex(f => new { f.Statut, f.DateEcheance });
+                e.HasOne(f => f.Fournisseur).WithMany().HasForeignKey(f => f.FournisseurId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<PaiementFournisseur>(e =>
+            {
+                e.ToTable("PaiementsFournisseur");
+                e.HasOne(p => p.FactureAchat).WithMany(f => f.Paiements).HasForeignKey(p => p.FactureAchatId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<BonReception>().HasOne(b => b.FactureAchat).WithMany(f => f.BonsReception)
+                .HasForeignKey(b => b.FactureAchatId).OnDelete(DeleteBehavior.Restrict);
 
             // ── S35 : portefeuille des effets ────────────────
             modelBuilder.Entity<Reglement>().HasIndex(r => new { r.Etat, r.DateEcheance });
@@ -472,6 +491,7 @@ namespace GestionCommerciale.Data
                 // comportement de l'ancien byte[] (toujours NULL sous SQLite). La concurrence est prouvée sur PostgreSQL (xmin).
                 modelBuilder.Entity<Article>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<Facture>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<FactureAchat>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<Avoir>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<SequenceDocument>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<MouvementStock>().Property(e => e.RowVersion).HasDefaultValue(0u);

@@ -24,7 +24,7 @@ namespace GestionCommerciale.Pages.GoodsReceipt
         public async Task<IActionResult> OnGetAsync(int id)
         {
             var b = await _context.BonsReception.AsNoTracking()
-                .Include(x => x.Fournisseur)
+                .Include(x => x.Fournisseur).Include(x => x.FactureAchat)
                 .Include(x => x.CommandeFournisseur)
                 .Include(x => x.Lignes).ThenInclude(l => l.Article)
                 .FirstOrDefaultAsync(x => x.Id == id);
@@ -33,9 +33,9 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             return Page();
         }
 
-        public async Task<IActionResult> OnPostValiderAsync(int id)
+        public async Task<IActionResult> OnPostValiderAsync(int id, decimal? fraisApproche)
         {
-            var (succes, erreur) = await _achats.ValiderReceptionAsync(id);
+            var (succes, erreur) = await _achats.ValiderReceptionAsync(id, fraisApproche ?? 0m);
             TempData[succes ? "Succes" : "Erreur"] = succes ? "Bon de réception validé : le stock a été mis à jour." : erreur;
             return RedirectToPage(new { id });
         }

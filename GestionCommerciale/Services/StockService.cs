@@ -15,12 +15,12 @@ public class StockService : IStockService
     public async Task EnregistrerMouvementAsync(
         int articleId, TypeMouvementStock type, int quantite,
         string? commentaire = null, string? reference = null,
-        string? sourceType = null, int? sourceId = null)
+        string? sourceType = null, int? sourceId = null, decimal? coutUnitaireEntree = null)
     {
         var article = await _context.Articles.FindAsync(articleId)
             ?? throw new InvalidOperationException($"Article {articleId} introuvable.");
 
-        AppliquerMouvement(article, type, quantite, commentaire, reference, sourceType, sourceId);
+        AppliquerMouvement(article, type, quantite, commentaire, reference, sourceType, sourceId, coutUnitaireEntree);
     }
 
     /// <summary>Quantité maximale par mouvement manuel.</summary>
@@ -84,7 +84,7 @@ public class StockService : IStockService
     /// Ne sauvegarde pas : l'appelant sauvegarde dans SA transaction.
     /// </summary>
     private void AppliquerMouvement(Article article, TypeMouvementStock type, int quantite, string? commentaire,
-        string? reference, string? sourceType, int? sourceId)
+        string? reference, string? sourceType, int? sourceId, decimal? coutUnitaireEntree = null)
     {
         if (quantite <= 0)
             throw new ArgumentException("La quantité doit être strictement positive (le sens est porté par le type).", nameof(quantite));
@@ -100,6 +100,18 @@ public class StockService : IStockService
             throw new InvalidOperationException("Quantité trop grande.");
 
         var avant = article.Quantite;
+
+        // S36 : coût moyen unitaire pondéré. Une entrée d'achat (coût connu) le recalcule ; les autres mouvements sortent
+        // ou rentrent au coût moyen du moment. Article jamais valorisé : son prix d'achat de fiche sert de point de départ.
+        var coutActuel = CoutMoyen(article);
+        decimal coutMouvement = coutActuel;
+        if (sens > 0 && coutUnitaireEntree is { } cout)
+        {
+            article.CMUP = avant <= 0
+                ? cout
+                : CalculTotaux.Arrondir((avant * coutActuel + quantite * cout) / (avant + quantite));
+            coutMouvement = cout;
+        }
         article.Quantite = (int)apres;
         article.DateModification = DateTime.Now;
 
@@ -114,8 +126,11 @@ public class StockService : IStockService
             Reference = reference,
             SourceType = sourceType,
             SourceId = sourceId,
-            Date = DateTime.Now
-            // CoutUnitaire non renseigné : aucune source fiable (Article.CMUP n'est calculé nulle part).
+            Date = DateTime.Now,
+            CoutUnitaire = coutMouvement
         });
     }
+
+    /// <summary>S36 : coût moyen de l'article (CMUP s'il est calculé, sinon prix d'achat de la fiche).</summary>
+    public static decimal CoutMoyen(Article article) => article.CMUP > 0 ? article.CMUP : article.PrixAchatHT;
 }

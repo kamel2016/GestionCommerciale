@@ -56,9 +56,11 @@ builder.Services.AddScoped<AchatService>();   // S20 : commandes fournisseur et 
 builder.Services.AddScoped<ISequenceService, SequenceService>();
 
 builder.Services.AddScoped<IFactureService, FactureService>();
-builder.Services.AddScoped<TarifService>();
+builder.Services.AddScoped<TarifService>();         // S34 : prix proposé selon le client et la quantité
 builder.Services.AddScoped<EncoursService>();       // S35 : encours et plafond de crédit
-builder.Services.AddScoped<PortefeuilleService>();  // S35 : chèques et traites   // S34 : prix proposé selon le client et la quantité
+builder.Services.AddScoped<PortefeuilleService>();  // S35 : chèques et traites
+builder.Services.AddScoped<FactureAchatService>();  // S36 : factures et paiements fournisseurs
+builder.Services.AddScoped<ReapprovisionnementService>();  // S36 : quantités proposées et commandes automatiques
 
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();

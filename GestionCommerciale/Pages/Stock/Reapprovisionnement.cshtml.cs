@@ -1,26 +1,43 @@
-using GestionCommerciale.Data;
-using GestionCommerciale.Models;
+﻿using GestionCommerciale.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 
-namespace TonProjet.Pages.Stock; // adapte au namespace de ton projet
+namespace GestionCommerciale.Pages.Stock;
 
+/// <summary>S36 : articles sous leur stock minimum, quantités proposées et création des commandes fournisseurs.</summary>
 public class ReapprovisionnementModel : PageModel
 {
-    private readonly ApplicationDbContext _context; // remplace par le nom de ton DbContext
+    private readonly ReapprovisionnementService _service;
+    private readonly Securite.Journal _journal;
 
-    public ReapprovisionnementModel(ApplicationDbContext context)
+    public ReapprovisionnementModel(ReapprovisionnementService service, Securite.Journal journal)
     {
-        _context = context;
+        _service = service;
+        _journal = journal;
     }
 
-    public List<Article> ArticlesAReapprovisionner { get; set; } = new();
+    public List<Suggestion> Suggestions { get; private set; } = new();
 
-    public async Task OnGetAsync()
+    [BindProperty] public List<int> Choix { get; set; } = new();
+    [BindProperty] public Dictionary<int, int?> Quantites { get; set; } = new();
+
+    public async Task OnGetAsync() => Suggestions = await _service.SuggestionsAsync();
+
+    public async Task<IActionResult> OnPostAsync()
     {
-        ArticlesAReapprovisionner = await _context.Articles
-            .Where(a => a.Quantite <= a.StockMin)
-            .OrderBy(a => a.Quantite)
-            .ToListAsync();
+        var choix = Choix.Distinct().ToDictionary(id => id, id => Quantites.GetValueOrDefault(id) ?? 0);
+        var (commandes, erreur) = await _service.CreerCommandesAsync(choix);
+        if (commandes.Count > 0)
+        {
+            await _journal.NoterAsync("Réapprovisionnement", $"Commandes fournisseurs créées : {string.Join(", ", commandes)}");
+            TempData["Succes"] = $"{commandes.Count} commande(s) fournisseur créée(s) en brouillon : {string.Join(", ", commandes)}. Vérifiez-les puis confirmez-les.";
+        }
+        if (erreur != null)
+        {
+            ModelState.AddModelError(string.Empty, erreur);
+            Suggestions = await _service.SuggestionsAsync();
+            return Page();
+        }
+        return RedirectToPage("/Commande_Fournisseur/Index");
     }
 }

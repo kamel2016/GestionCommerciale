@@ -27,8 +27,10 @@
         }
         @if (b.Statut == StatutBonReception.Brouillon)
         {
-            <form method="post" asp-page-handler="Valider" asp-route-id="@b.Id" class="m-0"
+            <form method="post" asp-page-handler="Valider" asp-route-id="@b.Id" class="m-0 d-flex gap-2 align-items-center"
                   onsubmit="return confirm('Valider ce bon ? Les quantités entreront en stock.');">
+                <label for="fraisApproche" class="text-muted small mb-0" title="Transport, transit, douane… répartis sur les lignes pour le coût de revient">Frais d'approche HT</label>
+                <input id="fraisApproche" name="fraisApproche" class="form-control form-control-sm" style="max-width:8rem" inputmode="decimal" placeholder="0,000" />
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Valider (entrée en stock)</button>
             </form>
         }
@@ -52,6 +54,14 @@
             <dt>Date de réception</dt><dd>@b.DateReception.ToString("dd/MM/yyyy")</dd>
             <dt>Référence fournisseur</dt><dd>@(b.ReferenceFournisseur ?? "–")</dd>
             <dt>Saisi par</dt><dd>@b.CreatedBy</dd>
+            @if (b.FraisApproche > 0)
+            {
+                <dt>Frais d'approche HT</dt><dd>@FormatMontants.Dinars(b.FraisApproche) DT</dd>
+            }
+            @if (b.FactureAchat != null)
+            {
+                <dt>Facture fournisseur</dt><dd><a asp-page="/Achats/Facture" asp-route-id="@b.FactureAchatId">@b.FactureAchat.Numero</a> (n° @b.FactureAchat.ReferenceFournisseur)</dd>
+            }
             @if (!string.IsNullOrWhiteSpace(b.Commentaire))
             {
                 <dt>Commentaire</dt><dd>@b.Commentaire</dd>
@@ -60,10 +70,14 @@
     </div>
 </section>
 
+@{
+    var avecCout = b.Lignes.Any(l => l.CoutRevientUnitaire != null);
+    var colonnes = avecCout ? 5 : 4;
+}
 <div class="table-responsive">
     <table class="table align-middle">
         <thead>
-            <tr><th>Article</th><th class="text-end">Quantité</th><th class="text-end">PU HT</th><th class="text-end">TVA</th><th class="text-end">Montant HT</th></tr>
+            <tr><th>Article</th><th class="text-end">Quantité</th><th class="text-end">PU HT</th><th class="text-end">TVA</th><th class="text-end">Montant HT</th>@if (avecCout) {<th class="text-end">Coût de revient</th>}</tr>
         </thead>
         <tbody>
             @foreach (var l in b.Lignes.OrderBy(x => x.Id))
@@ -74,18 +88,19 @@
                     <td class="text-end">@FormatMontants.Dinars(l.PrixUnitaireHT)</td>
                     <td class="text-end">@l.TauxTVA.ToString("0.##", FormatMontants.CultureFrancaise) %</td>
                     <td class="text-end">@FormatMontants.Dinars(CalculTotaux.Arrondir(l.Quantite * l.PrixUnitaireHT))</td>
+                    @if (avecCout) {<td class="text-end">@(l.CoutRevientUnitaire is { } c ? FormatMontants.Dinars(c) : "–")</td>}
                 </tr>
             }
         </tbody>
         <tfoot>
-            <tr><th colspan="4" class="text-end">Total HT</th><th class="text-end">@FormatMontants.Dinars(b.MontantHT)</th></tr>
-            <tr><th colspan="4" class="text-end">TVA</th><th class="text-end">@FormatMontants.Dinars(b.MontantTVA)</th></tr>
-            <tr><th colspan="4" class="text-end">Total TTC</th><th class="text-end">@FormatMontants.Dinars(b.MontantTTC) DT</th></tr>
+            <tr><th colspan="@colonnes" class="text-end">Total HT</th><th class="text-end">@FormatMontants.Dinars(b.MontantHT)</th></tr>
+            <tr><th colspan="@colonnes" class="text-end">TVA</th><th class="text-end">@FormatMontants.Dinars(b.MontantTVA)</th></tr>
+            <tr><th colspan="@colonnes" class="text-end">Total TTC</th><th class="text-end">@FormatMontants.Dinars(b.MontantTTC) DT</th></tr>
             @if (b.MontantRetenueSource > 0)
             {
-                <tr><th colspan="4" class="text-end">Retenue à la source (@b.TauxRetenueSource.ToString("0.##", FormatMontants.CultureFrancaise) % du HT)</th>
+                <tr><th colspan="@colonnes" class="text-end">Retenue à la source (@b.TauxRetenueSource.ToString("0.##", FormatMontants.CultureFrancaise) % du HT)</th>
                     <th class="text-end">− @FormatMontants.Dinars(b.MontantRetenueSource)</th></tr>
-                <tr><th colspan="4" class="text-end">Net à payer au fournisseur</th><th class="text-end">@FormatMontants.Dinars(b.NetAPayerFournisseur) DT</th></tr>
+                <tr><th colspan="@colonnes" class="text-end">Net à payer au fournisseur</th><th class="text-end">@FormatMontants.Dinars(b.NetAPayerFournisseur) DT</th></tr>
             }
         </tfoot>
     </table>

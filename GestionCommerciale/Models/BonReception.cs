@@ -57,5 +57,16 @@ namespace GestionCommerciale.Models
         public decimal NetAPayerFournisseur => MontantTTC - MontantRetenueSource;
 
         public virtual ICollection<LigneBonReception> Lignes { get; set; } = new List<LigneBonReception>();
+
+        // ===== S36 =====
+
+        /// <summary>Frais d'approche HT (transport, transit, douane…) répartis sur les lignes au prorata de leur montant HT
+        /// pour calculer le coût de revient. Ils ne changent pas le montant dû au fournisseur.</summary>
+        [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,3)")]
+        public decimal FraisApproche { get; set; }
+
+        /// <summary>Facture fournisseur qui reprend ce bon (le bon est alors « Liquidé »).</summary>
+        public int? FactureAchatId { get; set; }
+        public virtual FactureAchat? FactureAchat { get; set; }
     }
 }

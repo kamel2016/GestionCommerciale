@@ -30,7 +30,8 @@ public interface IStockService
         string? commentaire = null,
         string? reference = null,
         string? sourceType = null,   // ex. "BonLivraison"
-        int? sourceId = null);
+        int? sourceId = null,
+        decimal? coutUnitaireEntree = null);   // S36 : coût de revient d'une entrée d'achat (met à jour le CMUP)
 
     /// <summary>
     /// Mouvement saisi à la main depuis la fiche article. Types autorisés : entrée réception, retour client,
@@ -47,4 +48,4 @@ public interface IStockService
         int quantite,
         string? motif,
         CancellationToken cancellationToken = default);
-}
+}

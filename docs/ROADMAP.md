@@ -735,3 +735,37 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   impayé, droits), scripts SQL = modèle, 1073 tests SQLite, 95 PostgreSQL ; parcours navigateur réel (échéance visible
   seulement pour chèque et traite, bordereau REM-2026-00002 en PDF, encaissement, impayé qui rouvre la facture, commande
   bloquée pour le vendeur, forcée par l'administrateur avec trace au journal) ; robots 95 et 58 écrans sans problème.
+
+### S36 – Achats complets (2026-12-23, branche `s36-achats` créée depuis `s35-credit`)
+- **Factures fournisseurs** (« Achats > Factures fournisseurs », rôles Stock et Admin) : une facture reprend un ou plusieurs
+  bons de réception validés du fournisseur, qui passent « Liquidé » (statut qui existait sans être utilisé [V]) et ne
+  peuvent plus être annulés. Montants = somme des bons (+ timbre fiscal, case à cocher), retenue à la source reprise des
+  bons, net à payer. Le total imprimé sur la facture papier se saisit pour contrôle : l'écart est signalé avant et après
+  l'enregistrement. Un même n° de facture ne peut pas être saisi deux fois pour un fournisseur. Échéance = date + délai de
+  paiement du fournisseur (modifiable). Numérotation interne `FF-AAAA-NNNNN`. Annulation (motif, sans paiement actif) :
+  les bons redeviennent à facturer.
+- **Paiements fournisseurs** : plusieurs paiements par facture (espèces, chèque, virement, carte, traite avec échéance),
+  annulables avec motif. Liste « À payer » par échéance, indicateurs (total dû, échu, à payer sous 7 jours, bons à
+  facturer), reste à payer sur la fiche fournisseur. Tout est noté au journal.
+- **Coût de revient et coût moyen pondéré** : le champ CMUP de l'article existait sans être calculé [V]. À la validation
+  d'une réception, des **frais d'approche** HT (transport, transit, douane) peuvent être saisis ; ils sont répartis sur les
+  lignes au prorata du montant HT → coût de revient unitaire, affiché sur le bon. Le CMUP est recalculé à chaque
+  réception ; chaque mouvement de stock porte désormais son coût (entrée : coût de revient ; autres : CMUP du moment).
+  Réglage (désactivé par défaut) : le prix d'achat de la fiche article prend le dernier coût de revient.
+- **Réapprovisionnement** : la page « À réapprovisionner » propose une quantité par article (stock maximum, à défaut
+  2 × stock minimum, moins le stock et ce qui est déjà commandé), au prix de gros du fournisseur habituel, groupée par
+  fournisseur ; un clic crée une commande fournisseur brouillon par fournisseur (à vérifier puis confirmer).
+- **Migration `S36Achats`** : tables `FacturesAchat`, `PaiementsFournisseur`, colonnes `BonsReception.FraisApproche`,
+  `BonsReception.FactureAchatId`, `LignesBonReception.CoutRevientUnitaire`, 1 réglage. Aucune donnée existante modifiée.
+  Script relu : `docs/migrations/S36-achats.sql`. **Base déjà remplie : à appliquer à la main AVANT de déployer**
+  (après S34 et S35). Jamais sans accord.
+- **Supposé, à confirmer** : article jamais valorisé → son prix d'achat de fiche sert de coût de départ du CMUP ; les
+  frais d'approche sont répartis au prorata de la valeur (pas du poids ni du volume) ; les frais sont saisis en DT HT
+  (la conversion des achats en devises reste celle de la fiche article : **information manquante** sur la façon dont les
+  importateurs veulent saisir le cours, à voir avec le comptable) ; les factures fournisseurs sont gérées par les rôles
+  Stock et Admin (pas Vente).
+- **Vérifié** : 7 tests (répartition des frais, CMUP, facture multi-bons, doublon, paiements, annulations, retenue,
+  réapprovisionnement, droits), 1 test PostgreSQL (facture, paiement, n° insensible à la casse, version de ligne),
+  1079 tests SQLite, 96 PostgreSQL ; parcours navigateur réel (réapprovisionnement → commande CF-2026-00002 → réception
+  avec 12,500 DT de frais → coût 100,625 et CMUP 70,583 vérifiés en base → facture FF-2026-00001 avec contrôle d'écart →
+  virement puis traite → « Payée ») ; robots 105, 58 et 41 écrans sans problème.

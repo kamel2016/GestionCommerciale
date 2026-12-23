@@ -181,6 +181,17 @@
         </div>
     </section>
 
+    <section class="panel mb-4" id="achats">
+        <div class="panel-head"><h2 class="h6 mb-0">Achats</h2></div>
+        <div class="panel-body">
+            <div class="form-check">
+                <input asp-for="Parametres.PrixAchatSuitDerniereReception" class="form-check-input" />
+                <label asp-for="Parametres.PrixAchatSuitDerniereReception" class="form-check-label"></label>
+            </div>
+            <div class="form-text">Le coût moyen pondéré (prix + frais d'approche) est calculé à chaque réception validée, que cette case soit cochée ou non.</div>
+        </div>
+    </section>
+
     <section class="panel mb-4" id="credit">
         <div class="panel-head"><h2 class="h6 mb-0">Crédit client</h2></div>
         <div class="panel-body">

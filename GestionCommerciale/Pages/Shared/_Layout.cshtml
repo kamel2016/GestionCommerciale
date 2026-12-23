@@ -90,6 +90,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Fournisseur/Index"><i class="fa-solid fa-file-signature"></i>Commandes fournisseur</a>
                         @{ a = Actif(new[] { "/goodsreceipt" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/GoodsReceipt/Index"><i class="fa-solid fa-dolly"></i>Bons de réception</a>
+                        @{ a = Actif(new[] { "/achats" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Achats/Index"><i class="fa-solid fa-file-invoice-dollar"></i>Factures fournisseurs</a>
                         @{ a = Actif(new[] { "/fournisseurs" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Fournisseurs/Index"><i class="fa-solid fa-industry"></i>Fournisseurs</a>
                     </div>
