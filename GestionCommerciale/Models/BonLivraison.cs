@@ -24,6 +24,9 @@ namespace GestionCommerciale.Models
 
         public string? Commentaire { get; set; }
 
+        /// <summary>S37 : dépôt d'où la marchandise est sortie (null : dépôt principal).</summary>
+        public int? DepotId { get; set; }
+
         public ICollection<LigneBonLivraison> Lignes { get; set; } = new List<LigneBonLivraison>();
 
         public decimal TotalHT => Lignes.Sum(l => l.TotalHT);

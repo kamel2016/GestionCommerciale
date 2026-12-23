@@ -257,7 +257,8 @@ namespace GestionCommerciale.Services
         private static bool EstViolationNumeroBonLivraison(DbUpdateException ex)
             => Helpers.ErreursSql.EstDoublon(ex, "IX_BonsLivraison_Numero", "BonsLivraison.Numero");
 
-        public async Task<(bool Succes, string? Erreur)> ValiderAsync(int bonLivraisonId)
+        /// <param name="depotId">S37 : dépôt d'expédition (null : dépôt principal).</param>
+        public async Task<(bool Succes, string? Erreur)> ValiderAsync(int bonLivraisonId, int? depotId = null)
         {
             await using var tx = await _context.Database.BeginTransactionAsync();
 
@@ -316,7 +317,7 @@ namespace GestionCommerciale.Services
                 try
                 {
                     await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.SortieLivraison, ligne.Quantite,
-                        $"Bon de livraison {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID);
+                        $"Bon de livraison {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID, depotId: depotId);
                 }
                 catch (InvalidOperationException ex)   // stock insuffisant (par exemple deux lignes du même article)
                 {
@@ -326,6 +327,8 @@ namespace GestionCommerciale.Services
                 if (ligne.LigneCommandeClient != null)
                     ligne.LigneCommandeClient.QuantiteLivree += ligne.Quantite;
             }
+
+            bl.DepotId = depotId;   // S37
 
             // 3. Statut de la commande
             if (bl.CommandeClient != null)
@@ -384,7 +387,7 @@ namespace GestionCommerciale.Services
                 {
                     // Mouvement inverse (jamais de suppression du mouvement d'origine), type dédié, quantité positive.
                     await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.EntreeAnnulationLivraison, ligne.Quantite,
-                        $"Annulation BL {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID);
+                        $"Annulation BL {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID, depotId: bl.DepotId);
 
                     if (ligne.LigneCommandeClient != null)
                         ligne.LigneCommandeClient.QuantiteLivree -= ligne.Quantite;

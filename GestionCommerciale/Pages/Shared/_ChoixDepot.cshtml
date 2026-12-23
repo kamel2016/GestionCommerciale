@@ -1,0 +1,13 @@
+﻿@model GestionCommerciale.Services.ChoixDepot
+@* S37 : choix du dépôt (rien n'est affiché si la gestion multi-dépôts est désactivée : dépôt principal). *@
+@if (Model.Actif)
+{
+    var id = "depot-" + Guid.NewGuid().ToString("N")[..6];
+    <label for="@id" class="text-muted small mb-0">Dépôt</label>
+    <select id="@id" name="depotId" class="form-select form-select-sm" style="max-width:14rem">
+        @foreach (var d in Model.Depots)
+        {
+            <option value="@d.Id" selected="@(d.Id == Model.PrincipalId)">@d.Nom</option>
+        }
+    </select>
+}

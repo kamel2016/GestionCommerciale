@@ -1,5 +1,6 @@
 ﻿@page
 @model GestionCommerciale.Pages.Stock.InventaireModel
+@inject GestionCommerciale.Services.DepotService Depots
 @{
     ViewData["Title"] = "Inventaire";
 }
@@ -41,6 +42,14 @@
     <select asp-for="Categorie" asp-items="Model.Categories" class="form-select w-auto" onchange="this.form.submit()" aria-label="Catégorie">
         <option value="">Tout le stock</option>
     </select>
+    @{ var choixDepot = await Depots.ChoixAsync(); }
+    @if (choixDepot.Actif)
+    {
+        <select name="Depot" class="form-select w-auto" onchange="this.form.submit()" aria-label="Dépôt compté">
+            <option value="">Tous les dépôts</option>
+            @foreach (var d in choixDepot.Depots) { <option value="@d.Id" selected="@(Model.Depot == d.Id)">@d.Nom</option> }
+        </select>
+    }
     <div class="recherche">
         <div class="champ-recherche">
             <i class="fa-solid fa-barcode" aria-hidden="true"></i>
@@ -51,8 +60,9 @@
     <noscript><button type="submit" class="btn btn-secondary">Afficher</button></noscript>
 </form>
 
-<form method="post" id="form-inventaire" data-brouillon="inventaire:@(Model.Categorie?.ToString() ?? "tout")" data-restaurer="@(Model.StocksChanges.Any() ? "oui" : "non")">
+<form method="post" id="form-inventaire" data-brouillon="inventaire:@(Model.Categorie?.ToString() ?? "tout"):@(Model.Depot?.ToString() ?? "tous")" data-restaurer="@(Model.StocksChanges.Any() ? "oui" : "non")">
     <input type="hidden" asp-for="Comptes" />
+    <input type="hidden" name="Depot" value="@Model.Depot" />
     <div class="tableau">
         @if (Model.Lignes.Any())
         {

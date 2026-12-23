@@ -206,7 +206,7 @@ public class EditModel : PageModel
         // La page ne fait que transmettre type, quantité et motif : le signe, le contrôle du stock
         // et l'historique (QuantiteAvant / QuantiteApres) sont gérés par StockService.
         var resultat = await _stock.EnregistrerMouvementManuelAsync(
-            articleId, NewStock.Type, NewStock.Quantite, NewStock.Commentaire);
+            articleId, NewStock.Type, NewStock.Quantite, NewStock.Commentaire, depotId: Request.HasFormContentType && int.TryParse(Request.Form["depotId"], out var d) ? d : null);
 
         if (resultat.Introuvable) return NotFound();
 
@@ -294,5 +294,12 @@ public class EditModel : PageModel
             .ThenByDescending(m => m.ID)
             .Take(50)
             .ToListAsync();
+
+        // S37 : stock par dépôt (affiché seulement s'il y a plusieurs dépôts)
+        var depots = HttpContext?.RequestServices?.GetService(typeof(Services.DepotService)) as Services.DepotService;
+        if (depots != null && await _context.Depots.CountAsync() > 1)
+            StockParDepot = await depots.StockArticleAsync(articleId);
     }
+
+    public List<(Depot Depot, int Quantite)> StockParDepot { get; private set; } = new();
 }

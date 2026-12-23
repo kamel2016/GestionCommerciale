@@ -378,7 +378,8 @@ namespace GestionCommerciale.Services
 
         /// <summary>Valide un brouillon : entrée en stock de chaque ligne, quantité reçue cumulée, statut de la commande mis à jour.</summary>
         /// <param name="fraisApproche">S36 : frais d'approche HT à répartir (null = ceux déjà portés par le bon).</param>
-        public async Task<(bool Succes, string? Erreur)> ValiderReceptionAsync(int bonReceptionId, decimal? fraisApproche = null)
+        /// <param name="depotId">S37 : dépôt de réception (null : dépôt principal).</param>
+        public async Task<(bool Succes, string? Erreur)> ValiderReceptionAsync(int bonReceptionId, decimal? fraisApproche = null, int? depotId = null)
         {
             if (fraisApproche is < 0 or > PrixMaximal) return (false, "Les frais d'approche doivent être positifs (ou nuls).");
             await using var tx = await _context.Database.BeginTransactionAsync();
@@ -430,13 +431,18 @@ namespace GestionCommerciale.Services
             {
                 ligne.LigneCommandeFournisseurId = ligneCommande.Id;
                 ligne.CoutRevientUnitaire = couts[ligne];
-                await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.EntreeReception, ligne.Quantite,
-                    $"Bon de réception {bon.NumeroInterne}", bon.NumeroInterne, SourceBonReception, bon.Id, couts[ligne]);
+                try
+                {
+                    await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.EntreeReception, ligne.Quantite,
+                        $"Bon de réception {bon.NumeroInterne}", bon.NumeroInterne, SourceBonReception, bon.Id, couts[ligne], depotId);
+                }
+                catch (InvalidOperationException ex) { _context.ChangeTracker.Clear(); return (false, ex.Message); }   // dépôt inactif ou introuvable
                 if (suivrePrix) ligne.Article.PrixAchatHT = couts[ligne];
                 ligneCommande.QuantiteRecue += ligne.Quantite;
             }
 
             MettreAJourStatutCommande(commande);
+            bon.DepotId = depotId;
             bon.Statut = StatutBonReception.Valide;
             bon.DateModification = DateTime.Now;
             await _context.SaveChangesAsync();
@@ -476,8 +482,16 @@ namespace GestionCommerciale.Services
                 }
                 foreach (var ligne in bon.Lignes)
                 {
-                    await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.SortieAnnulationReception, ligne.Quantite,
-                        $"Annulation du bon de réception {bon.NumeroInterne}", bon.NumeroInterne, SourceBonReception, bon.Id);
+                    try
+                    {
+                        await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.SortieAnnulationReception, ligne.Quantite,
+                            $"Annulation du bon de réception {bon.NumeroInterne}", bon.NumeroInterne, SourceBonReception, bon.Id, depotId: bon.DepotId);
+                    }
+                    catch (InvalidOperationException ex)   // S37 : marchandise déjà sortie de ce dépôt (vendue ou transférée)
+                    {
+                        _context.ChangeTracker.Clear();
+                        return (false, "Impossible d'annuler : " + ex.Message);
+                    }
                     var ligneCommande = bon.CommandeFournisseur.LignesCommande.FirstOrDefault(l => l.Id == ligne.LigneCommandeFournisseurId);
                     if (ligneCommande != null) ligneCommande.QuantiteRecue = Math.Max(0, ligneCommande.QuantiteRecue - ligne.Quantite);
                 }

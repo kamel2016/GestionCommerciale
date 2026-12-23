@@ -1,0 +1,141 @@
+﻿@page
+@model GestionCommerciale.Pages.Stock.DepotsModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Dépôts";
+    var actifs = Model.Depots.Where(d => d.Depot.EstActif).ToList();
+}
+
+<header class="page-head">
+    <div>
+        <h1>Dépôts</h1>
+        <p class="page-sous-titre">Lieux de stockage et transferts de marchandise entre eux. Le stock total d'un article est la somme de ses dépôts.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+@if (!Model.MultiActif)
+{
+    <div class="alert alert-info">La gestion de plusieurs dépôts est désactivée : tout le stock est dans le dépôt principal.
+        @if (User.IsInRole(GestionCommerciale.Securite.Roles.Admin)) { <a asp-page="/Parametres/Index" asp-fragment="depots">Activer dans les paramètres</a> }</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <section class="tableau">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Code</th><th>Dépôt</th><th class="text-end">Articles en stock</th><th class="text-end">Pièces</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.Depots)
+                        {
+                            <tr class="@(l.Depot.EstActif ? "" : "text-muted")">
+                                <td class="numero-doc">@l.Depot.Code</td>
+                                <td>@l.Depot.Nom @if (l.Depot.EstPrincipal) {<span class="statut statut-info ms-1">Principal</span>} @if (!l.Depot.EstActif) {<span class="statut statut-neutre ms-1">Inactif</span>}
+                                    @if (l.Depot.Adresse != null) {<div class="form-text mt-0">@l.Depot.Adresse</div>}</td>
+                                <td class="text-end">@FormatMontants.Entier(l.Articles)</td>
+                                <td class="text-end">@FormatMontants.Entier(l.Pieces)</td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-modifier='@Json.Serialize(new { id = l.Depot.Id, code = l.Depot.Code, nom = l.Depot.Nom, adresse = l.Depot.Adresse, actif = l.Depot.EstActif })'>Modifier</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="panel">
+            <div class="panel-head"><h2 id="titre-depot">Nouveau dépôt</h2></div>
+            <form method="post" asp-page-handler="Depot" class="panel-body row g-2" id="form-depot">
+                <input type="hidden" name="DepotId" id="DepotId" />
+                <div class="col-4"><label for="Code" class="form-label">Code</label><input name="Code" id="Code" class="form-control" maxlength="10" required /></div>
+                <div class="col-8"><label for="Nom" class="form-label">Nom</label><input name="Nom" id="Nom" class="form-control" maxlength="60" required placeholder="Ex. : Entrepôt Sfax" /></div>
+                <div class="col-12"><label for="Adresse" class="form-label">Adresse</label><input name="Adresse" id="Adresse" class="form-control" maxlength="200" /></div>
+                <div class="col-12 form-check ms-2"><input type="checkbox" name="Actif" id="Actif" value="true" class="form-check-input" checked /><label for="Actif" class="form-check-label">Actif</label></div>
+                <div class="col-12"><button class="btn btn-primary">Enregistrer</button> <button type="reset" class="btn btn-secondary" id="nouveau-depot">Nouveau</button></div>
+            </form>
+        </section>
+    </div>
+</div>
+
+@if (actifs.Count > 1)
+{
+    <section class="panel mt-4">
+        <div class="panel-head"><h2>Transférer de la marchandise</h2></div>
+        <form method="post" asp-page-handler="Transfert" class="panel-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><label for="Source" class="form-label">Depuis</label>
+                    <select name="Source" id="Source" class="form-select">@foreach (var d in actifs) { <option value="@d.Depot.Id">@d.Depot.Nom</option> }</select></div>
+                <div class="col-md-4"><label for="Destination" class="form-label">Vers</label>
+                    <select name="Destination" id="Destination" class="form-select">@foreach (var d in actifs) { <option value="@d.Depot.Id" selected="@(d == actifs[1])">@d.Depot.Nom</option> }</select></div>
+                <div class="col-md-4"><label for="Commentaire" class="form-label">Commentaire</label><input name="Commentaire" id="Commentaire" class="form-control" maxlength="250" /></div>
+            </div>
+            <table class="table align-middle" id="lignes-transfert">
+                <thead><tr><th>Article</th><th style="width:9rem" class="text-end">Quantité</th><th style="width:3rem"></th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><select name="ArticleIds" class="form-select" aria-label="Article"><option value="0">-- Article --</option>@foreach (var a in Model.Articles) { <option value="@a.Id">@a.Libelle</option> }</select></td>
+                        <td><input name="Quantites" type="number" min="1" step="1" class="form-control text-end" aria-label="Quantité" /></td>
+                        <td><button type="button" class="btn btn-sm btn-secondary" data-retirer aria-label="Retirer la ligne">×</button></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-secondary" id="ajouter-ligne">Ajouter une ligne</button>
+            <button class="btn btn-primary">Transférer</button>
+        </form>
+    </section>
+}
+
+<section class="tableau mt-4">
+    <div class="panel-head"><h2>Derniers transferts</h2></div>
+    @if (!Model.Transferts.Any())
+    {
+        <div class="vide"><p class="vide-titre">Aucun transfert</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Date</th><th>N°</th><th>Depuis</th><th>Vers</th><th class="text-end">Pièces</th><th>Par</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Transferts)
+                    {
+                        <tr><td>@t.Date.ToString("dd/MM/yyyy HH:mm")</td><td class="numero-doc">@t.Numero</td><td>@t.DepotSource.Nom</td><td>@t.DepotDestination.Nom</td>
+                            <td class="text-end">@FormatMontants.Entier(t.Lignes.Sum(l => l.Quantite))</td><td>@t.Utilisateur</td><td>@t.Commentaire</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+    (function () {
+        document.querySelectorAll('[data-modifier]').forEach(b => b.addEventListener('click', () => {
+            const d = JSON.parse(b.dataset.modifier);
+            document.getElementById('DepotId').value = d.id; document.getElementById('Code').value = d.code;
+            document.getElementById('Nom').value = d.nom; document.getElementById('Adresse').value = d.adresse || '';
+            document.getElementById('Actif').checked = d.actif;
+            document.getElementById('titre-depot').textContent = 'Modifier « ' + d.nom + ' »';
+            document.getElementById('Nom').focus();
+        }));
+        document.getElementById('nouveau-depot').addEventListener('click', () => {
+            document.getElementById('DepotId').value = ''; document.getElementById('titre-depot').textContent = 'Nouveau dépôt';
+        });
+        const table = document.getElementById('lignes-transfert');
+        if (!table) return;
+        const corps = table.querySelector('tbody'), modele = corps.rows[0].cloneNode(true);
+        document.getElementById('ajouter-ligne').addEventListener('click', () => {
+            const l = modele.cloneNode(true); l.querySelectorAll('input').forEach(i => i.value = ''); corps.appendChild(l); l.querySelector('select').focus();
+        });
+        corps.addEventListener('click', e => { if (e.target.matches('[data-retirer]') && corps.rows.length > 1) e.target.closest('tr').remove(); });
+    })();
+    </script>
+}

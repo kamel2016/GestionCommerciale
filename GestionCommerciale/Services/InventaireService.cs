@@ -54,16 +54,20 @@ namespace GestionCommerciale.Services
             _db = db; _stock = stock; _numerotation = numerotation; _journal = journal;
         }
 
-        public Task<List<LigneFeuille>> FeuilleAsync(int? categorieId = null)
+        /// <param name="depotId">S37 : dépôt compté (null : tout le stock, comme avant les dépôts).</param>
+        public async Task<List<LigneFeuille>> FeuilleAsync(int? categorieId = null, int? depotId = null)
         {
             var q = _db.Articles.AsNoTracking().Where(a => a.EstActif);
             if (categorieId != null) q = q.Where(a => a.CategoryId == categorieId);
-            return q.OrderBy(a => a.Category != null ? a.Category.Name : "~").ThenBy(a => a.Reference)
+            var lignes = await q.OrderBy(a => a.Category != null ? a.Category.Name : "~").ThenBy(a => a.Reference)
                 .Select(a => new LigneFeuille(a.ID, a.Reference, a.Libelle, a.CodeBarre, a.Category != null ? a.Category.Name : "Sans catégorie", a.Quantite, a.PrixAchatHT))
                 .ToListAsync();
+            if (depotId == null) return lignes;
+            var parDepot = await new DepotService(_db, _numerotation, _journal).QuantitesDepotAsync(depotId.Value);
+            return lignes.Select(l => l with { StockTheorique = parDepot.GetValueOrDefault(l.ArticleId) }).ToList();
         }
 
-        public async Task<ResultatInventaire> ValiderAsync(IReadOnlyCollection<Comptage> comptages, string? motif, DateTime date)
+        public async Task<ResultatInventaire> ValiderAsync(IReadOnlyCollection<Comptage> comptages, string? motif, DateTime date, int? depotId = null)
         {
             if (comptages.Count == 0) return new ResultatInventaire { Erreur = "Aucune quantité comptée : saisissez au moins une ligne." };
             if (comptages.Any(c => c.Compte < 0 || c.Compte > StockService.QuantiteMaximaleParMouvement))
@@ -78,11 +82,17 @@ namespace GestionCommerciale.Services
             var articles = await _db.Articles.Where(a => ids.Contains(a.ID)).ToDictionaryAsync(a => a.ID);
             if (articles.Count != ids.Count) return new ResultatInventaire { Erreur = "Un des articles comptés n'existe plus." };
 
-            var changes = comptages.Where(c => articles[c.ArticleId].Quantite != c.StockAffiche)
-                .Select(c => (articles[c.ArticleId].Reference, c.StockAffiche, articles[c.ArticleId].Quantite)).ToList();
+            // S37 : avec un dépôt, le théorique est le stock de ce dépôt.
+            var theorique = new Dictionary<int, int>();
+            var stockService = new StockService(_db);
+            foreach (var a in articles.Values)
+                theorique[a.ID] = depotId == null ? a.Quantite : (await stockService.StockDepotAsync(a, depotId)).Quantite;
+
+            var changes = comptages.Where(c => theorique[c.ArticleId] != c.StockAffiche)
+                .Select(c => (articles[c.ArticleId].Reference, c.StockAffiche, theorique[c.ArticleId])).ToList();
             if (changes.Count > 0) return new ResultatInventaire { StocksChanges = changes };
 
-            var ecarts = comptages.Select(c => { var a = articles[c.ArticleId]; return new EcartInventaire(a.ID, a.Reference, a.Libelle, a.Quantite, c.Compte, a.PrixAchatHT); })
+            var ecarts = comptages.Select(c => { var a = articles[c.ArticleId]; return new EcartInventaire(a.ID, a.Reference, a.Libelle, theorique[a.ID], c.Compte, a.PrixAchatHT); })
                 .Where(e => e.Ecart != 0).OrderBy(e => e.Reference).ToList();
 
             string? numero = null;
@@ -94,7 +104,7 @@ namespace GestionCommerciale.Services
                     var commentaire = $"Inventaire {numero} : compté {e.Compte}, théorique {e.Theorique}" + (motif == null ? "" : $" – {motif}");
                     await _stock.EnregistrerMouvementAsync(e.ArticleId,
                         e.Ecart > 0 ? TypeMouvementStock.AjustementPositif : TypeMouvementStock.AjustementNegatif,
-                        Math.Abs(e.Ecart), commentaire, numero, Source);
+                        Math.Abs(e.Ecart), commentaire, numero, Source, depotId: depotId);
                 }
                 await _db.SaveChangesAsync();
             }

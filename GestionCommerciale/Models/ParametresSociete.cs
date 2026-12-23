@@ -124,6 +124,18 @@ namespace GestionCommerciale.Models
         public bool EncoursInclutCommandes { get; set; } = true;
 
         // ============================================
+        // S37 : DÉPÔTS ET CONDITIONNEMENTS
+        // ============================================
+
+        /// <summary>Plusieurs dépôts : choix du dépôt sur les réceptions, livraisons, mouvements et inventaires ; transferts.</summary>
+        [Display(Name = "Gérer plusieurs dépôts")]
+        public bool MultiDepotsActif { get; set; }
+
+        /// <summary>Saisie des quantités en cartons (pour les articles qui ont un nombre de pièces par carton).</summary>
+        [Display(Name = "Saisir les quantités en cartons")]
+        public bool VenteAuCartonActive { get; set; }
+
+        // ============================================
         // S36 : ACHATS
         // ============================================
 

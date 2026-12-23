@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
@@ -126,6 +126,7 @@ namespace GestionCommerciale.Services
                 Fodec = article.Fodec,
                 StockMin = article.StockMin,
                 StockMax = article.StockMax,
+                PiecesParCarton = article.PiecesParCarton,   // S37
                 EstActif = article.EstActif,
                 Description = article.Description,
                 Marque = article.Marque,
@@ -182,6 +183,7 @@ namespace GestionCommerciale.Services
             article.Fodec = saisie.Fodec;
             article.StockMin = saisie.StockMin;
             article.StockMax = saisie.StockMax;
+            article.PiecesParCarton = saisie.PiecesParCarton;   // S37
             article.EstActif = saisie.EstActif;
             article.Description = saisie.Description;
             article.Marque = saisie.Marque;

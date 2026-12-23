@@ -33,9 +33,9 @@ namespace GestionCommerciale.Pages.GoodsReceipt
             return Page();
         }
 
-        public async Task<IActionResult> OnPostValiderAsync(int id, decimal? fraisApproche)
+        public async Task<IActionResult> OnPostValiderAsync(int id, decimal? fraisApproche, int? depotId = null)
         {
-            var (succes, erreur) = await _achats.ValiderReceptionAsync(id, fraisApproche ?? 0m);
+            var (succes, erreur) = await _achats.ValiderReceptionAsync(id, fraisApproche ?? 0m, depotId);
             TempData[succes ? "Succes" : "Erreur"] = succes ? "Bon de réception validé : le stock a été mis à jour." : erreur;
             return RedirectToPage(new { id });
         }

@@ -105,6 +105,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Inventaire"><i class="fa-solid fa-clipboard-check"></i>Inventaire</a>
                         @{ a = Actif(new[] { "/stock/reapprovisionnement" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Reapprovisionnement"><i class="fa-solid fa-triangle-exclamation"></i>À réapprovisionner</a>
+                        @{ a = Actif(new[] { "/stock/depots" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Depots"><i class="fa-solid fa-warehouse"></i>Dépôts</a>
                     </div>
                 }
 
@@ -164,6 +166,12 @@ else
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (User.Identity?.IsAuthenticated == true && Context.RequestServices.GetService(typeof(GestionCommerciale.Services.ConditionnementService)) is GestionCommerciale.Services.ConditionnementService conditionnements
+         && await conditionnements.CartonsJsonAsync() is string cartonsJson)
+    {
+        <script>window.GC_CARTONS = @Html.Raw(cartonsJson);</script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/carton.js" asp-append-version="true"></script>
 </body>
 </html>

@@ -65,6 +65,9 @@ namespace GestionCommerciale.Models
         [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,3)")]
         public decimal FraisApproche { get; set; }
 
+        /// <summary>S37 : dépôt où la marchandise est entrée (null : dépôt principal).</summary>
+        public int? DepotId { get; set; }
+
         /// <summary>Facture fournisseur qui reprend ce bon (le bon est alors « Liquidé »).</summary>
         public int? FactureAchatId { get; set; }
         public virtual FactureAchat? FactureAchat { get; set; }

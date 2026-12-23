@@ -32,11 +32,11 @@ namespace GestionCommerciale.Pages.BonsLivraison
             return Page();
         }
 
-        public async Task<IActionResult> OnPostValiderAsync(int id)
+        public async Task<IActionResult> OnPostValiderAsync(int id, int? depotId = null)
         {
             try
             {
-                var (succes, erreur) = await _service.ValiderAsync(id);
+                var (succes, erreur) = await _service.ValiderAsync(id, depotId);
                 if (succes) TempData["SuccessMessage"] = "Bon de livraison validé, stock mis à jour.";
                 else TempData["ErrorMessage"] = erreur;
             }

@@ -82,6 +82,8 @@ namespace GestionCommerciale.Pages.Parametres
             existant.EncoursInclutEffets = Parametres.EncoursInclutEffets;
             existant.EncoursInclutCommandes = Parametres.EncoursInclutCommandes;
             existant.PrixAchatSuitDerniereReception = Parametres.PrixAchatSuitDerniereReception;   // S36
+            existant.MultiDepotsActif = Parametres.MultiDepotsActif;                               // S37
+            existant.VenteAuCartonActive = Parametres.VenteAuCartonActive;
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

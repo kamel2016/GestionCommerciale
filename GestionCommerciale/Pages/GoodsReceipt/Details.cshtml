@@ -1,5 +1,6 @@
 ﻿@page "{id:int}"
 @model GestionCommerciale.Pages.GoodsReceipt.DetailsModel
+@inject GestionCommerciale.Services.DepotService Depots
 @using GestionCommerciale.Enums
 @using GestionCommerciale.Helpers
 @using GestionCommerciale.Services
@@ -31,6 +32,7 @@
                   onsubmit="return confirm('Valider ce bon ? Les quantités entreront en stock.');">
                 <label for="fraisApproche" class="text-muted small mb-0" title="Transport, transit, douane… répartis sur les lignes pour le coût de revient">Frais d'approche HT</label>
                 <input id="fraisApproche" name="fraisApproche" class="form-control form-control-sm" style="max-width:8rem" inputmode="decimal" placeholder="0,000" />
+                <partial name="_ChoixDepot" model="await Depots.ChoixAsync()" />
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Valider (entrée en stock)</button>
             </form>
         }

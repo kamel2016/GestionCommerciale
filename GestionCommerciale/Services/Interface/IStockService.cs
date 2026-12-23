@@ -31,7 +31,8 @@ public interface IStockService
         string? reference = null,
         string? sourceType = null,   // ex. "BonLivraison"
         int? sourceId = null,
-        decimal? coutUnitaireEntree = null);   // S36 : coût de revient d'une entrée d'achat (met à jour le CMUP)
+        decimal? coutUnitaireEntree = null,    // S36 : coût de revient d'une entrée d'achat (met à jour le CMUP)
+        int? depotId = null);                  // S37 : dépôt (null : dépôt principal)
 
     /// <summary>
     /// Mouvement saisi à la main depuis la fiche article. Types autorisés : entrée réception, retour client,
@@ -47,5 +48,6 @@ public interface IStockService
         TypeMouvementStock type,
         int quantite,
         string? motif,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        int? depotId = null);
 }

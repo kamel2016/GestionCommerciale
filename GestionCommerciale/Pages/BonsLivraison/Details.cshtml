@@ -1,6 +1,7 @@
 ﻿@* Pages/BonsLivraison/Details.cshtml *@
 @page "{id:int}"
 @model GestionCommerciale.Pages.BonsLivraison.DetailsModel
+@inject GestionCommerciale.Services.DepotService Depots
 @using GestionCommerciale.Enums
 @{
     ViewData["Title"] = "Bon de livraison " + Model.BonLivraison.Numero;
@@ -32,7 +33,8 @@
         }
         @if (bl.Statut == StatutBonLivraison.Brouillon)
         {
-            <form method="post" asp-page-handler="Valider" asp-route-id="@bl.ID" class="m-0">
+            <form method="post" asp-page-handler="Valider" asp-route-id="@bl.ID" class="m-0 d-flex gap-2 align-items-center">
+                <partial name="_ChoixDepot" model="await Depots.ChoixAsync()" />
                 <button class="btn btn-primary" onclick="return confirm('Valider ce BL ? Le stock sera mis à jour.');">
                     <i class="fa-solid fa-check" aria-hidden="true"></i>Valider (sortie de stock)
                 </button>

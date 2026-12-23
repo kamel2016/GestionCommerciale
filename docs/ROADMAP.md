@@ -769,3 +769,37 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   1079 tests SQLite, 96 PostgreSQL ; parcours navigateur réel (réapprovisionnement → commande CF-2026-00002 → réception
   avec 12,500 DT de frais → coût 100,625 et CMUP 70,583 vérifiés en base → facture FF-2026-00001 avec contrôle d'écart →
   virement puis traite → « Payée ») ; robots 105, 58 et 41 écrans sans problème.
+
+### S37 – Dépôts et conditionnements (2026-12-23, branche `s37-depots` créée depuis `s36-achats`)
+- **Plusieurs dépôts** (réglage « Gérer plusieurs dépôts », désactivé par défaut ; page « Stock > Dépôts », rôles Stock et
+  Admin) : création / modification / désactivation des dépôts (un dépôt qui contient encore de la marchandise, ou le
+  dépôt principal, ne peut pas être désactivé). Le stock total d'un article (`Article.Quantite`) reste la référence et
+  vaut toujours la somme de ses dépôts. Tout ce qui n'a pas de dépôt choisi va au **dépôt principal** (créé par la
+  migration, n° 1) : le stock existant y est, sans aucune écriture en base (la ligne d'un article dans le dépôt
+  principal est créée au premier mouvement avec le stock qui n'est dans aucun autre dépôt).
+- **Choix du dépôt** (seulement si le réglage est actif) : validation d'un bon de réception, validation d'un bon de
+  livraison, mouvement manuel sur la fiche article, inventaire (le théorique devient le stock du dépôt et les
+  ajustements portent sur lui). Les annulations de réception et de livraison reprennent le dépôt d'origine. Une sortie
+  est refusée si le dépôt n'a pas assez, même si le stock total suffit. Factures directes et retours d'avoirs : dépôt
+  principal. Chaque mouvement de stock porte son dépôt. La fiche article affiche la répartition par dépôt.
+- **Transferts** entre dépôts (n° `TR-AAAA-NNNNN`, plusieurs articles, commentaire, auteur, journal) : le stock total ne
+  change pas. Deux opérations simultanées sur le même dépôt sont détectées (version de ligne) et l'utilisateur voit le
+  message habituel « le stock a changé ».
+- **Conditionnement au carton** : champ « Pièces par carton » sur l'article ; réglage « Saisir les quantités en cartons ».
+  Sur les commandes clients, devis et commandes fournisseurs, une petite case « Cartons » apparaît sous la quantité pour
+  les articles concernés : 2 cartons de 12 → 24 pièces, et la quantité saisie s'affiche « soit 2 cartons + 3 pièces ».
+  Le stock, les prix et les documents restent **à la pièce** (votre réponse : « plutôt à la pièce »).
+- **Migration `S37Depots`** : tables `Depots` (+ le dépôt principal), `StocksDepot`, `TransfertsStock`, `LignesTransfert`,
+  colonnes `Articles.PiecesParCarton`, `MouvementsStock.DepotId`, `BonsReception.DepotId`, `BonsLivraison.DepotId`,
+  2 réglages. Aucune donnée existante modifiée. Script relu : `docs/migrations/S37-depots.sql`. **Base déjà remplie : à
+  appliquer à la main AVANT de déployer** (après S34, S35, S36). Jamais sans accord.
+- **Supposé, à confirmer** : facture directe (sans BL) et retour d'avoir → dépôt principal ; prix toujours à la pièce
+  (pas de prix au carton) ; un transfert est immédiat (pas d'état « en transit ») ; les lots et dates de péremption ne
+  sont **pas** gérés (non demandé : à confirmer si certains clients en ont besoin, alimentaire ou pharmacie par exemple).
+- **Vérifié** : 11 tests (stock d'avant les dépôts, sortie refusée par dépôt, transfert, inventaire par dépôt,
+  annulation de réception, désactivation, affichage en cartons, réglage), 1 test PostgreSQL (dépôt principal de la
+  migration, transfert, unicité rendue en conflit), 1 test de droits, 1091 tests SQLite, 97 PostgreSQL (dont le test de
+  concurrence S6c, qui a révélé puis confirmé la correction du conflit simultané) ; parcours navigateur réel (réglages →
+  dépôt « Entrepôt Sfax » → transfert TR-2026-00001 de 5 pièces → transfert trop grand refusé avec le stock du dépôt →
+  12 pièces par carton → commande : 2 cartons = 24, 27 = « 2 cartons + 3 pièces » → inventaire de Sfax : théorique 5 →
+  BL validé depuis Sfax : Sfax 4, principal 25, total 29 vérifiés en base) ; robots sans problème.

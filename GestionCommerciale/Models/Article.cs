@@ -103,6 +103,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Unité")]
         public string Unite { get; set; } = "Pièce"; // Pièce, Kg, L, M...
 
+        /// <summary>S37 : nombre de pièces par carton (vide = vendu à la pièce seulement). Le stock et les prix restent à la pièce.</summary>
+        [Range(2, 100000)]
+        [Display(Name = "Pièces par carton")]
+        public int? PiecesParCarton { get; set; }
+
         // ============================================
         // COÛT MOYEN UNitaire Pondéré (CMUP) — Lot 1
         // ============================================

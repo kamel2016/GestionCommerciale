@@ -16,6 +16,8 @@ namespace GestionCommerciale.Pages.Stock
         public InventaireModel(InventaireService inventaire, ApplicationDbContext db) { _inventaire = inventaire; _db = db; }
 
         [BindProperty(SupportsGet = true)] public int? Categorie { get; set; }
+        /// <summary>S37 : dépôt compté (null : tout le stock).</summary>
+        [BindProperty(SupportsGet = true)] public int? Depot { get; set; }
         /// <summary>Comptages envoyés par le navigateur, en JSON : [{ "a": articleId, "t": stock affiché, "c": compté }].
         /// Un seul champ, pour ne pas dépasser la limite de champs d'un formulaire sur un gros stock.</summary>
         [BindProperty] public string? Comptes { get; set; }
@@ -27,7 +29,7 @@ namespace GestionCommerciale.Pages.Stock
 
         private async Task ChargerAsync()
         {
-            Lignes = await _inventaire.FeuilleAsync(Categorie);
+            Lignes = await _inventaire.FeuilleAsync(Categorie, Depot);
             Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.Name)
                 .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToListAsync();
         }
@@ -36,7 +38,7 @@ namespace GestionCommerciale.Pages.Stock
 
         public async Task<IActionResult> OnGetFeuilleAsync(bool theorique)
         {
-            var lignes = await _inventaire.FeuilleAsync(Categorie);
+            var lignes = await _inventaire.FeuilleAsync(Categorie, Depot);
             var societe = await _db.ParametresSociete.AsNoTracking().Select(p => p.RaisonSociale).FirstOrDefaultAsync() ?? "";
             var nomCategorie = Categorie == null ? null : await _db.Categories.Where(c => c.Id == Categorie).Select(c => c.Name).FirstOrDefaultAsync();
             var titre = "Feuille d'inventaire" + (nomCategorie == null ? "" : " – " + nomCategorie);
@@ -58,7 +60,7 @@ namespace GestionCommerciale.Pages.Stock
                 return Page();
             }
 
-            var r = await _inventaire.ValiderAsync(comptages, Commentaire, DateTime.Today);
+            var r = await _inventaire.ValiderAsync(comptages, Commentaire, DateTime.Today, Depot);
             if (r.Succes)
             {
                 TempData["Succes"] = r.Numero == null
