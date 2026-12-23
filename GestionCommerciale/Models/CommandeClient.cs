@@ -77,6 +77,9 @@ namespace GestionCommerciale.Models
         [Display(Name = "Date de création")]
         public DateTime DateCreation { get; set; } = DateTime.Now;
 
+        /// <summary>S40 : d'où vient la commande (bureau, commercial sur le terrain, client sur le portail).</summary>
+        public OrigineCommande Origine { get; set; } = OrigineCommande.Bureau;
+
         public DateTime? DateModification { get; set; }
 
         // ===== Navigation =====
@@ -125,5 +128,13 @@ namespace GestionCommerciale.Models
                     "La date de livraison ne peut pas être antérieure à la date de commande.",
                     new[] { nameof(DateLivraison) });
         }
+    }
+
+    /// <summary>S40 : origine d'une commande client.</summary>
+    public enum OrigineCommande
+    {
+        [System.ComponentModel.DataAnnotations.Display(Name = "Bureau")] Bureau = 0,
+        [System.ComponentModel.DataAnnotations.Display(Name = "Commercial terrain")] Terrain = 1,
+        [System.ComponentModel.DataAnnotations.Display(Name = "Portail client")] Portail = 2
     }
 }

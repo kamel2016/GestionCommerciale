@@ -6,7 +6,12 @@
     var vente = admin || User.IsInRole("Vente");
     var stock = admin || User.IsInRole("Stock");
     var livreur = User.IsInRole("Livreur");
-    var role = admin ? "Administrateur" : User.IsInRole("Vente") ? "Ventes" : User.IsInRole("Stock") ? "Stock et achats" : livreur ? "Livraisons" : "";
+    var commercialTerrain = User.IsInRole("Commercial");
+    var clientPortail = User.IsInRole("Client");
+    var interne = admin || vente || stock;
+    var role = admin ? "Administrateur" : User.IsInRole("Vente") ? "Ventes" : User.IsInRole("Stock") ? "Stock et achats"
+        : livreur ? "Livraisons" : commercialTerrain ? "Commercial" : clientPortail ? "Espace client" : "";
+    var accueil = interne ? "/Index" : livreur ? "/Chauffeur/Index" : commercialTerrain ? "/Terrain/Index" : clientPortail ? "/Portail/Index" : "/Index";
 
     // Un lien est actif quand la page courante commence par l'un de ses préfixes et par aucune des exclusions.
     string Actif(string[] prefixes, params string[] exclusions) =>
@@ -40,11 +45,13 @@ else
 {
     <div class="app-shell">
         <aside class="app-sidebar" id="menu-principal" aria-label="Menu principal">
-            <a class="app-marque" asp-page="/Index">
+            <a class="app-marque" asp-page="@accueil">
                 <span class="app-marque-logo"><i class="fa-solid fa-boxes-stacked"></i></span>
                 <span class="app-marque-nom">GestionCommerciale</span>
             </a>
 
+            @if (interne)
+            {
             <form class="app-recherche" method="get" action="/Recherche" role="search">
                 <div class="champ-recherche">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -52,11 +59,33 @@ else
                     <kbd aria-hidden="true">/</kbd>
                 </div>
             </form>
+            }
             <nav class="app-nav">
+                @{ var a = page == "/index" ? "actif" : ""; }
+                @if (interne)
+                {
                 <div class="app-nav-groupe">
-                    @{ var a = page == "/index" ? "actif" : ""; }
                     <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Index"><i class="fa-solid fa-house"></i>Accueil</a>
                 </div>
+                }
+                @if (commercialTerrain || vente)
+                {
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Terrain</div>
+                        @{ a = Actif(new[] { "/terrain" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Terrain/Index"><i class="fa-solid fa-mobile-screen"></i>Mes clients</a>
+                    </div>
+                }
+                @if (clientPortail)
+                {
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Mon espace</div>
+                        @{ a = Actif(new[] { "/portail/index" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Portail/Index"><i class="fa-solid fa-file-invoice-dollar"></i>Mon compte</a>
+                        @{ a = Actif(new[] { "/portail/commande" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Portail/Commande"><i class="fa-solid fa-cart-shopping"></i>Commander</a>
+                    </div>
+                }
 
                 @if (vente)
                 {

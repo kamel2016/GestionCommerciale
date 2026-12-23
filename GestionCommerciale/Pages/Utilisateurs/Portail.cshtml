@@ -1,0 +1,54 @@
+﻿@page
+@model GestionCommerciale.Pages.Utilisateurs.PortailModel
+@{
+    ViewData["Title"] = "Accès au portail client";
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="/Utilisateurs/Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Utilisateurs</a>
+        <h1>Accès au portail client</h1>
+        <p class="page-sous-titre">Un client relié à un compte voit, depuis son téléphone, son solde, ses factures et peut commander. Il ne voit jamais les autres clients.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+@if (!Model.PortailOuvert)
+{
+    <div class="alert alert-warning">Le portail est fermé : cochez « Ouvrir le portail aux clients » dans Société pour que ces comptes puissent l'utiliser.</div>
+}
+
+<section class="tableau">
+    @if (!Model.Comptes.Any())
+    {
+        <div class="vide"><p class="vide-titre">Aucun compte client</p><p>Créez d'abord un compte avec le rôle « Client » (page Utilisateurs), puis reliez-le ici à sa fiche.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Compte</th><th>Fiche client</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Comptes)
+                    {
+                        <tr>
+                            <td>@c.Email</td>
+                            <td>
+                                <form method="post" class="d-flex gap-2" id="lien-@c.Id">
+                                    <input type="hidden" name="compteId" value="@c.Id" />
+                                    <select name="clientId" class="form-select" aria-label="Fiche client de @c.Email">
+                                        <option value="">Aucune (pas d'accès)</option>
+                                        @foreach (var cl in Model.Clients) { <option value="@cl.Id" selected="@(cl.Id == c.ClientId)">@cl.Libelle</option> }
+                                    </select>
+                                    <button class="btn btn-secondary">Enregistrer</button>
+                                </form>
+                            </td>
+                            <td>@if (c.ClientId != null) { <span class="statut statut-ok">Relié</span> } else { <span class="statut statut-neutre">Sans accès</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

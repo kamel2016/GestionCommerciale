@@ -213,6 +213,13 @@
                 </div>
             </div>
             <div class="col-md-6">
+                <div class="form-check">
+                    <input asp-for="Parametres.PortailClientsActif" class="form-check-input" />
+                    <label asp-for="Parametres.PortailClientsActif" class="form-check-label"></label>
+                    <div class="form-text mt-0">Les comptes « Client » reliés (Utilisateurs &gt; Accès au portail) voient leur solde, leurs factures et commandent en ligne.</div>
+                </div>
+            </div>
+            <div class="col-md-6">
                 <label asp-for="Parametres.JoursProduitDormant" class="form-label"></label>
                 <input asp-for="Parametres.JoursProduitDormant" type="number" min="7" max="3650" step="1" class="form-control" style="max-width:8rem" />
                 <span asp-validation-for="Parametres.JoursProduitDormant" class="text-danger"></span>

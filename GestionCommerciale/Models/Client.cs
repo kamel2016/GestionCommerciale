@@ -40,6 +40,10 @@ namespace GestionCommerciale.Models
         public int? CommercialId { get; set; }
         public Commercial? Commercial { get; set; }
 
+        /// <summary>S40 : compte du portail client (AspNetUsers.Id, rôle Client), facultatif.</summary>
+        [StringLength(450)]
+        public string? UtilisateurPortailId { get; set; }
+
         [StringLength(100)]
         [Display(Name = "Prénom")]
         public string? Prenom { get; set; }

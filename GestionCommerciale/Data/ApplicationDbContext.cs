@@ -286,6 +286,10 @@ namespace GestionCommerciale.Data
             modelBuilder.Entity<Facture>().HasIndex(f => new { f.CommercialId, f.Date });
             modelBuilder.Entity<LigneFacture>().Property(l => l.CoutUnitaire).HasPrecision(18, 3);
 
+            // ── S40 : terrain et portail ─────────────────────
+            modelBuilder.Entity<Client>().HasIndex(c => c.UtilisateurPortailId).IsUnique();
+            modelBuilder.Entity<CommandeClient>().HasIndex(c => new { c.Origine, c.Statut });
+
             // ── S36 : achats ─────────────────────────────────
             modelBuilder.Entity<FactureAchat>(e =>
             {

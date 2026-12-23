@@ -621,6 +621,11 @@ namespace GestionCommerciale.Migrations
                     b.Property<int>("TypeClient")
                         .HasColumnType("integer");
 
+                    b.Property<string>("UtilisateurPortailId")
+                        .HasMaxLength(450)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<string>("Ville")
                         .HasMaxLength(100)
                         .HasColumnType("citext")
@@ -634,6 +639,9 @@ namespace GestionCommerciale.Migrations
                     b.HasIndex("CommercialId");
 
                     b.HasIndex("GrilleTarifaireId");
+
+                    b.HasIndex("UtilisateurPortailId")
+                        .IsUnique();
 
                     b.ToTable("Clients");
                 });
@@ -690,6 +698,9 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<int>("Origine")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Statut")
                         .HasColumnType("integer");
 
@@ -702,6 +713,8 @@ namespace GestionCommerciale.Migrations
 
                     b.HasIndex("NumeroCommande")
                         .IsUnique();
+
+                    b.HasIndex("Origine", "Statut");
 
                     b.ToTable("CommandesClient");
                 });
@@ -2000,6 +2013,9 @@ namespace GestionCommerciale.Migrations
                         .UseCollation("francais");
 
                     b.Property<bool>("MultiDepotsActif")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("PortailClientsActif")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("PrixAchatSuitDerniereReception")

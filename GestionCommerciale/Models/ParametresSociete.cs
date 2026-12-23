@@ -152,6 +152,10 @@ namespace GestionCommerciale.Models
         [Display(Name = "Produit dormant après (jours sans vente)")]
         public int JoursProduitDormant { get; set; } = 90;
 
+        /// <summary>S40 : portail des clients revendeurs (compte, factures, commandes en ligne).</summary>
+        [Display(Name = "Ouvrir le portail aux clients")]
+        public bool PortailClientsActif { get; set; }
+
         // ============================================
         // S36 : ACHATS
         // ============================================

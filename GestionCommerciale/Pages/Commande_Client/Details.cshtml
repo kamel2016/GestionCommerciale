@@ -19,7 +19,7 @@
     <div>
         <div class="doc-type">Commande client</div>
         <div class="doc-numero">
-            <h1>@cmd.NumeroCommande</h1>
+            <h1>@cmd.NumeroCommande @if (cmd.Origine != GestionCommerciale.Models.OrigineCommande.Bureau) { <span class="statut statut-info align-middle">@cmd.Origine.Libelle()</span> }</h1>
             <span class="@cachet">@cmd.Statut.Libelle()</span>
         </div>
     </div>

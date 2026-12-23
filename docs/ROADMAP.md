@@ -860,3 +860,35 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   2,5 % → attribué au client → marges par article et par client, export Excel → commission 1,575 DT sur 63,000 DT net) ;
   robots 117, 61 et 47 écrans sans problème. Correction au passage : un test S35 dépendait de l'ordre d'exécution
   (licence QuestPDF), il passe désormais seul.
+
+### S40 – Application terrain des commerciaux et portail des clients revendeurs (2026-12-23, branche `s40-terrain-portail` créée depuis `s39-pilotage`)
+- **Deux nouveaux rôles** : « Commercial » (commercial sur le terrain) et « Client » (revendeur). **Sécurité renforcée** :
+  toute page sans règle propre (accueil, recherche, rapports…) est désormais réservée aux rôles internes (Admin, Vente,
+  Stock) ; un livreur, un commercial ou un client n'ouvre que son espace. Après connexion, chacun arrive sur son espace ;
+  la page « Accès refusé » le renvoie au bon endroit.
+- **Terrain** (« Mes clients », pensé pour le téléphone) : le commercial relié à sa fiche (Pilotage > Commerciaux, champ
+  « Compte ») ne voit **que ses clients** (encours, commandes en attente, bouton d'appel). Fiche client : reste à payer,
+  échu, crédit disponible, factures à payer, dernières commandes, et **prise de commande** (recherche, +/−, « +1 carton »,
+  total estimé). Admin et ventes voient tous les clients.
+- **Portail client** (réglage « Ouvrir le portail aux clients », fermé par défaut) : l'administrateur relie un compte
+  « Client » à sa fiche (Utilisateurs > Accès au portail). Le client voit son solde, ses factures à payer et réglées
+  (PDF), ses commandes, et **commande en ligne** à ses prix. Il ne voit jamais les autres clients (404).
+- **Mêmes règles qu'au bureau** : prix recalculés par le serveur (tarif, grille, prix dégressifs, remise du client ; le prix
+  envoyé par le téléphone est ignoré), stock contrôlé sans réservation, plafond de crédit (en mode blocage : refus, seul un
+  administrateur passe outre depuis le bureau). La commande arrive **« En attente »** avec une étiquette « Commercial
+  terrain » ou « Portail client » ; le bureau la confirme comme d'habitude. Chaque commande est notée au journal.
+- **Migration `S40TerrainPortail`** : colonnes `Clients.UtilisateurPortailId` (unique), `CommandesClient.Origine` (0 =
+  bureau pour l'existant), réglage `PortailClientsActif` (faux). Aucune donnée existante modifiée. Script :
+  `docs/migrations/S40-terrain-portail.sql`. **Base remplie : à la main AVANT de déployer** (après S34 → S39). Jamais
+  sans accord.
+- **Supposé, à confirmer** : le commercial ne voit pas les prix d'achat ni les marges ; il ne peut ni modifier la remise ni
+  passer outre le plafond ; la disponibilité montrée au client est indicative (« En stock », « Stock limité », « Sur
+  commande ») sans quantité exacte ; un compte client = une seule fiche client ; pas d'application à installer (site web
+  adapté au téléphone, utilisable hors bureau avec une connexion internet ; pas de mode hors ligne).
+- **Vérifié** : 4 tests de service (prix serveur + remise, regroupement des lignes, stock, article inactif, plafond
+  bloquant, catalogue), 3 tests HTTP de cloisonnement (commercial limité à ses clients y compris en envoi forgé, client
+  limité à ses factures, portail fermé, pages internes refusées, lien admin), 1 test PostgreSQL (marge au millime,
+  commande portail, compte unique), 1113 tests SQLite et 99 PostgreSQL ; parcours réel sur iPhone simulé (commercial :
+  liste → fiche → filtre « hdmi » → +1 carton → CC-2026-00010 ; client : solde, PDF de facture, facture d'un autre client
+  refusée, commande CC-2026-00011 ; plafond bloquant vérifié) ; robots 124, 67 et 47 écrans sans problème. Corrigés au
+  passage : lien PDF mal formé dans la liste des factures, libellés des indicateurs collés à la valeur sur téléphone.

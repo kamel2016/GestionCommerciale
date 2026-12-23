@@ -33,10 +33,12 @@ namespace GestionCommerciale.Pages.Compte
             if (r.Succeeded)
             {
                 if (Url?.IsLocalUrl(returnUrl) == true) return LocalRedirect(returnUrl!);
-                // S38 : un livreur arrive directement sur ses tournées.
+                // S38 / S40 : livreur, commercial terrain et client arrivent directement sur leur espace.
                 var compte = await _connexion.UserManager.FindByEmailAsync(saisi);
-                var livreur = compte != null && await _connexion.UserManager.IsInRoleAsync(compte, Securite.Roles.Livreur);
-                return LocalRedirect(livreur ? "/Chauffeur" : "/");
+                var roles = compte != null ? await _connexion.UserManager.GetRolesAsync(compte) : new List<string>();
+                return LocalRedirect(roles.Contains(Securite.Roles.Livreur) ? "/Chauffeur"
+                    : roles.Contains(Securite.Roles.Commercial) ? "/Terrain"
+                    : roles.Contains(Securite.Roles.Client) ? "/Portail" : "/");
             }
             Erreur = r.IsLockedOut
                 ? "Ce compte est bloqué (trop d'essais ou compte désactivé). Réessayez dans 15 minutes ou voyez l'administrateur."

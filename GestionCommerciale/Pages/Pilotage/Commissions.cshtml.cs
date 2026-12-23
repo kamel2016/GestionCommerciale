@@ -13,7 +13,12 @@ public class CommissionsModel : PageModel
     private readonly ApplicationDbContext _db;
     private readonly PilotageService _pilotage;
     private readonly Securite.Journal _journal;
-    public CommissionsModel(ApplicationDbContext db, PilotageService pilotage, Securite.Journal journal) { _db = db; _pilotage = pilotage; _journal = journal; }
+    private readonly Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser> _users;
+    public CommissionsModel(ApplicationDbContext db, PilotageService pilotage, Securite.Journal journal, Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser> users)
+    { _db = db; _pilotage = pilotage; _journal = journal; _users = users; }
+
+    /// <summary>S40 : comptes qui ont le rôle Commercial (Id → e-mail).</summary>
+    public Dictionary<string, string> Comptes { get; private set; } = new();
 
     [BindProperty(SupportsGet = true)] public DateTime? Du { get; set; }
     [BindProperty(SupportsGet = true)] public DateTime? Au { get; set; }
@@ -33,7 +38,12 @@ public class CommissionsModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var erreur = await _pilotage.EnregistrerCommercialAsync(Id, Nom, Telephone, Taux, UtilisateurId, Actif);
+        UtilisateurId = string.IsNullOrWhiteSpace(UtilisateurId) ? null : UtilisateurId;
+        var erreur = UtilisateurId != null && !(await _users.GetUsersInRoleAsync(Securite.Roles.Commercial)).Any(u => u.Id == UtilisateurId)
+            ? "Le compte choisi n'a pas le rôle Commercial."
+            : UtilisateurId != null && await _db.Commerciaux.AnyAsync(c => c.UtilisateurId == UtilisateurId && c.Id != Id)
+            ? "Ce compte est déjà relié à un autre commercial."
+            : await _pilotage.EnregistrerCommercialAsync(Id, Nom, Telephone, Taux, UtilisateurId, Actif);
         if (erreur == null)
         {
             await _journal.NoterAsync("Commercial", $"{(Id == null ? "Création" : "Modification")} : {Nom?.Trim()} ({Taux ?? 0} %)");
@@ -52,6 +62,7 @@ public class CommissionsModel : PageModel
         if (Du > Au) (Du, Au) = (Au, Du);
         SurEncaisse = await _db.ParametresSociete.AsNoTracking().Select(p => p.CommissionSurEncaisse).FirstOrDefaultAsync();
         Lignes = await _pilotage.CommissionsAsync(Du.Value, Au.Value);
+        Comptes = (await _users.GetUsersInRoleAsync(Securite.Roles.Commercial)).OrderBy(u => u.Email).ToDictionary(u => u.Id, u => u.Email ?? u.UserName ?? u.Id);
         Commerciaux = await _db.Commerciaux.AsNoTracking().OrderByDescending(c => c.EstActif).ThenBy(c => c.Nom).ToListAsync();
         NbClients = await _db.Clients.AsNoTracking().Where(c => c.CommercialId != null).GroupBy(c => c.CommercialId!.Value)
             .Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);

@@ -59,13 +59,14 @@
             <div class="panel-head"><h2>Commerciaux</h2></div>
             <div class="table-responsive">
                 <table class="table align-middle">
-                    <thead><tr><th>Nom</th><th>Téléphone</th><th class="text-end">Taux</th><th class="text-end">Clients</th><th></th></tr></thead>
+                    <thead><tr><th>Nom</th><th>Téléphone</th><th>Compte</th><th class="text-end">Taux</th><th class="text-end">Clients</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var c in Model.Commerciaux)
                         {
                             <tr class="@(c.EstActif ? "" : "text-muted")">
                                 <td>@c.Nom @if (!c.EstActif) { <span class="statut statut-neutre ms-1">Inactif</span> }</td>
                                 <td>@c.Telephone</td>
+                                <td>@(c.UtilisateurId != null && Model.Comptes.TryGetValue(c.UtilisateurId, out var mail) ? mail : "")</td>
                                 <td class="text-end">@c.TauxCommission.ToString("0.##") %</td>
                                 <td class="text-end">@Model.NbClients.GetValueOrDefault(c.Id)</td>
                                 <td class="text-end"><button type="button" class="btn btn-sm btn-secondary" data-modifier='@Json.Serialize(new { id = c.Id, nom = c.Nom, telephone = c.Telephone, taux = c.TauxCommission.ToString(System.Globalization.CultureInfo.GetCultureInfo("fr-FR")), compte = c.UtilisateurId, actif = c.EstActif })'>Modifier</button></td>
@@ -81,10 +82,16 @@
             <div class="panel-head"><h2 id="titre-commercial">Nouveau commercial</h2></div>
             <form method="post" class="panel-body row g-2" id="form-commercial">
                 <input type="hidden" name="Id" id="Id" />
-                <input type="hidden" name="UtilisateurId" id="UtilisateurId" />
                 <div class="col-12"><label for="Nom" class="form-label">Nom</label><input name="Nom" id="Nom" maxlength="80" class="form-control" required /></div>
                 <div class="col-6"><label for="Telephone" class="form-label">Téléphone</label><input name="Telephone" id="Telephone" maxlength="20" class="form-control" inputmode="tel" /></div>
                 <div class="col-6"><label for="Taux" class="form-label">Commission (%)</label><input name="Taux" id="Taux" class="form-control" inputmode="decimal" placeholder="0" /></div>
+                <div class="col-12"><label for="UtilisateurId" class="form-label">Compte pour l'application terrain</label>
+                    <select name="UtilisateurId" id="UtilisateurId" class="form-select">
+                        <option value="">Aucun</option>
+                        @foreach (var c in Model.Comptes) { <option value="@c.Key">@c.Value</option> }
+                    </select>
+                    <div class="form-text">Créez d'abord le compte (Utilisateurs, rôle « Commercial »). Le commercial ne verra que ses clients.</div>
+                </div>
                 <div class="col-12 form-check ms-2"><input type="checkbox" name="Actif" id="Actif" value="true" class="form-check-input" checked /><label for="Actif" class="form-check-label">Actif</label></div>
                 <div class="col-12"><button class="btn btn-primary">Enregistrer</button> <button type="reset" class="btn btn-secondary" id="nouveau">Nouveau</button></div>
             </form>

@@ -87,6 +87,7 @@ namespace GestionCommerciale.Pages.Parametres
             existant.TourneesActives = Parametres.TourneesActives;                                 // S38
             existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
             existant.JoursProduitDormant = Parametres.JoursProduitDormant;
+            existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

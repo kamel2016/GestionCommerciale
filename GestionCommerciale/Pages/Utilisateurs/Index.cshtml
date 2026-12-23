@@ -9,7 +9,9 @@
     <div>
         <h1>Utilisateurs</h1>
     </div>
-</header>@if (Model.Message != null)
+    <div class="page-actions"><a asp-page="/Utilisateurs/Portail" class="btn btn-secondary"><i class="fa-solid fa-store" aria-hidden="true"></i>Accès au portail client</a></div>
+</header>
+@if (Model.Message != null)
 {
     <div class="alert alert-success">@Model.Message</div>
 }
