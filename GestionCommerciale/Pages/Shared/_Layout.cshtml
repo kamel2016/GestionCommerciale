@@ -5,7 +5,8 @@
     var admin = User.IsInRole("Admin");
     var vente = admin || User.IsInRole("Vente");
     var stock = admin || User.IsInRole("Stock");
-    var role = admin ? "Administrateur" : User.IsInRole("Vente") ? "Ventes" : User.IsInRole("Stock") ? "Stock et achats" : "";
+    var livreur = User.IsInRole("Livreur");
+    var role = admin ? "Administrateur" : User.IsInRole("Vente") ? "Ventes" : User.IsInRole("Stock") ? "Stock et achats" : livreur ? "Livraisons" : "";
 
     // Un lien est actif quand la page courante commence par l'un de ses préfixes et par aucune des exclusions.
     string Actif(string[] prefixes, params string[] exclusions) =>
@@ -110,11 +111,34 @@ else
                     </div>
                 }
 
+                @{ var tournees = connecte && Context.RequestServices.GetService(typeof(GestionCommerciale.Services.TourneeService)) is GestionCommerciale.Services.TourneeService ts && await ts.ActivesAsync(); }
+                @if (tournees && (vente || stock || livreur))
+                {
+                    <div class="app-nav-groupe">
+                        <div class="app-nav-titre">Livraisons</div>
+                        @if (vente || stock)
+                        {
+                            a = Actif(new[] { "/livraisons/index", "/livraisons/tournee" });
+                            <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Livraisons/Index"><i class="fa-solid fa-truck"></i>Tournées</a>
+                            a = Actif(new[] { "/livraisons/livreurs" });
+                            <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Livraisons/Livreurs"><i class="fa-solid fa-id-card"></i>Livreurs</a>
+                        }
+                        @if (stock || livreur)
+                        {
+                            a = Actif(new[] { "/chauffeur" });
+                            <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Chauffeur/Index"><i class="fa-solid fa-route"></i>Mes livraisons</a>
+                        }
+                    </div>
+                }
+
+                @if (vente || stock)
+                {
                 <div class="app-nav-groupe">
                     <div class="app-nav-titre">Pilotage</div>
                     @{ a = Actif(new[] { "/rapports" }); }
                     <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Rapports/Index"><i class="fa-solid fa-chart-column"></i>Rapports</a>
                 </div>
+                }
 
                 @if (admin)
                 {

@@ -803,3 +803,33 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   dépôt « Entrepôt Sfax » → transfert TR-2026-00001 de 5 pièces → transfert trop grand refusé avec le stock du dépôt →
   12 pièces par carton → commande : 2 cartons = 24, 27 = « 2 cartons + 3 pièces » → inventaire de Sfax : théorique 5 →
   BL validé depuis Sfax : Sfax 4, principal 25, total 29 vérifiés en base) ; robots sans problème.
+
+### S38 – Préparation, tournées et livreurs (2026-12-23, branche `s38-livraisons` créée depuis `s37-depots`)
+- **Bon de préparation** (bouton sur chaque BL) : articles à prélever triés par **emplacement** (nouveau champ article,
+  ex. « A-03-2 »), avec cases à cocher, quantités en pièces et en cartons, visas « préparé par / contrôlé par ».
+- **Tournées** (réglage « Organiser les livraisons en tournées », désactivé par défaut ; menu « Livraisons », rôles
+  Admin, Vente et Stock) : les BL validés à livrer se regroupent en tournée (n° `TOU-AAAA-NNNNN`, date, livreur,
+  véhicule repris du livreur, commentaire). Ordre de passage modifiable, ajout / retrait de BL, **feuille de chargement**
+  (total par article pour le camion) et **feuille de route** (arrêts, adresse, téléphone, pièces, montant, case
+  signature) en PDF. Départ, puis pour chaque BL « Livré » (réceptionnaire, somme remise au livreur et mode) ou
+  « Non livré » (motif obligatoire). Au retour, la tournée ne se termine que si chaque BL a un résultat ; le total à
+  remettre par mode (espèces, chèques, traites) est affiché. Un BL non livré redevient « à livrer » pour une prochaine
+  tournée. Un BL dans une tournée ouverte, ou déjà livré, ne peut pas être annulé.
+- **Livreurs** et **rôle « Livreur »** : un livreur peut être relié à un compte utilisateur du nouveau rôle. Ce compte
+  arrive directement sur « Mes livraisons » (page faite pour le téléphone : appeler, itinéraire, articles, Livré / Non
+  livré) et ne voit **que ses tournées**, aucune autre page. Tout est noté au journal.
+- **Les BL validés avant S38 ne sont pas « à livrer »** (suivi vide, aucune écriture en base) ; tout BL validé depuis
+  commence à « À livrer ». Les livraisons ne touchent ni au stock (sorti à la validation du BL) ni à la comptabilité.
+- **Migration `S38Livraisons`** : tables `Livreurs`, `Tournees`, colonnes de suivi sur `BonsLivraison`,
+  `Articles.Emplacement`, 1 réglage. Aucune donnée existante modifiée. Script : `docs/migrations/S38-livraisons.sql`.
+  **Base remplie : à appliquer à la main AVANT de déployer** (après S34 → S37). Jamais sans accord.
+- **Supposé, à confirmer** : l'argent remis au livreur est noté pour contrôler la caisse au retour, mais le règlement
+  reste à saisir sur la facture (pas de règlement automatique, car un BL n'est pas toujours facturé) ; les tournées sont
+  organisées par Admin, Vente et Stock ; pas de géolocalisation ni de photo de signature (le lien « Itinéraire » ouvre
+  Google Maps sur l'adresse du client).
+- **Vérifié** : 7 tests (bons à livrer, BL validé, tournée complète, double affectation, droits du livreur, annulation
+  refusée, PDF et chargement), 2 tests de droits HTTP (redirection du livreur, refus partout ailleurs), 1 test
+  PostgreSQL, 1100 tests SQLite, 98 PostgreSQL ; parcours navigateur réel (compte livreur → fiche livreur → 2 BL
+  validés → bon de préparation → tournée TOU-2026-00001, ordre inversé, chargement et feuille de route en PDF → départ →
+  le livreur sur iPhone : Livré avec 20,5 DT espèces, Non livré « Magasin fermé », /Factures refusé → retour → le BL non
+  livré revient à livrer) ; robots sans problème.

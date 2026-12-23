@@ -329,6 +329,7 @@ namespace GestionCommerciale.Services
             }
 
             bl.DepotId = depotId;   // S37
+            bl.StatutLivraison = Models.StatutLivraison.AFaire;   // S38 : à livrer
 
             // 3. Statut de la commande
             if (bl.CommandeClient != null)
@@ -379,6 +380,13 @@ namespace GestionCommerciale.Services
             if (await _context.Factures.AnyAsync(f => f.BonLivraisonId == bl.ID && f.Statut != StatutFacture.Annulee)
                 || await _context.FacturesBonsLivraison.AnyAsync(l => l.BonLivraisonId == bl.ID && l.Actif))
                 return (false, "Impossible d'annuler ce BL : il est lié à une facture non annulée. Annulez d'abord la facture.");
+
+            // S38 : un BL dans une tournée en préparation ou en cours, ou déjà livré, n'est pas annulé en silence.
+            if (bl.StatutLivraison == Models.StatutLivraison.Livree)
+                return (false, "Impossible d'annuler ce BL : il a été livré. Faites un avoir avec retour en stock.");
+            if (bl.TourneeId != null && await _context.Tournees.AnyAsync(t => t.Id == bl.TourneeId
+                    && (t.Statut == Models.StatutTournee.Planifiee || t.Statut == Models.StatutTournee.EnCours)))
+                return (false, "Ce BL est dans une tournée en cours : retirez-le d'abord de la tournée.");
 
             // Si validé, on remet le stock
             if (bl.Statut == StatutBonLivraison.Valide)

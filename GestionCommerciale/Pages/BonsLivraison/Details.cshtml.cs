@@ -67,6 +67,16 @@ namespace GestionCommerciale.Pages.BonsLivraison
                 .Include(b => b.Client)
                 .Include(b => b.CommandeClient)
                 .Include(b => b.Lignes).ThenInclude(l => l.Article)
+                .Include(b => b.Tournee).ThenInclude(t => t!.Livreur)
                 .FirstOrDefaultAsync(b => b.ID == id);
+
+        /// <summary>S38 : bon de préparation (articles à prélever, triés par emplacement).</summary>
+        public async Task<IActionResult> OnGetPreparationAsync(int id)
+        {
+            var bl = await Charger(id);
+            if (bl == null) return NotFound();
+            var societe = await _context.ParametresSociete.AsNoTracking().Select(p => p.RaisonSociale).FirstOrDefaultAsync() ?? "";
+            return File(Services.TourneeService.BonPreparationPdf(bl, societe), "application/pdf", $"Preparation-{bl.Numero}.pdf");
+        }
     }
 }

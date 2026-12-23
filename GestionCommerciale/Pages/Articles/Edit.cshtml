@@ -177,6 +177,11 @@
                         <small class="form-text">Vide si l'article ne se vend pas au carton. Stock et prix restent à la pièce.</small>
                     </div>
                     <div class="champ">
+                        <label asp-for="Article.Emplacement"></label>
+                        <input asp-for="Article.Emplacement" maxlength="30" class="form-control" placeholder="Ex. : A-03-2" />
+                        <small class="form-text">Allée, rayon, case : trie le bon de préparation.</small>
+                    </div>
+                    <div class="champ">
                         <label>Stock actuel (lecture seule)</label>
                         <div class="info-value">
                             @Model.Article.Quantite <span class="unit">@Model.Article.Unite</span>

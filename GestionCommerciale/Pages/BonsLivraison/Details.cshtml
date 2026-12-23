@@ -25,6 +25,10 @@
         </div>
     </div>
     <div class="page-actions">
+        @if (bl.Statut != StatutBonLivraison.Annule)
+        {
+            <a asp-page-handler="Preparation" asp-route-id="@bl.ID" class="btn btn-secondary" target="_blank"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>Bon de préparation</a>
+        }
         @if (bl.Statut != StatutBonLivraison.Annule && bl.Statut != StatutBonLivraison.Facture)
         {
             <form method="post" asp-page-handler="Annuler" asp-route-id="@bl.ID" class="m-0">
@@ -70,6 +74,23 @@
             @if (!string.IsNullOrWhiteSpace(bl.Commentaire))
             {
                 <dt>Commentaire</dt><dd>@bl.Commentaire</dd>
+            }
+            @if (bl.Tournee != null)
+            {
+                <dt>Livraison</dt>
+                <dd>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Vente") || User.IsInRole("Stock"))
+                    {
+                        <a asp-page="/Livraisons/Tournee" asp-route-id="@bl.Tournee.Id">Tournée @bl.Tournee.Numero</a>
+                    }
+                    du @bl.Tournee.Date.ToString("dd/MM/yyyy"), @bl.Tournee.Livreur.Nom –
+                    @switch (bl.StatutLivraison)
+                    {
+                        case GestionCommerciale.Models.StatutLivraison.Livree: <span class="statut statut-ok">Livré</span> @(bl.Receptionnaire != null ? " reçu par " + bl.Receptionnaire : "") break;
+                        case GestionCommerciale.Models.StatutLivraison.Echec: <span class="statut statut-annule">Non livré</span> @(" " + bl.MotifEchec) break;
+                        default: <span class="statut statut-neutre">À livrer</span> break;
+                    }
+                </dd>
             }
         </dl>
     </div>

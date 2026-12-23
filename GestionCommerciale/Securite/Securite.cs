@@ -10,7 +10,14 @@ namespace GestionCommerciale.Securite
         public const string Admin = "Admin";
         public const string Vente = "Vente";
         public const string Stock = "Stock";
-        public static readonly string[] Tous = { Admin, Vente, Stock };
+        /// <summary>S38 : chauffeur-livreur, ne voit que ses tournées (dossier /Chauffeur).</summary>
+        public const string Livreur = "Livreur";
+        public static readonly string[] Tous = { Admin, Vente, Stock, Livreur };
+
+        /// <summary>Politique d'organisation des livraisons (dossier /Livraisons) : administration, ventes et stock.</summary>
+        public const string Livraisons = "Livraisons";
+        /// <summary>Politique de la page du livreur (dossier /Chauffeur).</summary>
+        public const string Chauffeur = "Chauffeur";
     }
 
     /// <summary>Handlers POST d'une page réservés à l'administrateur (ex. « Valider »), quel que soit le rôle qui peut voir la page.</summary>
@@ -72,6 +79,8 @@ namespace GestionCommerciale.Securite
                 o.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
                 o.AddPolicy(Roles.Vente, p => p.RequireRole(Roles.Admin, Roles.Vente));
                 o.AddPolicy(Roles.Stock, p => p.RequireRole(Roles.Admin, Roles.Stock));
+                o.AddPolicy(Roles.Livraisons, p => p.RequireRole(Roles.Admin, Roles.Vente, Roles.Stock));   // S38
+                o.AddPolicy(Roles.Chauffeur, p => p.RequireRole(Roles.Admin, Roles.Stock, Roles.Livreur));
             });
 
             services.AddRazorPages(o =>
@@ -79,6 +88,8 @@ namespace GestionCommerciale.Securite
                     foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal", "/Import", "/Tarifs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
                     foreach (var dossier in new[] { "/Clients", "/Devis", "/Courriel", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
                     foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock", "/Achats" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
+                    o.Conventions.AuthorizeFolder("/Livraisons", Roles.Livraisons);   // S38
+                    o.Conventions.AuthorizeFolder("/Chauffeur", Roles.Chauffeur);
                     o.Conventions.AllowAnonymousToPage("/Compte/Connexion");
                     o.Conventions.AllowAnonymousToPage("/Compte/AccesRefuse");
                     o.Conventions.AllowAnonymousToPage("/Installation");

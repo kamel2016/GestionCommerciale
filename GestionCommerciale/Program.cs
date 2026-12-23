@@ -62,7 +62,8 @@ builder.Services.AddScoped<PortefeuilleService>();  // S35 : chèques et traites
 builder.Services.AddScoped<FactureAchatService>();  // S36 : factures et paiements fournisseurs
 builder.Services.AddScoped<ReapprovisionnementService>();  // S36 : quantités proposées et commandes automatiques
 builder.Services.AddScoped<DepotService>();
-builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton          // S37 : dépôts et transferts
+builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton
+builder.Services.AddScoped<TourneeService>();           // S38 : tournées de livraison          // S37 : dépôts et transferts
 
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();

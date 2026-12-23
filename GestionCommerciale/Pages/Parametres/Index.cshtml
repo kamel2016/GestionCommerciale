@@ -182,7 +182,7 @@
     </section>
 
     <section class="panel mb-4" id="depots">
-        <div class="panel-head"><h2 class="h6 mb-0">Dépôts et conditionnements</h2></div>
+        <div class="panel-head"><h2 class="h6 mb-0">Dépôts, conditionnements et livraisons</h2></div>
         <div class="panel-body">
             <div class="form-check mb-2">
                 <input asp-for="Parametres.MultiDepotsActif" class="form-check-input" />
@@ -193,6 +193,11 @@
                 <input asp-for="Parametres.VenteAuCartonActive" class="form-check-input" />
                 <label asp-for="Parametres.VenteAuCartonActive" class="form-check-label"></label>
                 <div class="form-text mt-0">Pour les articles qui ont un nombre de pièces par carton : la quantité peut se saisir en cartons (convertie en pièces).</div>
+            </div>
+            <div class="form-check mt-2">
+                <input asp-for="Parametres.TourneesActives" class="form-check-input" />
+                <label asp-for="Parametres.TourneesActives" class="form-check-label"></label>
+                <div class="form-text mt-0">Livreurs, tournées (feuille de chargement, feuille de route), suivi « livré / non livré » ; les livreurs peuvent avoir un compte (rôle Livreur) pour noter leurs livraisons sur téléphone.</div>
             </div>
         </div>
     </section>

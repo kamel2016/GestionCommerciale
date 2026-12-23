@@ -1,0 +1,82 @@
+﻿@page
+@model GestionCommerciale.Pages.Livraisons.LivreursModel
+@{
+    ViewData["Title"] = "Livreurs";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Livreurs</h1>
+        <p class="page-sous-titre">Un livreur relié à un compte utilisateur (rôle « Livreur ») voit ses tournées sur son téléphone et y note ses livraisons.</p>
+    </div>
+    <div class="page-actions"><a asp-page="Index" class="btn btn-secondary"><i class="fa-solid fa-truck" aria-hidden="true"></i>Tournées</a></div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <section class="tableau">
+            @if (!Model.Livreurs.Any())
+            {
+                <div class="vide"><p class="vide-titre">Aucun livreur</p><p>Créez le premier avec le formulaire.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Nom</th><th>Téléphone</th><th>Véhicule</th><th>Compte</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.Livreurs)
+                            {
+                                <tr class="@(l.EstActif ? "" : "text-muted")">
+                                    <td>@l.Nom @if (!l.EstActif) { <span class="statut statut-neutre ms-1">Inactif</span> }</td>
+                                    <td>@l.Telephone</td>
+                                    <td>@l.Vehicule</td>
+                                    <td>@(l.UtilisateurId != null && Model.Comptes.TryGetValue(l.UtilisateurId, out var mail) ? mail : "")</td>
+                                    <td class="text-end"><button type="button" class="btn btn-sm btn-secondary" data-modifier='@Json.Serialize(new { id = l.Id, nom = l.Nom, telephone = l.Telephone, vehicule = l.Vehicule, compte = l.UtilisateurId, actif = l.EstActif })'>Modifier</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="panel">
+            <div class="panel-head"><h2 id="titre-livreur">Nouveau livreur</h2></div>
+            <form method="post" class="panel-body row g-2" id="form-livreur">
+                <input type="hidden" name="Id" id="Id" />
+                <div class="col-12"><label for="Nom" class="form-label">Nom</label><input name="Nom" id="Nom" maxlength="80" class="form-control" required /></div>
+                <div class="col-6"><label for="Telephone" class="form-label">Téléphone</label><input name="Telephone" id="Telephone" maxlength="20" class="form-control" inputmode="tel" /></div>
+                <div class="col-6"><label for="Vehicule" class="form-label">Véhicule habituel</label><input name="Vehicule" id="Vehicule" maxlength="40" class="form-control" placeholder="Ex. : Isuzu 123 TU 4567" /></div>
+                <div class="col-12"><label for="UtilisateurId" class="form-label">Compte utilisateur</label>
+                    <select name="UtilisateurId" id="UtilisateurId" class="form-select">
+                        <option value="">Aucun</option>
+                        @foreach (var c in Model.Comptes) { <option value="@c.Key">@c.Value</option> }
+                    </select>
+                    <div class="form-text">Comptes du rôle « Livreur » (créés dans Administration &gt; Utilisateurs).</div>
+                </div>
+                <div class="col-12 form-check ms-2"><input type="checkbox" name="Actif" id="Actif" value="true" class="form-check-input" checked /><label for="Actif" class="form-check-label">Actif</label></div>
+                <div class="col-12"><button class="btn btn-primary">Enregistrer</button> <button type="reset" class="btn btn-secondary" id="nouveau">Nouveau</button></div>
+            </form>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const $ = id => document.getElementById(id);
+    document.querySelectorAll('[data-modifier]').forEach(b => b.addEventListener('click', () => {
+        const d = JSON.parse(b.dataset.modifier);
+        $('Id').value = d.id; $('Nom').value = d.nom; $('Telephone').value = d.telephone || ''; $('Vehicule').value = d.vehicule || '';
+        $('UtilisateurId').value = d.compte || ''; $('Actif').checked = d.actif;
+        $('titre-livreur').textContent = 'Modifier « ' + d.nom + ' »'; $('Nom').focus();
+    }));
+    $('nouveau').addEventListener('click', () => { $('Id').value = ''; $('titre-livreur').textContent = 'Nouveau livreur'; });
+})();
+</script>
+}

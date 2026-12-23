@@ -1,0 +1,82 @@
+﻿@page
+@model GestionCommerciale.Pages.Chauffeur.IndexModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Mes livraisons";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Mes livraisons</h1>
+        <p class="page-sous-titre">Pour chaque arrêt : appelez le client, ouvrez l'itinéraire, puis notez « Livré » ou « Non livré ».</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+@if (Model.SansFiche)
+{
+    <div class="alert alert-warning">Votre compte n'est relié à aucun livreur : demandez à l'administrateur de le relier (Livraisons &gt; Livreurs).</div>
+}
+
+@if (!Model.Tournees.Any())
+{
+    <div class="vide"><p class="vide-titre">Aucune tournée à faire</p><p>Les tournées préparées pour vous apparaîtront ici.</p></div>
+}
+@foreach (var t in Model.Tournees)
+{
+    var bons = t.Bons.OrderBy(b => b.OrdreTournee).ToList();
+    <section class="panel mb-4">
+        <div class="panel-head">
+            <h2>Tournée <span class="numero-doc">@t.Numero</span> – @t.Date.ToString("dd/MM")</h2>
+            <span class="text-muted small">@t.Livreur.Nom @(t.Vehicule != null ? "– " + t.Vehicule : "") – @bons.Count(b => b.StatutLivraison != StatutLivraison.AFaire)/@bons.Count faits</span>
+        </div>
+        <div class="panel-body">
+            @foreach (var b in bons)
+            {
+                var adresse = string.Join(", ", new[] { b.Client?.Adresse, b.Client?.Ville }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                <article class="arret border rounded p-3 mb-3 @(b.StatutLivraison == StatutLivraison.Livree ? "border-success" : b.StatutLivraison == StatutLivraison.Echec ? "border-danger" : "")">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-bold">@b.OrdreTournee. @b.Client?.NomComplet</div>
+                            <div class="small">@adresse</div>
+                            <div class="small text-muted">BL @b.Numero – @FormatMontants.Entier(b.Lignes.Sum(l => l.Quantite)) pièce(s) – @FormatMontants.Dinars(b.TotalHT) DT HT</div>
+                        </div>
+                        @switch (b.StatutLivraison)
+                        {
+                            case StatutLivraison.Livree: <span class="statut statut-ok">Livré</span> break;
+                            case StatutLivraison.Echec: <span class="statut statut-annule">Non livré</span> break;
+                            default: <span class="statut statut-neutre">À livrer</span> break;
+                        }
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 my-2">
+                        @if (!string.IsNullOrWhiteSpace(b.Client?.Telephone)) { <a href="tel:@b.Client.Telephone" class="btn btn-sm btn-secondary"><i class="fa-solid fa-phone" aria-hidden="true"></i>Appeler</a> }
+                        @if (adresse != "") { <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(adresse)" target="_blank" rel="noopener" class="btn btn-sm btn-secondary"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>Itinéraire</a> }
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="collapse" data-bs-target="#articles-@b.ID" aria-expanded="false">Articles</button>
+                    </div>
+                    <ul class="collapse small mb-2" id="articles-@b.ID">
+                        @foreach (var l in b.Lignes) { <li>@l.Quantite × @l.Article?.Libelle @{ var c = GestionCommerciale.Services.ConditionnementService.EnCartons(l.Quantite, l.Article?.PiecesParCarton); } @(c != "" ? "(" + c + ")" : "")</li> }
+                    </ul>
+                    @if (b.StatutLivraison == StatutLivraison.AFaire)
+                    {
+                        <partial name="_ResultatLivraison" model="b" />
+                    }
+                    else
+                    {
+                        <div class="small mb-2">
+                            @if (b.StatutLivraison == StatutLivraison.Livree)
+                            {
+                                @(b.Receptionnaire != null ? "Reçu par " + b.Receptionnaire : "Livré")
+                                @(b.MontantEncaisse != null ? $" – {FormatMontants.Dinars(b.MontantEncaisse.Value)} DT ({b.ModeEncaissement!.Value.Libelle()})" : "")
+                            }
+                            else { @b.MotifEchec }
+                        </div>
+                        <button type="button" class="btn btn-sm btn-link p-0" data-bs-toggle="collapse" data-bs-target="#corriger-@b.ID" aria-expanded="false">Corriger</button>
+                        <div class="collapse mt-2" id="corriger-@b.ID"><partial name="_ResultatLivraison" model="b" /></div>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+}

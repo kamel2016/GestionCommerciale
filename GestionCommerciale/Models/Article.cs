@@ -108,6 +108,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Pièces par carton")]
         public int? PiecesParCarton { get; set; }
 
+        /// <summary>S38 : emplacement dans le dépôt (allée, rayon, case), pour trier le bon de préparation.</summary>
+        [StringLength(30)]
+        [Display(Name = "Emplacement")]
+        public string? Emplacement { get; set; }
+
         // ============================================
         // COÛT MOYEN UNitaire Pondéré (CMUP) — Lot 1
         // ============================================

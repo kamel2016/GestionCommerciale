@@ -135,6 +135,10 @@ namespace GestionCommerciale.Models
         [Display(Name = "Saisir les quantités en cartons")]
         public bool VenteAuCartonActive { get; set; }
 
+        /// <summary>S38 : tournées de livraison, livreurs et suivi des livraisons.</summary>
+        [Display(Name = "Organiser les livraisons en tournées")]
+        public bool TourneesActives { get; set; }
+
         // ============================================
         // S36 : ACHATS
         // ============================================

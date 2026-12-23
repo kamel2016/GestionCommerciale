@@ -45,6 +45,8 @@ namespace GestionCommerciale.Data
         public DbSet<Depot> Depots { get; set; }                             // S37
         public DbSet<StockDepot> StocksDepot { get; set; }                   // S37
         public DbSet<TransfertStock> TransfertsStock { get; set; }           // S37
+        public DbSet<Livreur> Livreurs { get; set; }                         // S38
+        public DbSet<Tournee> Tournees { get; set; }                         // S38
         public DbSet<PaiementFournisseur> PaiementsFournisseur { get; set; } // S36
         public DbSet<JournalAction> Journal => Set<JournalAction>();
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
@@ -259,6 +261,18 @@ namespace GestionCommerciale.Data
                 e.HasOne(l => l.Article).WithMany().HasForeignKey(l => l.ArticleId).OnDelete(DeleteBehavior.Restrict);
             });
             modelBuilder.Entity<MouvementStock>().HasOne<Depot>().WithMany().HasForeignKey(m => m.DepotId).OnDelete(DeleteBehavior.Restrict);
+
+            // ── S38 : livraisons ─────────────────────────────
+            modelBuilder.Entity<Livreur>().ToTable("Livreurs");
+            modelBuilder.Entity<Tournee>(e =>
+            {
+                e.ToTable("Tournees");
+                e.HasIndex(t => t.Numero).IsUnique();
+                e.HasIndex(t => new { t.Date, t.Statut });
+                e.HasOne(t => t.Livreur).WithMany().HasForeignKey(t => t.LivreurId).OnDelete(DeleteBehavior.Restrict);
+                e.HasMany(t => t.Bons).WithOne(b => b.Tournee).HasForeignKey(b => b.TourneeId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<BonLivraison>().Property(b => b.MontantEncaisse).HasPrecision(18, 3);
 
             // ── S36 : achats ─────────────────────────────────
             modelBuilder.Entity<FactureAchat>(e =>
