@@ -11,7 +11,11 @@ using QuestPDF.Infrastructure;
 
 namespace GestionCommerciale.Services
 {
-    public sealed record SaisieLivraison(int BonLivraisonId, bool Livree, string? Receptionnaire, string? MotifEchec, decimal? MontantEncaisse, ModeReglement? Mode);
+    public sealed record SaisieLivraison(int BonLivraisonId, bool Livree, string? Receptionnaire, string? MotifEchec, decimal? MontantEncaisse, ModeReglement? Mode,
+        SaisiePreuve? Preuve = null);
+
+    /// <summary>S45 : preuve envoyée par le téléphone du livreur. Images en « data URL » (data:image/png;base64,…).</summary>
+    public sealed record SaisiePreuve(string? Signature, string? Photo, string? Remarque, double? Latitude, double? Longitude, double? Precision, string Utilisateur = "");
 
     public sealed record LigneChargement(string Reference, string Libelle, string? Emplacement, int Quantite, int? PiecesParCarton);
 
@@ -160,6 +164,34 @@ namespace GestionCommerciale.Services
             if (!s.Livree && motif == null) return "Indiquez pourquoi la livraison n'a pas pu se faire.";
             if (s.MontantEncaisse is < 0 or > 10_000_000m) return "Le montant encaissé est invalide.";
             if (s.MontantEncaisse > 0 && s.Mode == null) return "Indiquez le mode de paiement de la somme encaissée.";
+            // S45 : preuve (signature seulement si livré ; photo et remarque aussi pour un passage sans livraison).
+            var p = s.Preuve;
+            byte[]? signature = null, photo = null;
+            if (p != null)
+            {
+                if (s.Livree && !string.IsNullOrEmpty(p.Signature) && (signature = Image(p.Signature, "image/png", 300_000)) == null) return "La signature n'a pas pu être lue. Recommencez.";
+                if (!string.IsNullOrEmpty(p.Photo) && (photo = Image(p.Photo, "image/jpeg", 2_500_000)) == null) return "La photo n'a pas pu être lue (format JPEG, 2,5 Mo au plus).";
+            }
+            var remarque = Vide(p?.Remarque);
+            if (remarque is { Length: > 300 }) return "La remarque ne doit pas dépasser 300 caractères.";
+            if (s.Livree)
+            {
+                var regles = await _db.ParametresSociete.AsNoTracking().Select(x => new { x.SignatureLivraisonObligatoire, x.PhotoLivraisonObligatoire }).FirstOrDefaultAsync();
+                if (regles?.SignatureLivraisonObligatoire == true && signature == null) return "La signature du client est obligatoire.";
+                if (regles?.PhotoLivraisonObligatoire == true && photo == null) return "La photo de la livraison est obligatoire.";
+            }
+            var position = p?.Latitude is double la && p.Longitude is double lo && la is >= -90 and <= 90 && lo is >= -180 and <= 180 ? (la, lo) : ((double, double)?)null;
+            if (signature != null || photo != null || remarque != null || position != null)
+            {
+                var preuve = await _db.PreuvesLivraison.FirstOrDefaultAsync(x => x.BonLivraisonId == bl.ID);
+                if (preuve == null) { preuve = new PreuveLivraison { BonLivraisonId = bl.ID }; _db.PreuvesLivraison.Add(preuve); }
+                preuve.Date = DateTime.Now; preuve.Signature = signature; preuve.Photo = photo; preuve.Remarque = remarque;
+                preuve.Latitude = position?.Item1; preuve.Longitude = position?.Item2;
+                preuve.Precision = position != null && p!.Precision is >= 0 and < 100_000 ? Math.Round(p.Precision.Value) : null;
+                preuve.Utilisateur = p?.Utilisateur ?? "";
+            }
+            else await _db.PreuvesLivraison.Where(x => x.BonLivraisonId == bl.ID).ExecuteDeleteAsync();   // nouvelle saisie sans preuve : l'ancienne ne vaut plus
+
             if (bl.Tournee.Statut == StatutTournee.Planifiee) { bl.Tournee.Statut = StatutTournee.EnCours; bl.Tournee.DateDepart ??= DateTime.Now; }
             bl.StatutLivraison = s.Livree ? StatutLivraison.Livree : StatutLivraison.Echec;
             bl.DateLivraisonEffective = DateTime.Now;
@@ -169,9 +201,61 @@ namespace GestionCommerciale.Services
             bl.ModeEncaissement = bl.MontantEncaisse != null ? s.Mode : null;
             await _db.SaveChangesAsync();
             await _journal.NoterAsync(s.Livree ? "Livraison" : "Échec de livraison",
-                $"BL {bl.Numero} ({bl.Tournee.Numero})" + (s.Livree ? (receptionnaire != null ? $", reçu par {receptionnaire}" : "") + (bl.MontantEncaisse != null ? $", {FormatMontants.Dinars(bl.MontantEncaisse.Value)} DT encaissés ({bl.ModeEncaissement!.Value.Libelle()})" : "") : $" : {motif}"));
+                $"BL {bl.Numero} ({bl.Tournee.Numero})" + (s.Livree ? (receptionnaire != null ? $", reçu par {receptionnaire}" : "") + (bl.MontantEncaisse != null ? $", {FormatMontants.Dinars(bl.MontantEncaisse.Value)} DT encaissés ({bl.ModeEncaissement!.Value.Libelle()})" : "") : $" : {motif}")
+                + (signature != null ? ", signé" : "") + (photo != null ? ", photo" : ""));
             return null;
         }
+
+        /// <summary>
+        /// S45 : image envoyée en « data URL », vérifiée par sa signature d'octets (PNG ou JPEG) et sa taille ; null si refusée.
+        /// </summary>
+        public static byte[]? Image(string dataUrl, string type, int tailleMax)
+        {
+            var entete = $"data:{type};base64,";
+            if (!dataUrl.StartsWith(entete, StringComparison.Ordinal) || dataUrl.Length > tailleMax * 4 / 3 + entete.Length + 4) return null;
+            byte[] octets;
+            try { octets = Convert.FromBase64String(dataUrl[entete.Length..]); } catch (FormatException) { return null; }
+            if (octets.Length is 0 || octets.Length > tailleMax) return null;
+            var ok = type == "image/png"
+                ? octets.Length > 8 && octets[0] == 0x89 && octets[1] == 0x50 && octets[2] == 0x4E && octets[3] == 0x47
+                : octets.Length > 3 && octets[0] == 0xFF && octets[1] == 0xD8 && octets[2] == 0xFF;
+            return ok ? octets : null;
+        }
+
+        /// <summary>S45 : bon de livraison signé (articles livrés, réceptionnaire, signature, photo, position).</summary>
+        public static byte[] PreuveLivraisonPdf(BonLivraison bl, PreuveLivraison? preuve, string societe)
+            => Document.Create(d => d.Page(page =>
+            {
+                EnTete(page, societe, $"Bon de livraison {bl.Numero}", $"Client : {bl.Client?.NomComplet}",
+                    $"Livré le : {bl.DateLivraisonEffective:dd/MM/yyyy à HH:mm}" + (bl.Tournee != null ? $" – tournée {bl.Tournee.Numero} ({bl.Tournee.Livreur?.Nom})" : ""));
+                page.Content().Column(col =>
+                {
+                    TableArticles(col, Chargement(new[] { bl }));
+                    col.Item().PaddingTop(16).Text(t =>
+                    {
+                        t.Span("Reçu par : ").SemiBold(); t.Span(bl.Receptionnaire ?? "—");
+                        if (bl.MontantEncaisse is decimal m) { t.Span("     Encaissé : ").SemiBold(); t.Span($"{FormatMontants.Dinars(m)} DT ({bl.ModeEncaissement?.Libelle()})"); }
+                    });
+                    if (preuve?.Remarque != null) col.Item().PaddingTop(4).Text(t => { t.Span("Remarque : ").SemiBold(); t.Span(preuve.Remarque); });
+                    if (preuve?.Latitude != null) col.Item().PaddingTop(4).Text($"Position du livreur : {preuve.Latitude:0.00000}, {preuve.Longitude:0.00000}" + (preuve.Precision != null ? $" (± {preuve.Precision:0} m)" : "")).FontSize(9).FontColor(Colors.Grey.Darken1);
+                    col.Item().PaddingTop(14).Row(r =>
+                    {
+                        r.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("Signature du client").SemiBold();
+                            if (preuve?.Signature != null) c.Item().Height(90).Border(0.5f).BorderColor(Colors.Grey.Lighten1).Padding(4).Image(preuve.Signature).FitArea();
+                            else c.Item().Height(90).Border(0.5f).BorderColor(Colors.Grey.Lighten1).AlignMiddle().AlignCenter().Text("non signée").FontColor(Colors.Grey.Medium);
+                        });
+                        r.ConstantItem(20);
+                        r.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("Photo de la livraison").SemiBold();
+                            if (preuve?.Photo != null) c.Item().Height(200).Image(preuve.Photo).FitArea();
+                            else c.Item().Height(90).Border(0.5f).BorderColor(Colors.Grey.Lighten1).AlignMiddle().AlignCenter().Text("pas de photo").FontColor(Colors.Grey.Medium);
+                        });
+                    });
+                });
+            })).GeneratePdf();
 
         public async Task<string?> TerminerAsync(int tourneeId)
         {

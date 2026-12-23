@@ -73,9 +73,11 @@
                                     case StatutLivraison.Livree:
                                         <span class="statut statut-ok">Livré</span>
                                         <div class="form-text mt-0">@b.DateLivraisonEffective?.ToString("HH:mm") @(b.Receptionnaire != null ? "– reçu par " + b.Receptionnaire : "") @(b.MontantEncaisse != null ? $"– {FormatMontants.Dinars(b.MontantEncaisse.Value)} DT ({b.ModeEncaissement!.Value.Libelle()})" : "")</div>
+                                        @if (Model.BonsAvecPreuve.Contains(b.ID)) { <a asp-page="/Livraisons/Preuve" asp-route-id="@b.ID" class="small"><i class="fa-solid fa-signature" aria-hidden="true"></i> Preuve de livraison</a> }
                                         break;
                                     case StatutLivraison.Echec:
                                         <span class="statut statut-annule">Non livré</span><div class="form-text mt-0">@b.MotifEchec</div>
+                                        @if (Model.BonsAvecPreuve.Contains(b.ID)) { <a asp-page="/Livraisons/Preuve" asp-route-id="@b.ID" class="small"><i class="fa-solid fa-camera" aria-hidden="true"></i> Photo du passage</a> }
                                         break;
                                     default:
                                         <span class="statut statut-neutre">À livrer</span>
@@ -133,3 +135,4 @@
         </form>
     </section>
 }
+<script src="~/js/preuve-livraison.js" asp-append-version="true" defer></script>

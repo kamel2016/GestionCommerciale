@@ -2036,6 +2036,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("MultiDepotsActif")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PhotoLivraisonObligatoire")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("PortailClientsActif")
                         .HasColumnType("boolean");
 
@@ -2067,6 +2070,9 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<decimal>("SeuilAlerteEspeces")
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("SignatureLivraisonObligatoire")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("TauxFodec")
                         .HasPrecision(18, 2)
@@ -2107,6 +2113,54 @@ namespace GestionCommerciale.Migrations
                     b.HasKey("ID");
 
                     b.ToTable("ParametresSociete");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.PreuveLivraison", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BonLivraisonId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<byte[]>("Photo")
+                        .HasColumnType("bytea");
+
+                    b.Property<double?>("Precision")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Remarque")
+                        .HasMaxLength(300)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<byte[]>("Signature")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Utilisateur")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BonLivraisonId")
+                        .IsUnique();
+
+                    b.ToTable("PreuvesLivraison");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.PrixDegressif", b =>
@@ -3185,6 +3239,17 @@ namespace GestionCommerciale.Migrations
                         .IsRequired();
 
                     b.Navigation("FactureAchat");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.PreuveLivraison", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.BonLivraison", "BonLivraison")
+                        .WithMany()
+                        .HasForeignKey("BonLivraisonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BonLivraison");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.PrixDegressif", b =>

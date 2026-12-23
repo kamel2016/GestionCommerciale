@@ -29,6 +29,7 @@ namespace GestionCommerciale.Data
         public DbSet<MouvementStock> MouvementsStock => Set<MouvementStock>();
         public DbSet<LigneCommandeFournisseur> LignesCommandeFournisseur { get; set; }
         public DbSet<BonLivraison> BonsLivraison { get; set; }
+        public DbSet<PreuveLivraison> PreuvesLivraison => Set<PreuveLivraison>();   // S45
         public DbSet<LigneBonLivraison> LignesBonLivraison { get; set; }
 
         public DbSet<Devis> Devis { get; set; }
@@ -109,6 +110,13 @@ namespace GestionCommerciale.Data
                       .WithMany(c => c.SubCategories)
                       .HasForeignKey(c => c.ParentCategoryId)
                       .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── S45 : preuve de livraison (une par bon) ──
+            modelBuilder.Entity<PreuveLivraison>(entity =>
+            {
+                entity.HasIndex(e => e.BonLivraisonId).IsUnique();
+                entity.HasOne(e => e.BonLivraison).WithMany().HasForeignKey(e => e.BonLivraisonId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // ── Article ──────────────────────────────────────

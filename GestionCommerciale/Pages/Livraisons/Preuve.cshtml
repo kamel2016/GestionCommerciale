@@ -1,0 +1,60 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Livraisons.PreuveModel
+@using GestionCommerciale.Models.Enums
+@using GestionCommerciale.Models
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Preuve de livraison " + Model.Bon.Numero;
+    var p = Model.Preuve;
+    var bl = Model.Bon;
+}
+<header class="page-head">
+    <div>
+        <a href="javascript:history.back()" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retour</a>
+        <h1>Preuve de livraison <span class="numero-doc">@bl.Numero</span></h1>
+        <p class="page-sous-titre">@bl.Client?.NomComplet
+            @if (bl.Tournee != null) { <span>– tournée @bl.Tournee.Numero, @bl.Tournee.Livreur?.Nom</span> }</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page-handler="Pdf" asp-route-id="@bl.ID" class="btn btn-primary" target="_blank"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Bon signé (PDF)</a>
+    </div>
+</header>
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Résultat</span><span class="kpi-valeur">@(bl.StatutLivraison == StatutLivraison.Livree ? "Livré" : bl.StatutLivraison == StatutLivraison.Echec ? "Non livré" : "À livrer")</span></div>
+    <div class="kpi"><span class="kpi-libelle">Le</span><span class="kpi-valeur">@(bl.DateLivraisonEffective?.ToString("dd/MM/yyyy HH:mm") ?? "—")</span></div>
+    <div class="kpi"><span class="kpi-libelle">@(bl.StatutLivraison == StatutLivraison.Echec ? "Motif" : "Reçu par")</span><span class="kpi-valeur">@(bl.StatutLivraison == StatutLivraison.Echec ? bl.MotifEchec : bl.Receptionnaire ?? "—")</span></div>
+    @if (bl.MontantEncaisse is decimal m) { <div class="kpi"><span class="kpi-libelle">Encaissé</span><span class="kpi-valeur">@FormatMontants.Dinars(m) <small>DT, @bl.ModeEncaissement?.Libelle()</small></span></div> }
+</div>
+
+@if (p == null)
+{
+    <div class="panel"><div class="vide"><i class="fa-solid fa-signature" aria-hidden="true"></i><p class="vide-titre">Aucune preuve enregistrée</p><p>Le livreur n'a joint ni signature ni photo pour ce bon.</p></div></div>
+}
+else
+{
+    <section class="panel">
+        <div class="panel-body">
+            <div class="preuve-images">
+                <figure>
+                    <figcaption>Signature du client</figcaption>
+                    @if (p.Signature != null) { <img src="@Url.Page("Preuve", "Image", new { id = bl.ID, quoi = "signature" })" alt="Signature du client" /> } else { <p class="text-muted">Non signée.</p> }
+                </figure>
+                <figure>
+                    <figcaption>Photo</figcaption>
+                    @if (p.Photo != null) { <a href="@Url.Page("Preuve", "Image", new { id = bl.ID, quoi = "photo" })" target="_blank"><img src="@Url.Page("Preuve", "Image", new { id = bl.ID, quoi = "photo" })" alt="Photo de la livraison" /></a> } else { <p class="text-muted">Pas de photo.</p> }
+                </figure>
+            </div>
+            <dl class="row mt-3 mb-0 small">
+                @if (p.Remarque != null) { <dt class="col-sm-3">Remarque</dt><dd class="col-sm-9">@p.Remarque</dd> }
+                <dt class="col-sm-3">Enregistrée le</dt><dd class="col-sm-9">@p.Date.ToString("dd/MM/yyyy à HH:mm") @(p.Utilisateur != "" ? "par " + p.Utilisateur : "")</dd>
+                @if (p.Latitude is double la && p.Longitude is double lo)
+                {
+                    var ic = System.Globalization.CultureInfo.InvariantCulture;
+                    <dt class="col-sm-3">Position du livreur</dt>
+                    <dd class="col-sm-9"><a href="https://www.google.com/maps/search/?api=1&query=@la.ToString("0.000000", ic),@lo.ToString("0.000000", ic)" target="_blank" rel="noopener">@la.ToString("0.00000", ic), @lo.ToString("0.00000", ic)</a> @(p.Precision != null ? $"(± {p.Precision:0} m)" : "")</dd>
+                }
+            </dl>
+        </div>
+    </section>
+}

@@ -199,6 +199,15 @@
                 <label asp-for="Parametres.TourneesActives" class="form-check-label"></label>
                 <div class="form-text mt-0">Livreurs, tournées (feuille de chargement, feuille de route), suivi « livré / non livré » ; les livreurs peuvent avoir un compte (rôle Livreur) pour noter leurs livraisons sur téléphone.</div>
             </div>
+            <div class="form-check mt-2 ms-4">
+                <input asp-for="Parametres.SignatureLivraisonObligatoire" class="form-check-input" />
+                <label asp-for="Parametres.SignatureLivraisonObligatoire" class="form-check-label"></label>
+            </div>
+            <div class="form-check ms-4">
+                <input asp-for="Parametres.PhotoLivraisonObligatoire" class="form-check-input" />
+                <label asp-for="Parametres.PhotoLivraisonObligatoire" class="form-check-label"></label>
+                <div class="form-text mt-0">Sans ces réglages, la signature et la photo restent proposées au livreur, sans être exigées.</div>
+            </div>
         </div>
     </section>
 

@@ -987,3 +987,28 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   le dessin imprimé**, douchette simulée (pièce +1, carton +6 deux fois → 12, inventaire, recherche, catalogue terrain,
   contrôle de préparation conforme noté), caméra simulée sur iPhone (article ajouté une seule fois) ; robots sans
   problème.
+
+### S45 – Preuve de livraison (2026-12-23, branche `s45-preuve-livraison` créée depuis `main`)
+- **Sur le téléphone du livreur** (page Chauffeur, et page de la tournée au bureau) : le client **signe au doigt**, le
+  livreur prend une **photo** de la marchandise déposée et peut écrire une **remarque** (« carton abîmé »). La position du
+  téléphone est jointe si le livreur l'autorise. Pour un passage sans livraison (« magasin fermé »), une photo et la
+  remarque peuvent aussi être jointes.
+- La photo est réduite par le téléphone (1280 px, JPEG) avant l'envoi : quelques centaines de Ko au plus. Le serveur
+  vérifie que la signature est bien un PNG et la photo un JPEG (contenu, pas seulement le nom) et leur taille.
+- **Consultation** : bon de livraison > « Preuve de livraison », ou lien dans la tournée : signature, photo, remarque,
+  heure, position (lien Google Maps) ; **bon de livraison signé en PDF** (articles, réceptionnaire, somme encaissée,
+  signature, photo). Page réservée à l'administration, aux ventes et au stock.
+- **Réglages** (Société > Livraisons, sous « Organiser les livraisons en tournées ») : « Signature du client obligatoire »
+  et « Photo obligatoire » (non par défaut : proposées sans être exigées).
+- Une preuve par bon : une nouvelle saisie la remplace ; une saisie sans signature ni photo retire l'ancienne.
+- **Migration `S45PreuveLivraison`** : table `PreuvesLivraison` et les deux réglages (non). Script
+  `docs/migrations/S45-preuve-livraison.sql`, appliqué automatiquement au démarrage (S41).
+- **Supposé, à confirmer** :
+  - images gardées **dans la base de données** (simple, sauvegardée avec le reste) ; environ 25 Ko par signature et
+    100 à 400 Ko par photo : à surveiller avec l'offre gratuite de Neon (0,5 Go) si les livraisons sont nombreuses ;
+  - la signature au doigt vaut accusé de réception, sans valeur de signature électronique certifiée ;
+  - pas de preuve visible par le client dans son espace (à ajouter si utile).
+- **Vérifié** : 6 tests (contrôle des images, preuve complète, remplacement et retrait, non-livré avec photo,
+  obligations, position impossible ignorée, PDF, envoi par un compte livreur, droits d'accès aux images) ; 1157 tests
+  SQLite, 100 PostgreSQL ; navigateur iPhone : signature tracée, photo choisie, position simulée, preuve affichée et PDF
+  produit ; page livreur vérifiée en arabe.

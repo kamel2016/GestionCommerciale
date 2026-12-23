@@ -17,6 +17,7 @@ public class TourneeModel : PageModel
 
     public Tournee Tournee { get; private set; } = null!;
     public List<BonLivraison> ALivrer { get; private set; } = new();
+    public HashSet<int> BonsAvecPreuve { get; private set; } = new();   // S45
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
@@ -29,6 +30,7 @@ public class TourneeModel : PageModel
         var t = await _tournees.ChargerAsync(id);
         if (t == null) return false;
         Tournee = t;
+        await Pages.Chauffeur.IndexModel.PreuvesAsync(_db, ViewData, t.Bons.Select(b => b.ID), BonsAvecPreuve);   // S45
         if (t.Statut is StatutTournee.Planifiee or StatutTournee.EnCours) ALivrer = await _tournees.BonsALivrerAsync();
         return true;
     }
@@ -46,8 +48,10 @@ public class TourneeModel : PageModel
     public async Task<IActionResult> OnPostTerminerAsync(int id) => Fin(id, await _tournees.TerminerAsync(id), "Tournée terminée.");
     public async Task<IActionResult> OnPostAnnulerAsync(int id) => Fin(id, await _tournees.AnnulerAsync(id), "Tournée annulée : ses bons sont de nouveau à livrer.");
 
-    public async Task<IActionResult> OnPostResultatAsync(int id, int bon, bool livree, string? receptionnaire, string? motif, decimal? montant, ModeReglement? mode)
-        => Fin(id, await _tournees.NoterLivraisonAsync(new SaisieLivraison(bon, livree, receptionnaire, motif, montant, mode)), livree ? "Livraison notée." : "Non-livraison notée.");
+    public async Task<IActionResult> OnPostResultatAsync(int id, int bon, bool livree, string? receptionnaire, string? motif, decimal? montant, ModeReglement? mode,
+        string? signature, string? photo, string? remarque, double? lat, double? lng, double? precision)
+        => Fin(id, await _tournees.NoterLivraisonAsync(new SaisieLivraison(bon, livree, receptionnaire, motif, montant, mode,
+            new SaisiePreuve(signature, photo, remarque, lat, lng, precision, User.Identity?.Name ?? ""))), livree ? "Livraison notée." : "Non-livraison notée.");
 
     public async Task<IActionResult> OnGetChargementAsync(int id)
     {
