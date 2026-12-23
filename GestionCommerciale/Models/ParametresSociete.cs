@@ -151,6 +151,26 @@ namespace GestionCommerciale.Models
         [Display(Name = "Valider l'avoir dès la validation d'un retour")]
         public bool RetourAvoirAutoValide { get; set; } = true;
 
+        // ===== S51 : réapprovisionnement selon les ventes =====
+        /// <summary>Propose aussi les articles qui vont manquer d'après leurs ventes récentes et le délai du fournisseur (en plus du stock minimum).</summary>
+        [Display(Name = "Tenir compte des ventes récentes")]
+        public bool ReapproSelonVentes { get; set; } = true;
+
+        [Display(Name = "Ventes observées sur (jours)")]
+        [Range(7, 365, ErrorMessage = "Entre 7 et 365 jours.")]
+        public int ReapproJoursHistorique { get; set; } = 60;
+
+        [Display(Name = "Stock voulu après réception (jours de ventes)")]
+        [Range(1, 365, ErrorMessage = "Entre 1 et 365 jours.")]
+        public int ReapproJoursCouverture { get; set; } = 30;
+
+        [Display(Name = "Marge de sécurité (jours)")]
+        [Range(0, 90, ErrorMessage = "Entre 0 et 90 jours.")]
+        public int ReapproJoursSecurite { get; set; } = 7;
+
+        [Display(Name = "Arrondir au carton complet")]
+        public bool ReapproArrondiCarton { get; set; } = true;
+
         // ============================================
         // S39 : PILOTAGE
         // ============================================

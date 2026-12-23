@@ -2113,6 +2113,21 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<bool>("ReapproArrondiCarton")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ReapproJoursCouverture")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReapproJoursHistorique")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReapproJoursSecurite")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ReapproSelonVentes")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("RegistreCommerce")
                         .HasMaxLength(50)
                         .HasColumnType("citext")

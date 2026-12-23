@@ -8,7 +8,7 @@
 <header class="page-head">
     <div>
         <h1>À réapprovisionner</h1>
-        <p class="page-sous-titre">Articles dont le stock, avec ce qui est déjà commandé, est au plus le stock minimum. Ajustez les quantités puis créez les commandes fournisseurs.</p>
+        <p class="page-sous-titre">Articles sous leur stock minimum, ou qui vont manquer avant la livraison du fournisseur d'après leurs ventes récentes. Ajustez les quantités puis créez les commandes fournisseurs.</p>
     </div>
 </header>
 
@@ -22,7 +22,7 @@
 {
     <div class="vide">
         <p class="vide-titre">Rien à commander</p>
-        <p>Aucun article n'est sous son stock minimum (les articles sans stock minimum ne sont pas suivis).</p>
+        <p>Aucun article n'est sous son stock minimum ni ne risque de manquer d'après ses ventes.</p>
     </div>
 }
 else
@@ -33,14 +33,14 @@ else
                 <thead>
                     <tr>
                         <th style="width:40px"><input type="checkbox" class="form-check-input" id="tout" aria-label="Tout cocher" /></th>
-                        <th>Article</th><th class="text-end">Stock</th><th class="text-end">Minimum</th><th class="text-end">Déjà commandé</th>
+                        <th>Article</th><th class="text-end">Stock</th><th class="text-end">Ventes / jour</th><th class="text-end">Minimum</th><th class="text-end">Déjà commandé</th>
                         <th class="text-end" style="width:9rem">À commander</th><th class="text-end">Prix HT</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var groupe in Model.Suggestions.GroupBy(s => s.Fournisseur))
                     {
-                        <tr class="table-light"><th colspan="8">@(groupe.Key ?? "Sans fournisseur habituel (à renseigner sur la fiche article)")</th></tr>
+                        <tr class="table-light"><th colspan="9">@(groupe.Key ?? "Sans fournisseur habituel (à renseigner sur la fiche article)")</th></tr>
                         @foreach (var s in groupe)
                         {
                             <tr>
@@ -50,13 +50,19 @@ else
                                         <input type="checkbox" class="form-check-input" name="Choix" value="@s.ArticleId" aria-label="Commander @s.Libelle" />
                                     }
                                 </td>
-                                <td><span class="numero-doc">@s.Reference</span> @s.Libelle</td>
-                                <td class="text-end @(s.Stock <= 0 ? "text-danger fw-semibold" : "")">@FormatMontants.Entier(s.Stock)</td>
-                                <td class="text-end">@FormatMontants.Entier(s.StockMin)</td>
-                                <td class="text-end">@FormatMontants.Entier(s.EnCommande)</td>
+                                <td data-label="Article"><span class="numero-doc">@s.Reference</span> @s.Libelle
+                                    <span class="d-block small @(s.Raison.StartsWith("Rupture") || s.Raison == "En rupture" ? "text-danger" : "text-muted")">@s.Raison</span></td>
+                                <td data-label="Stock" class="text-end @(s.Stock <= 0 ? "text-danger fw-semibold" : "")">@FormatMontants.Entier(s.Stock)@if (s.JoursDeStock is int j) { <span class="d-block small text-muted">@j j</span> }</td>
+                                <td data-label="Ventes / jour" class="text-end">@(s.VentesParJour > 0 ? s.VentesParJour.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : "—")</td>
+                                <td data-label="Minimum" class="text-end">@(s.StockMin > 0 ? FormatMontants.Entier(s.StockMin) : "—")</td>
+                                <td data-label="Déjà commandé" class="text-end">@FormatMontants.Entier(s.EnCommande)</td>
                                 <td class="text-end">
-                                    <input type="number" min="1" step="1" name="Quantites[@s.ArticleId]" value="@s.Quantite" class="form-control form-control-sm text-end"
+                                    <input type="number" min="@(s.PiecesParCarton is > 1 ? s.PiecesParCarton : 1)" step="@(s.PiecesParCarton is > 1 ? s.PiecesParCarton : 1)" name="Quantites[@s.ArticleId]" value="@s.Quantite" class="form-control form-control-sm text-end"
                                            aria-label="Quantité à commander pour @s.Libelle" @(s.FournisseurId == null ? "disabled" : "") />
+                                    @if (s.PiecesParCarton is int pc && pc > 1)
+                                    {
+                                        <span class="d-block small text-muted">cartons de @pc</span>
+                                    }
                                 </td>
                                 <td class="text-end">@FormatMontants.Dinars(s.PrixHT)</td>
                                 <td class="text-end">
