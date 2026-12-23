@@ -667,3 +667,16 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Limite connue** : la recherche distingue les accents (« zephyr » ne trouve pas « Zéphyr »).
 - **Vérifié** : 3 tests HTTP (droits par profil, ouverture directe, liste des articles actifs), parcours navigateur sur les
   trois formulaires (3 scans d'affilée = quantité 3, code inconnu signalé), 1051 tests SQLite, 94 PostgreSQL.
+
+### S33 – Mot de passe oublié et exports Excel (2026-12-23, branche `s33-compte-exports` créée depuis `s32-recherche`)
+- **Mot de passe oublié** : lien sur la page de connexion ; e-mail avec un lien valable une heure et une seule fois ;
+  même réponse que le compte existe ou non ; rien pour un compte désactivé ; un e-mail au plus toutes les 5 minutes par compte ;
+  lien construit sur l'adresse publique configurée (`Courriel__AdresseApplication`, ou `RENDER_EXTERNAL_URL` sur Render) ;
+  un blocage temporaire (trop d'essais) est levé après le changement. Journal des actions. Sans envoi d'e-mails configuré,
+  la page renvoie vers l'administrateur.
+- **Exports Excel** des listes Clients, Articles et Factures (bouton « Exporter (Excel) ») : mêmes filtres et même tri que
+  l'écran, toutes pages, 50 000 lignes au plus. Les textes restent du texte (une désignation commençant par « = » n'est pas une formule).
+- **Aucune migration.**
+- **Vérifié** : 3 tests HTTP du mot de passe oublié (lien unique, adresse inconnue, non configuré), 2 tests des exports
+  (filtres, droits, pas de formule), parcours navigateur réel (e-mail reçu par un serveur SMTP local, nouveau mot de passe,
+  connexion, 3 fichiers Excel ouverts), 1056 tests SQLite, 94 PostgreSQL.

@@ -83,6 +83,7 @@ builder.Services.AddScoped<IEnvoiCourriel, EnvoiCourrielSmtp>();
 builder.Services.AddScoped<CourrielDocuments>();
 builder.Services.AddScoped<RelanceService>();   // S29 : relances des impayés
 builder.Services.AddScoped<InventaireService>();   // S30 : inventaire physique
+builder.Services.AddScoped<GestionCommerciale.Securite.ReinitialisationMotDePasse>();   // S33 : mot de passe oublié
 
 var app = builder.Build();
 

@@ -101,6 +101,16 @@ public class IndexModel : PageModel
     public string GetStatusIcon(bool active) => active ? "fas fa-check-circle" : "fas fa-pause-circle";
     public string GetStatusText(bool active) => active ? "Actif" : "Inactif";
 
+    /// <summary>S33 : la liste filtrée et triée, toutes pages, en Excel.</summary>
+    public async Task<IActionResult> OnGetExcelAsync(CancellationToken cancellationToken)
+    {
+        var clients = await ApplySort(BuildFilteredQuery()).OrderByIdEnDernier().Take(ExportListe.MaxLignes).ToListAsync(cancellationToken);
+        return ExportListe.Fichier("Clients", "Clients",
+            new[] { "Code", "Nom", "Type", "Matricule fiscal", "Téléphone", "E-mail", "Adresse", "Ville", "Facturation", "Actif", "Créé le" },
+            clients.Select(c => new object?[] { c.Code, c.NomComplet, c.TypeClient.Libelle(), c.MatriculeFiscale, c.Telephone, c.Email, c.Adresse, c.Ville,
+                c.ModeFacturation.Libelle(), ExportListe.OuiNon(c.EstActif), c.DateCreation.Date }).ToList());
+    }
+
     public async Task<IActionResult> OnPostToggleStatusAsync(int id, CancellationToken cancellationToken)
     {
         var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);

@@ -16,6 +16,7 @@
         </p>
     </div>
     <div class="page-actions">
+        <a asp-page="./Index" asp-page-handler="Excel" asp-route-SearchTerm="@Model.SearchTerm" asp-route-FilterStatus="@Model.FilterStatus" asp-route-FilterType="@Model.FilterType" asp-route-FilterVille="@Model.FilterVille" asp-route-SortBy="@Model.SortBy" class="btn btn-secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>Exporter (Excel)</a>
         <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
         <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau client</a>
     </div>

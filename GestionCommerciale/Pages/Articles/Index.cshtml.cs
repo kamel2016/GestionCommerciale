@@ -1,4 +1,6 @@
 ﻿using GestionCommerciale.Data;
+using GestionCommerciale.Helpers;
+using GestionCommerciale.Models;
 using GestionCommerciale.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -41,36 +43,7 @@ public sealed class IndexModel(ApplicationDbContext db, IArticleService articleS
                 .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name })
                 .ToListAsync(cancellationToken);
 
-            var query = _db.Articles.AsNoTracking();
-            if (!string.IsNullOrWhiteSpace(SearchTerm))
-            {
-                // Insensible à la casse de façon explicite (PostgreSQL l'est par citext, SQLite non).
-                var term = SearchTerm.Trim().ToLower();
-                query = query.Where(a => a.Reference.ToLower().Contains(term) || a.Libelle.ToLower().Contains(term) ||
-                                         (a.CodeBarre != null && a.CodeBarre.ToLower().Contains(term)));
-            }
-            if (int.TryParse(SelectedCategory, out var categoryId))
-                query = query.Where(a => a.CategoryId == categoryId);
-            if (SelectedStatus is "active" or "inactive")
-                query = query.Where(a => a.EstActif == (SelectedStatus == "active"));
-
-            // Trois ensembles distincts, comme le statut affiché dans la colonne Stock.
-            if (SelectedStockFilter is "out")
-                query = query.Where(a => a.Quantite <= 0);
-            else if (SelectedStockFilter is "low")
-                query = query.Where(a => a.Quantite > 0 && a.Quantite <= a.StockMin);
-            else if (SelectedStockFilter is "high")
-                query = query.Where(a => a.Quantite > a.StockMin);
-
-            // Clé secondaire = Id : l'ordre est stable, donc deux pages successives ne se chevauchent pas.
-            query = SortBy switch
-            {
-                "name_desc" => query.OrderByDescending(a => a.Libelle).ThenBy(a => a.ID),
-                "reference" => query.OrderBy(a => a.Reference).ThenBy(a => a.ID),
-                "newest" => query.OrderByDescending(a => a.DateCreation).ThenByDescending(a => a.ID),
-                "oldest" => query.OrderBy(a => a.DateCreation).ThenBy(a => a.ID),
-                _ => query.OrderBy(a => a.Libelle).ThenBy(a => a.ID)
-            };
+            var query = Requete();
 
             PageSize = PageSize is 10 or 25 or 50 or 100 ? PageSize : 25;
             TotalRecords = await query.CountAsync(cancellationToken);
@@ -104,6 +77,54 @@ public sealed class IndexModel(ApplicationDbContext db, IArticleService articleS
             TempData["ErrorMessage"] = "Erreur lors du chargement des articles.";
             return Page();
         }
+    }
+
+    /// <summary>Filtres et tri de la liste (partagés avec l'export Excel).</summary>
+    private IQueryable<Article> Requete()
+    {
+        var query = _db.Articles.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(SearchTerm))
+        {
+            // Insensible à la casse de façon explicite (PostgreSQL l'est par citext, SQLite non).
+            var term = SearchTerm.Trim().ToLower();
+            query = query.Where(a => a.Reference.ToLower().Contains(term) || a.Libelle.ToLower().Contains(term) ||
+                                     (a.CodeBarre != null && a.CodeBarre.ToLower().Contains(term)));
+        }
+        if (int.TryParse(SelectedCategory, out var categoryId))
+            query = query.Where(a => a.CategoryId == categoryId);
+        if (SelectedStatus is "active" or "inactive")
+            query = query.Where(a => a.EstActif == (SelectedStatus == "active"));
+
+        // Trois ensembles distincts, comme le statut affiché dans la colonne Stock.
+        if (SelectedStockFilter is "out")
+            query = query.Where(a => a.Quantite <= 0);
+        else if (SelectedStockFilter is "low")
+            query = query.Where(a => a.Quantite > 0 && a.Quantite <= a.StockMin);
+        else if (SelectedStockFilter is "high")
+            query = query.Where(a => a.Quantite > a.StockMin);
+
+        // Clé secondaire = Id : l'ordre est stable, donc deux pages successives ne se chevauchent pas.
+        query = SortBy switch
+        {
+            "name_desc" => query.OrderByDescending(a => a.Libelle).ThenBy(a => a.ID),
+            "reference" => query.OrderBy(a => a.Reference).ThenBy(a => a.ID),
+            "newest" => query.OrderByDescending(a => a.DateCreation).ThenByDescending(a => a.ID),
+            "oldest" => query.OrderBy(a => a.DateCreation).ThenBy(a => a.ID),
+            _ => query.OrderBy(a => a.Libelle).ThenBy(a => a.ID)
+        };
+        return query;
+    }
+
+    /// <summary>S33 : la liste filtrée, toutes pages, en Excel.</summary>
+    public async Task<IActionResult> OnGetExcelAsync(CancellationToken cancellationToken)
+    {
+        var lignes = await Requete().Take(ExportListe.MaxLignes)
+            .Select(a => new { a.Reference, a.CodeBarre, a.Libelle, Categorie = a.Category != null ? a.Category.Name : null, a.Quantite, a.StockMin,
+                               a.PrixAchatHT, a.PrixVenteHT, a.TauxTVA, a.EstActif })
+            .ToListAsync(cancellationToken);
+        return ExportListe.Fichier("Articles", "Articles",
+            new[] { "Référence", "Code-barres", "Désignation", "Catégorie", "Stock", "Stock minimum", "Prix d'achat HT", "Prix de vente HT", "TVA %", "Actif" },
+            lignes.Select(a => new object?[] { a.Reference, a.CodeBarre, a.Libelle, a.Categorie, a.Quantite, a.StockMin, a.PrixAchatHT, a.PrixVenteHT, a.TauxTVA, ExportListe.OuiNon(a.EstActif) }).ToList());
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int articleId, CancellationToken cancellationToken)

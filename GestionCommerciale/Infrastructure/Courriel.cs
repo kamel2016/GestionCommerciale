@@ -22,6 +22,9 @@ namespace GestionCommerciale.Infrastructure
         public string? MotDePasse { get; set; }
         public string? Expediteur { get; set; }
         public string? NomExpediteur { get; set; }
+        /// <summary>S33 : adresse publique de l'application (ex. https://gestion.ma-societe.tn), pour les liens envoyés par e-mail.
+        /// Si absente, on prend RENDER_EXTERNAL_URL (fourni par Render). Jamais l'adresse de la requête : elle peut être falsifiée.</summary>
+        public string? AdresseApplication { get; set; }
 
         public bool EstConfigure => !string.IsNullOrWhiteSpace(Serveur) && !string.IsNullOrWhiteSpace(Expediteur);
     }

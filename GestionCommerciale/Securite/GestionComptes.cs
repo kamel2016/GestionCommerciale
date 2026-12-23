@@ -90,7 +90,7 @@ namespace GestionCommerciale.Securite
 
         private static List<string> Messages(IdentityResult r) => r.Succeeded ? new() : r.Errors.Select(e => Traduire(e)).ToList();
 
-        private static string Traduire(IdentityError e) => e.Code switch
+        internal static string Traduire(IdentityError e) => e.Code switch
         {
             "PasswordTooShort" => "Le mot de passe doit contenir au moins 10 caractères.",
             "PasswordRequiresDigit" => "Le mot de passe doit contenir un chiffre.",

@@ -52,6 +52,8 @@ namespace GestionCommerciale.Securite
                 })
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders();
+            // S33 : un lien « mot de passe oublié » ne vaut qu'une heure (et une seule fois : le mot de passe change le jeton de sécurité).
+            services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
 
             services.ConfigureApplicationCookie(o =>
             {
@@ -80,6 +82,8 @@ namespace GestionCommerciale.Securite
                     o.Conventions.AllowAnonymousToPage("/Compte/Connexion");
                     o.Conventions.AllowAnonymousToPage("/Compte/AccesRefuse");
                     o.Conventions.AllowAnonymousToPage("/Installation");
+                    o.Conventions.AllowAnonymousToPage("/Compte/MotDePasseOublie");
+                    o.Conventions.AllowAnonymousToPage("/Compte/Reinitialiser");
                     o.Conventions.AllowAnonymousToPage("/Error");
                 })
                 .AddMvcOptions(o => o.Filters.Add(new FiltreReserveAdmin()));
