@@ -4,9 +4,11 @@
     ViewData["Title"] = "Modifier la commande " + Model.Numero;
 }
 
-<h2>Modifier la commande @Model.Numero</h2>
-
-@if (!string.IsNullOrEmpty(Model.Erreur))
+<header class="page-head">
+    <div>
+        <h1>Modifier la commande @Model.Numero</h1>
+    </div>
+</header>@if (!string.IsNullOrEmpty(Model.Erreur))
 {
     <div class="alert alert-danger">@Model.Erreur</div>
 }

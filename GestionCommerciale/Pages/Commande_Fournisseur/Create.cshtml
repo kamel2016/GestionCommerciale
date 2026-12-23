@@ -4,8 +4,11 @@
     ViewData["Title"] = "Nouvelle commande fournisseur";
 }
 
-<h2>Nouvelle commande fournisseur</h2>
-<p class="text-muted">Numéro : <strong>Attribué à l'enregistrement</strong>. La commande est créée en brouillon. La TVA de chaque ligne est celle de l'article ; les montants sont calculés au millime.</p>
+<header class="page-head">
+    <div>
+        <h1>Nouvelle commande fournisseur</h1>
+    </div>
+</header><p class="text-muted">Numéro : <strong>Attribué à l'enregistrement</strong>. La commande est créée en brouillon. La TVA de chaque ligne est celle de l'article ; les montants sont calculés au millime.</p>
 
 @if (!string.IsNullOrEmpty(Model.Erreur))
 {

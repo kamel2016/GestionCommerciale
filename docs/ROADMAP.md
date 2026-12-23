@@ -644,3 +644,15 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   Règle de valorisation du stock à confirmer avec le comptable.
 - **Vérifié** : 8 tests du service, 1 test HTTP, 1 test PostgreSQL, parcours navigateur (douchette, brouillon repris après
   rechargement, feuille PDF, validation, mouvement créé), 1048 tests SQLite, 94 PostgreSQL.
+
+### S31 – Design : pages secondaires, mobile, accueil (2026-12-23, branche `s31-design` créée depuis `s30-inventaire`)
+- **Gabarit** : les 29 pages restées à l'ancien style (avoirs, BL, commandes, factures directes et mensuelles, règlements,
+  échéancier, fournisseurs, réceptions, import, journal, paramètres, taux de TVA, rapports, stock, utilisateurs) ont l'en-tête
+  et les tableaux du système S26. Pages laissées telles quelles : connexion, installation, erreur, accès refusé, confidentialité.
+- **Téléphone** : sous 768 px, les tableaux de liste s'affichent en fiches (chaque valeur précédée du titre de sa colonne).
+  Les tableaux de saisie restent des tableaux.
+- **Accueil** : indicateurs facturé HT du mois, impayés en retard (vers Relances), devis en attente, articles à
+  réapprovisionner ; graphique du facturé HT des 6 derniers mois (factures validées moins avoirs validés, comme le rapport des
+  ventes), avec infobulle par mois et tableau des chiffres.
+- **Corrigé** : la page d'envoi par e-mail montrait à un vendeur un lien vers les Paramètres (accès refusé) : réservé à l'administrateur.
+- **Vérifié** : 1048 tests SQLite, robots de navigation (86 écrans administrateur, 51 vente, 31 stock : aucune erreur), 50 captures relues.

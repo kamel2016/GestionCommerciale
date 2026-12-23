@@ -1,12 +1,15 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model GestionCommerciale.Pages.Factures.EditModel
 @{
     ViewData["Title"] = "Modifier le brouillon";
     var f = Model.Facture;
 }
 
-<h2>Modifier le brouillon de facture n° @f.Id</h2>
-<p class="text-muted">Client : <strong>@f.Client?.Nom</strong></p>
+<header class="page-head">
+    <div>
+        <h1>Modifier le brouillon de facture n° @f.Id</h1>
+    </div>
+</header><p class="text-muted">Client : <strong>@f.Client?.Nom</strong></p>
 
 @if (!string.IsNullOrEmpty(Model.Erreur))
 {

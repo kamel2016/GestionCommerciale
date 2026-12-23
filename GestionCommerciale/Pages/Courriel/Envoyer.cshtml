@@ -18,7 +18,14 @@
 {
     <div class="alert alert-warning">
         <strong>L'envoi d'e-mails n'est pas encore configuré sur ce serveur.</strong>
-        L'administrateur doit renseigner le serveur d'envoi (voir <a href="/Parametres">Paramètres de la société</a>, rubrique « Envoi des e-mails »).
+        @if (User.IsInRole(GestionCommerciale.Securite.Roles.Admin))
+        {
+            <span>Renseignez le serveur d'envoi : voir <a href="/Parametres#envoi-courriels">Paramètres de la société</a>, rubrique « Envoi des e-mails ».</span>
+        }
+        else
+        {
+            <span>Demandez à l'administrateur de renseigner le serveur d'envoi.</span>
+        }
         En attendant, vous pouvez <a href="@b.PageRetour.Replace("/Details/", "/Pdf/")" target="_blank">télécharger le PDF</a> et l'envoyer depuis votre messagerie.
     </div>
 }

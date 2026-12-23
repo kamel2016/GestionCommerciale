@@ -57,15 +57,15 @@
         @if (Model.Lignes.Any())
         {
             <div class="table-responsive">
-                <table class="table align-middle table-inventaire">
+                <table class="table align-middle table-inventaire cartes-mobile">
                     <thead>
                         <tr>
                             <th scope="col">Référence</th>
                             <th scope="col">Désignation</th>
-                            <th scope="col" class="text-end">Théor.</th>
+                            <th scope="col" class="text-end">Théorique</th>
                             <th scope="col" class="text-end col-compte">Compté</th>
                             <th scope="col" class="text-end">Écart</th>
-                            <th scope="col" class="text-end d-none d-lg-table-cell">Valeur de l'écart</th>
+                            <th scope="col" class="text-end">Valeur de l'écart</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -86,7 +86,7 @@
                                     <input type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-sm text-end" aria-label="Quantité comptée pour @l.Reference" data-compte />
                                 </td>
                                 <td class="text-end" data-ecart></td>
-                                <td class="text-end text-muted d-none d-lg-table-cell" data-valeur></td>
+                                <td class="text-end text-muted" data-valeur></td>
                             </tr>
                         }
                     </tbody>

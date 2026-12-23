@@ -6,8 +6,11 @@
     ViewData["Title"] = "Annuler la commande " + Model.Commande.NumeroCommande;
 }
 
-<h2>Annuler la commande @Model.Commande.NumeroCommande ?</h2>
-<p>
+<header class="page-head">
+    <div>
+        <h1>Annuler la commande @Model.Commande.NumeroCommande ?</h1>
+    </div>
+</header><p>
     Fournisseur : <strong>@Model.Commande.Fournisseur.Nom</strong> —
     montant TTC : <strong>@FormatMontants.Dinars(Model.Commande.MontantTTC) DT</strong> —
     statut : <strong>@AchatService.LibelleStatutCommande(Model.Commande.Statut)</strong>.

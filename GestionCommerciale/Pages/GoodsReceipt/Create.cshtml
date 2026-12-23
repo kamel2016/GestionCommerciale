@@ -6,9 +6,11 @@
     ViewData["Title"] = "Nouvelle réception";
 }
 
-<h2>Nouvelle réception de marchandise</h2>
-
-@if (!string.IsNullOrEmpty(Model.Erreur))
+<header class="page-head">
+    <div>
+        <h1>Nouvelle réception de marchandise</h1>
+    </div>
+</header>@if (!string.IsNullOrEmpty(Model.Erreur))
 {
     <div class="alert alert-danger">@Model.Erreur</div>
 }

@@ -10,3 +10,25 @@
     document.querySelectorAll('[data-menu-fermer]').forEach(function (el) { el.addEventListener('click', function () { basculer(false); }); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') basculer(false); });
 })();
+
+// S31 : sur téléphone, les tableaux de liste (.tableau) s'affichent en fiches. Chaque cellule reçoit le titre de sa colonne
+// (data-label) ; le CSS fait le reste sous 768 px. Les tableaux de saisie (champs dans les lignes) restent des tableaux,
+// sauf s'ils portent déjà la classe cartes-mobile.
+(function () {
+    document.querySelectorAll('.tableau table.table').forEach(function (table) {
+        if (table.classList.contains('sans-cartes')) return;
+        if (!table.classList.contains('cartes-mobile') && table.querySelector('tbody input:not([type=hidden]), tbody select, tbody textarea')) return;
+        var titres = Array.from(table.querySelectorAll('thead th')).map(function (th) { return th.textContent.trim(); });
+        if (!titres.length) return;
+        table.classList.add('cartes-mobile');
+        table.querySelectorAll('tbody tr, tfoot tr').forEach(function (tr) {
+            var col = 0;
+            Array.from(tr.children).forEach(function (td) {
+                var portee = td.colSpan || 1;
+                if (portee === 1 && titres[col] && !td.hasAttribute('data-label')) td.setAttribute('data-label', titres[col]);
+                if (portee > 1) td.classList.add('cellule-large');
+                col += portee;
+            });
+        });
+    });
+})();

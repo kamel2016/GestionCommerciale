@@ -1,4 +1,4 @@
-/* =====================================================================================================================
+﻿/* =====================================================================================================================
    GestionCommerciale : système de design (S26). SEULE feuille de style de l'application, au-dessus de Bootstrap 5.1.
    Principes :
    - outil de bureau quotidien : sobre, dense sans être serré, lisible par des non-spécialistes ;
@@ -567,3 +567,42 @@ details > summary { color: var(--faience); cursor: pointer; font-weight: 500; }
 .table-inventaire tr.compte:not(.ecart-plus):not(.ecart-moins) [data-ecart] { color: var(--gris); }
 .inventaire-pied { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; box-shadow: 0 -4px 16px rgba(16, 24, 40, .06); }
 .inventaire-resume { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: baseline; width: 100%; }
+
+/* S31 : tableaux de liste en fiches sur téléphone (data-label posé par site.js) */
+@media (max-width: 767.98px) {
+    .tableau .table-responsive:has(> .cartes-mobile) { overflow: visible; }
+    table.cartes-mobile, table.cartes-mobile tbody, table.cartes-mobile tfoot { display: block; }
+    table.cartes-mobile thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    table.cartes-mobile tr { display: block; padding: .55rem .9rem; border-bottom: 1px solid var(--trait-leger); }
+    table.cartes-mobile tbody tr:last-child { border-bottom: 0; }
+    table.cartes-mobile tr.ligne-groupe { background: var(--chaux); padding: .4rem .9rem; }
+    table.cartes-mobile td, table.cartes-mobile th { display: flex; justify-content: flex-end; align-items: center; gap: .4rem;
+        padding: .2rem 0 !important; border: 0 !important; text-align: right !important; background: transparent; }
+    table.cartes-mobile td[data-label]::before, table.cartes-mobile th[data-label]::before { content: attr(data-label); color: var(--gris);
+        font-size: .78rem; font-weight: 500; text-align: left; flex: 0 0 auto; margin-right: auto; padding-right: 1rem; }
+    table.cartes-mobile td:first-child { font-weight: 600; }
+    table.cartes-mobile td.cellule-large, table.cartes-mobile th.cellule-large { justify-content: flex-start; text-align: left !important; }
+    table.cartes-mobile td:empty { display: none; }
+    table.cartes-mobile .actions-ligne { justify-content: flex-end; }
+    table.cartes-mobile .col-compte input { max-width: 8rem; }
+}
+
+/* S31 : indicateurs cliquables et graphique des ventes de l'accueil */
+a.kpi-lien { text-decoration: none; color: inherit; }
+a.kpi-lien:hover, a.kpi-lien:focus-visible { background: var(--faience-pale); }
+.graphique-ventes { margin-bottom: 1.25rem; }
+.graphique-ventes .panel-head { display: flex; justify-content: space-between; align-items: baseline; }
+.barres { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; height: 180px; padding-top: 1.4rem; padding-bottom: 1.5rem; }
+.barres::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(1.5rem + (100% - 2.9rem) * var(--zero) / 100); border-top: 1px solid var(--trait); }
+.barre-col { position: relative; height: 100%; display: flex; justify-content: center; outline: none; cursor: default; border-radius: var(--rayon-petit); }
+.barre-col:hover, .barre-col:focus-visible { background: var(--ardoise-pale); }
+.barre-col:focus-visible { box-shadow: 0 0 0 2px var(--faience); }
+.barre { position: absolute; bottom: calc(var(--zero) * 1%); width: min(44px, 60%); background: #6f90bb; border-radius: 4px 4px 0 0; }
+.barre-courante { background: var(--faience); }
+.barre-negative { transform: translateY(100%); border-radius: 0 0 4px 4px; }
+.barre-valeur { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 2px; font-size: .75rem; font-weight: 600; color: var(--encre); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barre-mois { position: absolute; bottom: -1.4rem; font-size: .75rem; color: var(--gris); }
+.barre-col[data-tip]:hover::before, .barre-col[data-tip]:focus-visible::before { content: attr(data-tip); position: absolute; top: -.3rem; left: 50%; transform: translate(-50%, -100%);
+    background: var(--encre); color: #fff; font-size: .75rem; padding: .3rem .5rem; border-radius: var(--rayon-petit); white-space: nowrap; z-index: 2; pointer-events: none; }
+@media (min-width: 992px) { .home-stats { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 576px) and (max-width: 991.98px) { .home-stats { grid-template-columns: repeat(2, 1fr); } }

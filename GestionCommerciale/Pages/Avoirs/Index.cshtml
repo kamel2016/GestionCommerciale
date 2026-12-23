@@ -1,15 +1,20 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Avoirs.IndexModel
 @using GestionCommerciale.Enums
 @{
     ViewData["Title"] = "Avoirs";
 }
 
-<h2>Avoirs</h2>
-<p class="text-muted">Un avoir se crée depuis la fiche d'une facture validée.</p>
+<header class="page-head">
+    <div>
+        <h1>Avoirs</h1>
+    </div>
+</header><p class="text-muted">Un avoir se crée depuis la fiche d'une facture validée.</p>
 
-<table class="table table-sm table-hover align-middle">
-    <thead class="table-light">
+<div class="tableau">
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead>
         <tr><th>Numéro</th><th>Date</th><th>Facture</th><th>Client</th><th>Motif</th><th class="text-end">TTC</th><th>Statut</th><th></th></tr>
     </thead>
     <tbody>
@@ -32,4 +37,6 @@
         }
     </tbody>
 </table>
+</div>
+</div>
 <partial name="_Pagination" model="Model.Pagination" />

@@ -8,10 +8,14 @@
     var statuts = new[] { StatutBonReception.Brouillon, StatutBonReception.Valide, StatutBonReception.Annule };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">Bons de réception</h2>
-    <a asp-page="Create" class="btn btn-primary">Nouvelle réception</a>
-</div>
+<header class="page-head">
+    <div>
+        <h1>Bons de réception</h1>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Create" class="btn btn-primary">Nouvelle réception</a>
+    </div>
+</header>
 
 @if (TempData["Succes"] is string succes)
 {

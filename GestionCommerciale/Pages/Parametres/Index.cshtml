@@ -5,9 +5,11 @@
     ViewData["Title"] = "Paramètres société";
 }
 
-<h2 class="mb-4">Paramètres de la société</h2>
-
-@if (!string.IsNullOrEmpty(Model.Message))
+<header class="page-head">
+    <div>
+        <h1>Paramètres de la société</h1>
+    </div>
+</header>@if (!string.IsNullOrEmpty(Model.Message))
 {
     <div class="alert alert-success">@Model.Message</div>
 }

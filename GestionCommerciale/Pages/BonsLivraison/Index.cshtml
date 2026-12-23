@@ -8,10 +8,14 @@
 
 <partial name="_MessagesBonLivraison" />
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Bons de livraison</h2>
-    <a asp-page="Create" class="btn btn-primary">Nouveau bon de livraison</a>
-</div>
+<header class="page-head">
+    <div>
+        <h1>Bons de livraison</h1>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Create" class="btn btn-primary">Nouveau bon de livraison</a>
+    </div>
+</header>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4">
@@ -28,6 +32,8 @@
     </div>
 </form>
 
+<div class="tableau">
+<div class="table-responsive">
 <table class="table table-striped align-middle">
     <thead>
         <tr>
@@ -66,4 +72,6 @@
         }
     </tbody>
 </table>
+</div>
+</div>
 <partial name="_Pagination" model="Model.Pagination" />
