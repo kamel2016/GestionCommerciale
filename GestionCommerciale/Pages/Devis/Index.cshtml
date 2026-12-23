@@ -1,0 +1,113 @@
+﻿@page
+@model GestionCommerciale.Pages.Devis.IndexModel
+@using GestionCommerciale.Enums
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Devis";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Devis</h1>
+        <p class="page-sous-titre">Proposez un prix à un client ou à un prospect, puis transformez le devis accepté en commande.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau devis</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+@if (TempData["Erreur"] is string erreur)
+{
+    <div class="alert alert-danger" role="alert">@erreur</div>
+}
+
+<div class="tableau">
+    <div class="barre-liste">
+        <nav class="segments" aria-label="Filtrer par statut">
+            <a class="segment" asp-page="Index" asp-route-Recherche="@Model.Recherche" aria-current="@(Model.Statut == null ? "page" : null)">Tous <span class="segment-nb">@Model.Total</span></a>
+            @foreach (var s in GestionCommerciale.Pages.Devis.IndexModel.Onglets)
+            {
+                <a class="segment" asp-page="Index" asp-route-Statut="@s" asp-route-Recherche="@Model.Recherche" aria-current="@(Model.Statut == s ? "page" : null)">
+                    @s.Libelle() <span class="segment-nb">@Model.Compteurs.GetValueOrDefault(s)</span>
+                </a>
+            }
+        </nav>
+        <form method="get" class="recherche" role="search">
+            <input type="hidden" name="Statut" value="@Model.Statut" />
+            <div class="champ-recherche">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" name="Recherche" value="@Model.Recherche" class="form-control" placeholder="N° de devis, client ou prospect" aria-label="Rechercher un devis" />
+            </div>
+            <button type="submit" class="btn btn-secondary">Rechercher</button>
+        </form>
+    </div>
+
+    @if (Model.Devis.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">N° de devis</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Destinataire</th>
+                        <th scope="col">Valable jusqu'au</th>
+                        <th scope="col" class="text-end">Total TTC</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model.Devis)
+                    {
+                        <tr>
+                            <td><a asp-page="Details" asp-route-id="@d.Id" class="numero-doc">@d.NumeroComplet</a></td>
+                            <td>@d.DateDevis.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (d.Client != null)
+                                {
+                                    @d.Client.Nom
+                                }
+                                else
+                                {
+                                    @d.NomProspect <span class="text-muted small">(prospect)</span>
+                                }
+                            </td>
+                            <td class="@(d.Statut == StatutDevis.Envoye && d.DateValidite.Date <= DateTime.Today.AddDays(3) ? "text-danger" : "")">@d.DateValidite.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end fw-medium text-body">@FormatMontants.Dinars(d.MontantTTC)</td>
+                            <td><span class="@GestionCommerciale.Pages.Devis.IndexModel.ClasseStatut(d.Statut)">@d.Statut.Libelle()</span></td>
+                            <td class="text-end">
+                                <div class="actions-ligne">
+                                    <a asp-page="Details" asp-route-id="@d.Id" class="btn btn-secondary btn-icone" title="Voir le devis" aria-label="Voir le devis @d.NumeroComplet"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
+                                    <a asp-page="Pdf" asp-route-id="@d.Id" target="_blank" class="btn btn-secondary btn-icone" title="PDF" aria-label="PDF du devis @d.NumeroComplet"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="pied-liste-partiel"><partial name="_Pagination" model="Model.Pagination" /></div>
+    }
+    else
+    {
+        <div class="vide">
+            <i class="fa-solid fa-file-signature" aria-hidden="true"></i>
+            @if (Model.Total == 0)
+            {
+                <div class="vide-titre">Aucun devis pour l'instant</div>
+                <p class="mb-0">Un devis se prépare pour un client ou pour un prospect, puis se transforme en commande une fois accepté.</p>
+                <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau devis</a>
+            }
+            else
+            {
+                <div class="vide-titre">Aucun devis ne correspond</div>
+                <a asp-page="Index" class="btn btn-secondary">Voir tous les devis</a>
+            }
+        </div>
+    }
+</div>

@@ -1,12 +1,15 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Utilisateurs.IndexModel
 @using GestionCommerciale.Securite
 @{
     ViewData["Title"] = "Utilisateurs";
 }
 
-<h2>Utilisateurs</h2>
-@if (Model.Message != null)
+<header class="page-head">
+    <div>
+        <h1>Utilisateurs</h1>
+    </div>
+</header>@if (Model.Message != null)
 {
     <div class="alert alert-success">@Model.Message</div>
 }
@@ -26,8 +29,10 @@
     <div class="col-auto"><button class="btn btn-primary">Créer</button></div>
 </form>
 
-<table class="table table-sm align-middle">
-    <thead class="table-light"><tr><th>Compte</th><th>Rôle</th><th>État</th><th>Nouveau mot de passe</th><th></th></tr></thead>
+<div class="tableau">
+<div class="table-responsive">
+<table class="table align-middle">
+    <thead><tr><th>Compte</th><th>Rôle</th><th>État</th><th>Nouveau mot de passe</th><th></th></tr></thead>
     <tbody>
         @foreach (var u in Model.Utilisateurs)
         {
@@ -57,3 +62,5 @@
         }
     </tbody>
 </table>
+</div>
+</div>

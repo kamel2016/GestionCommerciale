@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -52,6 +52,8 @@ namespace GestionCommerciale.Securite
                 })
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders();
+            // S33 : un lien « mot de passe oublié » ne vaut qu'une heure (et une seule fois : le mot de passe change le jeton de sécurité).
+            services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
 
             services.ConfigureApplicationCookie(o =>
             {
@@ -75,11 +77,13 @@ namespace GestionCommerciale.Securite
             services.AddRazorPages(o =>
                 {
                     foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal", "/Import" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
-                    foreach (var dossier in new[] { "/Clients", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
+                    foreach (var dossier in new[] { "/Clients", "/Devis", "/Courriel", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
                     foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
                     o.Conventions.AllowAnonymousToPage("/Compte/Connexion");
                     o.Conventions.AllowAnonymousToPage("/Compte/AccesRefuse");
                     o.Conventions.AllowAnonymousToPage("/Installation");
+                    o.Conventions.AllowAnonymousToPage("/Compte/MotDePasseOublie");
+                    o.Conventions.AllowAnonymousToPage("/Compte/Reinitialiser");
                     o.Conventions.AllowAnonymousToPage("/Error");
                 })
                 .AddMvcOptions(o => o.Filters.Add(new FiltreReserveAdmin()));

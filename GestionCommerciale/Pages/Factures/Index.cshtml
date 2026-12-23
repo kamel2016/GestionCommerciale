@@ -12,6 +12,7 @@
         <p class="page-sous-titre">Créez, validez et encaissez vos factures clients.</p>
     </div>
     <div class="page-actions">
+        <a asp-page="Index" asp-page-handler="Excel" asp-route-Recherche="@Model.Recherche" asp-route-Statut="@Model.Statut" class="btn btn-secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>Exporter (Excel)</a>
         <a asp-page="CreateMensuelle" class="btn btn-secondary">Facture mensuelle (client en compte)</a>
         <a asp-page="CreateDirecte" class="btn btn-secondary">Facture directe (client passager)</a>
         <a asp-page="Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle facture</a>

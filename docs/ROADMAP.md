@@ -589,3 +589,94 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 1010 tests SQLite (14 nouveaux), 92 PostgreSQL, parcours navigateur (35 étapes) et robots (134 écrans,
   3 profils) sans erreur ; captures à 390, 1024 et 1440 px.
 - **Limite connue** : sur téléphone, les grands tableaux défilent horizontalement.
+
+### S27 – Devis (2026-12-23, branche `s27-devis` créée depuis `main`)
+- **Constat [V]** : le modèle, les tables (`Devis`, `LigneDevis`, déjà dans la base PostgreSQL initiale) et un service existaient,
+  sans aucun écran. **Aucune migration** n'est nécessaire.
+- **Ajouté** : menu « Devis » (profils Admin et Vente), liste par statut avec recherche, saisie client ou prospect avec lignes
+  (prix et remise modifiables, TVA reprise de l'article), fiche avec cachet, PDF (« Valable jusqu'au », conditions imprimées),
+  versions, transformation en commande client, lien « Issue du devis » sur la commande, étape Devis sur l'accueil.
+- **Cycle** : Brouillon → Envoyé → Accepté / Refusé ; un devis envoyé dont la date est passée devient Expiré ; Envoyé, Refusé ou
+  Expiré → nouvelle version (même numéro, « -V2 »). Accepté et Refusé sont aussi possibles depuis le brouillon (devis remis en main
+  propre).
+- **Corrigé [V] dans le service existant** : TVA calculée ligne par ligne au lieu de la règle unique (par taux) ; taux de TVA non
+  recopié sur les lignes de la commande créée (commande à 0 % de TVA) ; totaux de la commande non recalculés.
+- **Changé** : un prospect n'est plus transformé en fiche client automatiquement (la fiche exige matricule et adresse valides) :
+  bouton « Créer la fiche client du prospect » (formulaire prérempli), puis retour au devis, client présélectionné.
+- **Règle reprise de la commande** : un même article ne peut figurer que sur une ligne (constaté au parcours navigateur sur
+  PostgreSQL : la commande refusait le doublon).
+- **Supposé, à confirmer** : un devis n'est pas un document fiscal ; il est affiché et imprimé hors FODEC et timbre (mention
+  imprimée). La remise d'une ligne de devis est reportée dans le prix unitaire de la commande (la commande n'a pas de remise).
+- **Vérifié** : 1025 tests SQLite (15 nouveaux), 93 PostgreSQL (1 nouveau), parcours navigateur du devis (client et prospect).
+
+### S28 – Envoi des documents par e-mail (2026-12-23, branche `s28-courriel` créée depuis `s27-devis`)
+- **Ajouté** : bouton « Envoyer par e-mail » sur une facture validée, un avoir validé et un devis (sauf version remplacée) :
+  page d'envoi avec destinataire (e-mail du client ou du prospect), copie, objet et message préremplis et modifiables, PDF joint.
+  Un devis en brouillon envoyé passe à « Envoyé ». Chaque envoi est noté au journal des actions.
+- **Réglages** : variables d'environnement `Courriel__…` (serveur SMTP, port, sécurité, compte, expéditeur), jamais dans le
+  dépôt ni en base ; état affiché dans Paramètres de la société ; notice `docs/exploitation/courriel.md`. **Aucune migration.**
+- **Dépendance ajoutée** : MailKit 5.2.0 (envoi SMTP).
+- **Vérifié** : 7 tests du service (faux serveur), 2 tests de pages, envoi réel vers un serveur SMTP local de test (devis et
+  facture reçus, PDF joints), 1034 tests SQLite, 93 PostgreSQL.
+- **Non vérifiable ici** : l'envoi par le serveur de messagerie réel de l'utilisateur (information manquante : son fournisseur
+  et ses identifiants SMTP, à saisir sur Render).
+
+### S29 – Relances des impayés (2026-12-23, branche `s29-relances` créée depuis `s28-courriel`)
+- **Ajouté** : menu Ventes → « Relances » : clients ayant au moins une facture validée échue et non soldée (même calcul que
+  l'échéancier), triés du plus ancien retard ; date de la dernière relance et nombre de relances.
+- Fiche de relance d'un client : factures en retard, texte prérempli modifiable, **lettre PDF**, **e-mail** (lettre et
+  factures jointes, via S28) ou **appel noté** avec compte rendu ; historique des relances.
+- Les relances sont enregistrées dans le **journal des actions** (action « Relance ») : **aucune migration**.
+- **Non fait, volontairement** : pénalités ou intérêts de retard, relances automatiques programmées (règle à confirmer avec
+  le comptable : information manquante).
+- **Vérifié** : 4 tests du service, 1 test d'accès, parcours navigateur (lettre PDF, e-mail reçu par un serveur SMTP local
+  avec lettre et facture jointes, appel noté, historique), 1039 tests SQLite, 93 PostgreSQL.
+
+### S30 – Inventaire (2026-12-23, branche `s30-inventaire` créée depuis `s29-relances`)
+- **Ajouté** : menu Stock → « Inventaire » : feuille de comptage PDF (avec ou sans stock théorique), saisie des quantités
+  comptées (tout le stock ou une catégorie), recherche par référence / désignation / code-barres (douchette : Entrée
+  place le curseur sur la quantité), écarts et valeur calculés à l'écran, saisie gardée dans le navigateur jusqu'à la validation.
+- **Validation** : chaque écart devient un ajustement positif ou négatif numéroté `INV-AAAA-NNNNN`, en une transaction ;
+  les articles non comptés ne sont pas touchés ; si un stock a changé pendant le comptage, rien n'est validé et les lignes
+  concernées sont signalées. Journal des actions. Historique et détail des inventaires.
+- **Aucune migration** : l'inventaire validé est retrouvé par ses mouvements (source « Inventaire », référence = numéro).
+- **Supposé** : la valeur des écarts utilise le prix d'achat HT de la fiche (le CMUP n'est pas calculé dans l'application).
+  Règle de valorisation du stock à confirmer avec le comptable.
+- **Vérifié** : 8 tests du service, 1 test HTTP, 1 test PostgreSQL, parcours navigateur (douchette, brouillon repris après
+  rechargement, feuille PDF, validation, mouvement créé), 1048 tests SQLite, 94 PostgreSQL.
+
+### S31 – Design : pages secondaires, mobile, accueil (2026-12-23, branche `s31-design` créée depuis `s30-inventaire`)
+- **Gabarit** : les 29 pages restées à l'ancien style (avoirs, BL, commandes, factures directes et mensuelles, règlements,
+  échéancier, fournisseurs, réceptions, import, journal, paramètres, taux de TVA, rapports, stock, utilisateurs) ont l'en-tête
+  et les tableaux du système S26. Pages laissées telles quelles : connexion, installation, erreur, accès refusé, confidentialité.
+- **Téléphone** : sous 768 px, les tableaux de liste s'affichent en fiches (chaque valeur précédée du titre de sa colonne).
+  Les tableaux de saisie restent des tableaux.
+- **Accueil** : indicateurs facturé HT du mois, impayés en retard (vers Relances), devis en attente, articles à
+  réapprovisionner ; graphique du facturé HT des 6 derniers mois (factures validées moins avoirs validés, comme le rapport des
+  ventes), avec infobulle par mois et tableau des chiffres.
+- **Corrigé** : la page d'envoi par e-mail montrait à un vendeur un lien vers les Paramètres (accès refusé) : réservé à l'administrateur.
+- **Vérifié** : 1048 tests SQLite, robots de navigation (86 écrans administrateur, 51 vente, 31 stock : aucune erreur), 50 captures relues.
+
+### S32 – Recherche globale et saisie rapide (2026-12-23, branche `s32-recherche` créée depuis `s31-design`)
+- **Recherche globale** : champ en haut du menu (touche « / » pour y aller) et page Recherche : clients, devis, commandes,
+  BL, factures, avoirs pour les profils Admin et Vente ; articles, fournisseurs, commandes fournisseur, réceptions pour Admin et
+  Stock. Un numéro de document, un code-barres, une référence ou un code client trouvé tel quel ouvre directement sa fiche.
+- **Saisie rapide des lignes** (devis, facture directe, brouillon de facture, commande fournisseur) : code-barres, référence ou
+  début de désignation puis Entrée ; un article déjà présent voit sa quantité augmenter de 1 ; les scans enchaînés d'une
+  douchette sont traités dans l'ordre. Les commandes clients (fenêtre d'ajout existante) ne sont pas concernées.
+- **Limite connue** : la recherche distingue les accents (« zephyr » ne trouve pas « Zéphyr »).
+- **Vérifié** : 3 tests HTTP (droits par profil, ouverture directe, liste des articles actifs), parcours navigateur sur les
+  trois formulaires (3 scans d'affilée = quantité 3, code inconnu signalé), 1051 tests SQLite, 94 PostgreSQL.
+
+### S33 – Mot de passe oublié et exports Excel (2026-12-23, branche `s33-compte-exports` créée depuis `s32-recherche`)
+- **Mot de passe oublié** : lien sur la page de connexion ; e-mail avec un lien valable une heure et une seule fois ;
+  même réponse que le compte existe ou non ; rien pour un compte désactivé ; un e-mail au plus toutes les 5 minutes par compte ;
+  lien construit sur l'adresse publique configurée (`Courriel__AdresseApplication`, ou `RENDER_EXTERNAL_URL` sur Render) ;
+  un blocage temporaire (trop d'essais) est levé après le changement. Journal des actions. Sans envoi d'e-mails configuré,
+  la page renvoie vers l'administrateur.
+- **Exports Excel** des listes Clients, Articles et Factures (bouton « Exporter (Excel) ») : mêmes filtres et même tri que
+  l'écran, toutes pages, 50 000 lignes au plus. Les textes restent du texte (une désignation commençant par « = » n'est pas une formule).
+- **Aucune migration.**
+- **Vérifié** : 3 tests HTTP du mot de passe oublié (lien unique, adresse inconnue, non configuré), 2 tests des exports
+  (filtres, droits, pas de formule), parcours navigateur réel (e-mail reçu par un serveur SMTP local, nouveau mot de passe,
+  connexion, 3 fichiers Excel ouverts), 1056 tests SQLite, 94 PostgreSQL.

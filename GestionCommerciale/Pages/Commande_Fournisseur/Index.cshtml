@@ -8,10 +8,14 @@
     var statuts = new[] { StatutCommande.EnAttente, StatutCommande.Confirmee, StatutCommande.EnPreparation, StatutCommande.Livree, StatutCommande.Annulee };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">Commandes fournisseur</h2>
-    <a asp-page="Create" class="btn btn-primary">Nouvelle commande</a>
-</div>
+<header class="page-head">
+    <div>
+        <h1>Commandes fournisseur</h1>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Create" class="btn btn-primary">Nouvelle commande</a>
+    </div>
+</header>
 
 @if (TempData["Succes"] is string succes)
 {

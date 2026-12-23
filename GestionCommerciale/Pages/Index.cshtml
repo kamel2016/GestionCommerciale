@@ -1,5 +1,6 @@
 ﻿@page
 @model IndexModel
+@using GestionCommerciale.Helpers
 @{
     ViewData["Title"] = "Accueil";
 }
@@ -33,6 +34,18 @@
     @if (Model.VoitVentes)
     {
         <div class="kpi">
+            <div class="kpi-libelle">Facturé HT ce mois</div>
+            <div class="kpi-valeur">@FormatMontants.Dinars(Model.FactureHtMois) <small>DT</small></div>
+        </div>
+        <a class="kpi kpi-lien @(Model.MontantEnRetard > 0 ? "kpi-alerte" : "")" asp-page="/Factures/Relances">
+            <div class="kpi-libelle">Impayés en retard@(Model.FacturesEnRetard > 0 ? $" ({Model.FacturesEnRetard} facture{(Model.FacturesEnRetard > 1 ? "s" : "")})" : "")</div>
+            <div class="kpi-valeur">@FormatMontants.Dinars(Model.MontantEnRetard) <small>DT</small></div>
+        </a>
+        <a class="kpi kpi-lien" asp-page="/Devis/Index" asp-route-statut="Envoye">
+            <div class="kpi-libelle">Devis en attente de réponse</div>
+            <div class="kpi-valeur">@Model.DevisEnAttente</div>
+        </a>
+        <div class="kpi">
             <div class="kpi-libelle">Commandes clients en cours</div>
             <div class="kpi-valeur">@Model.CommandesClientsEnCours</div>
         </div>
@@ -47,6 +60,10 @@
             <div class="kpi-libelle">Réceptions aujourd'hui</div>
             <div class="kpi-valeur">@Model.GoodsReceiptsToday</div>
         </div>
+        <a class="kpi kpi-lien @(Model.ArticlesSousSeuil > 0 ? "kpi-alerte" : "")" asp-page="/Stock/Reapprovisionnement">
+            <div class="kpi-libelle">Articles à réapprovisionner</div>
+            <div class="kpi-valeur">@Model.ArticlesSousSeuil</div>
+        </a>
         <div class="kpi">
             <div class="kpi-libelle">Fournisseurs</div>
             <div class="kpi-valeur">@Model.TotalSuppliers</div>
@@ -54,12 +71,68 @@
     }
 </section>
 
+@if (Model.VoitVentes && Model.VentesParMois.Count > 0)
+{
+    var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    var haut = Math.Max(Model.VentesParMois.Max(m => m.Ht), 0m);
+    var bas = Math.Min(Model.VentesParMois.Min(m => m.Ht), 0m);
+    var etendue = haut - bas == 0 ? 1m : haut - bas;
+    var zero = (double)(-bas / etendue * 100);
+    var indexMax = Model.VentesParMois.FindIndex(m => m.Ht == Model.VentesParMois.Max(x => x.Ht));
+    <section class="panel graphique-ventes" aria-labelledby="titre-graphique">
+        <div class="panel-head">
+            <h2 id="titre-graphique">Facturé HT, 6 derniers mois</h2>
+            <a asp-page="/Rapports/Index" class="small">Rapport des ventes</a>
+        </div>
+        <div class="panel-body">
+            <div class="barres" style="--zero: @zero.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" aria-hidden="true">
+                @for (var i = 0; i < Model.VentesParMois.Count; i++)
+                {
+                    var (mois, ht) = Model.VentesParMois[i];
+                    var hauteur = (double)(Math.Abs(ht) / etendue * 100);
+                    var etiquette = i == Model.VentesParMois.Count - 1 || (i == indexMax && ht > 0);
+                    <div class="barre-col" tabindex="0" data-tip="@(fr.TextInfo.ToTitleCase(mois.ToString("MMMM yyyy", fr))) : @FormatMontants.Dinars(ht) DT HT">
+                        <div class="barre @(ht < 0 ? "barre-negative" : "") @(i == Model.VentesParMois.Count - 1 ? "barre-courante" : "")"
+                             style="height: @hauteur.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%">
+                            @if (etiquette && ht != 0)
+                            {
+                                <span class="barre-valeur">@FormatMontants.Dinars(ht)</span>
+                            }
+                        </div>
+                        <span class="barre-mois">@mois.ToString("MMM", fr)</span>
+                    </div>
+                }
+            </div>
+            <details class="mt-2 small">
+                <summary class="text-muted">Voir les chiffres</summary>
+                <table class="table table-sm mt-2 mb-0 w-auto">
+                    <thead><tr><th scope="col">Mois</th><th scope="col" class="text-end">Facturé HT (DT)</th></tr></thead>
+                    <tbody>
+                        @foreach (var (mois, ht) in Model.VentesParMois)
+                        {
+                            <tr><td>@mois.ToString("MMMM yyyy", fr)</td><td class="text-end">@FormatMontants.Dinars(ht)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+            <p class="form-text mb-0">Factures validées moins avoirs validés, à leur date (même calcul que le rapport des ventes).</p>
+        </div>
+    </section>
+}
+
 <section class="home-modules">
     @if (Model.VoitVentes)
     {
         <div class="panel">
             <div class="panel-head"><h2>Circuit de vente</h2></div>
             <ol class="circuit">
+                <li>
+                    <a asp-page="/Devis/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Devis</span>
+                        <span class="circuit-texte">Proposer un prix, puis le transformer en commande.</span>
+                    </a>
+                </li>
                 <li>
                     <a asp-page="/Commande_Client/Index" class="circuit-etape">
                         <span class="circuit-icone"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
@@ -83,7 +156,8 @@
                 </li>
             </ol>
             <div class="circuit-raccourcis">
-                <a asp-page="/Commande_Client/Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande client</a>
+                <a asp-page="/Devis/Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau devis</a>
+                <a asp-page="/Commande_Client/Create" class="btn btn-secondary btn-sm">Nouvelle commande client</a>
                 <a asp-page="/Factures/CreateDirecte" class="btn btn-secondary btn-sm">Facture directe (client de passage)</a>
                 <a asp-page="/Factures/Echeancier" class="btn btn-link btn-sm">Voir l'échéancier</a>
             </div>

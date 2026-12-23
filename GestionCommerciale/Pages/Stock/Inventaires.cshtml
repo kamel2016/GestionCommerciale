@@ -1,0 +1,104 @@
+﻿@page
+@model GestionCommerciale.Pages.Stock.InventairesModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = Model.Numero == null ? "Inventaires" : "Inventaire " + Model.Numero;
+}
+
+@if (Model.Numero != null)
+{
+    <a asp-page="Inventaires" asp-route-numero="" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Tous les inventaires</a>
+}
+<header class="page-head">
+    <div>
+        <h1>@(Model.Numero == null ? "Inventaires" : "Inventaire " + Model.Numero)</h1>
+        <p class="page-sous-titre">@(Model.Numero == null
+            ? "Inventaires validés ayant donné lieu à au moins un ajustement de stock."
+            : "Écarts constatés et ajustements de stock enregistrés. La valeur utilise le prix d'achat HT actuel de la fiche article.")</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Inventaire" class="btn btn-primary"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Nouvel inventaire</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status" data-inventaire-valide>@succes</div>
+}
+
+@if (Model.Numero != null)
+{
+    <div class="tableau">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Référence</th><th scope="col">Désignation</th><th scope="col" class="text-end">Théorique</th>
+                        <th scope="col" class="text-end">Compté</th><th scope="col" class="text-end">Écart</th><th scope="col" class="text-end">Valeur HT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Detail)
+                    {
+                        <tr>
+                            <td><a asp-page="/Articles/Edit" asp-route-id="@e.ArticleId" class="numero-doc">@e.Reference</a></td>
+                            <td>@e.Libelle</td>
+                            <td class="text-end">@e.Theorique</td>
+                            <td class="text-end">@e.Compte</td>
+                            <td class="text-end fw-semibold @(e.Ecart > 0 ? "text-success" : "text-danger")">@(e.Ecart > 0 ? "+" : "")@e.Ecart</td>
+                            <td class="text-end">@FormatMontants.Dinars(e.Valeur)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="5" class="text-end">Valeur nette des écarts</th>
+                        <th class="text-end">@FormatMontants.Dinars(Model.Detail.Sum(e => e.Valeur)) DT</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="tableau">
+        @if (Model.Historique.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Numéro</th><th scope="col">Date</th><th scope="col" class="text-end">Articles ajustés</th>
+                            <th scope="col" class="text-end">Unités ajoutées</th><th scope="col" class="text-end">Unités retirées</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model.Historique)
+                        {
+                            <tr>
+                                <td><a asp-page="Inventaires" asp-route-numero="@i.Numero" class="numero-doc">@i.Numero</a></td>
+                                <td>@i.Date.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-end">@i.NbArticles</td>
+                                <td class="text-end">+@i.Entrees</td>
+                                <td class="text-end">−@i.Sorties</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="vide">
+                <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                <div class="vide-titre">Aucun inventaire validé</div>
+                <p class="mb-0">Imprimez la feuille de comptage, comptez, puis saisissez les quantités.</p>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/inventaire.js" asp-append-version="true"></script>
+}

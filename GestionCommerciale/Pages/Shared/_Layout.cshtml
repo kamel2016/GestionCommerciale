@@ -44,6 +44,13 @@ else
                 <span class="app-marque-nom">GestionCommerciale</span>
             </a>
 
+            <form class="app-recherche" method="get" action="/Recherche" role="search">
+                <div class="champ-recherche">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" name="q" id="recherche-globale" class="form-control form-control-sm" placeholder="Rechercher…" aria-label="Rechercher dans l'application" aria-keyshortcuts="/" autocomplete="off" />
+                    <kbd aria-hidden="true">/</kbd>
+                </div>
+            </form>
             <nav class="app-nav">
                 <div class="app-nav-groupe">
                     @{ var a = page == "/index" ? "actif" : ""; }
@@ -54,14 +61,18 @@ else
                 {
                     <div class="app-nav-groupe">
                         <div class="app-nav-titre">Ventes</div>
+                        @{ a = Actif(new[] { "/devis" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Devis/Index"><i class="fa-solid fa-file-signature"></i>Devis</a>
                         @{ a = Actif(new[] { "/commande_client" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Client/Index"><i class="fa-solid fa-file-lines"></i>Commandes clients</a>
                         @{ a = Actif(new[] { "/bonslivraison" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/BonsLivraison/Index"><i class="fa-solid fa-truck"></i>Bons de livraison</a>
-                        @{ a = Actif(new[] { "/factures" }, "/factures/echeancier"); }
+                        @{ a = Actif(new[] { "/factures" }, "/factures/echeancier", "/factures/relance"); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Index"><i class="fa-solid fa-file-invoice"></i>Factures</a>
                         @{ a = Actif(new[] { "/factures/echeancier" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Echeancier"><i class="fa-solid fa-calendar-days"></i>Échéancier</a>
+                        @{ a = Actif(new[] { "/factures/relance" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Relances"><i class="fa-solid fa-bell"></i>Relances</a>
                         @{ a = Actif(new[] { "/avoirs" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Avoirs/Index"><i class="fa-solid fa-file-circle-minus"></i>Avoirs</a>
                         @{ a = Actif(new[] { "/clients" }); }
@@ -86,6 +97,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Articles/Index"><i class="fa-solid fa-box"></i>Articles</a>
                         @{ a = Actif(new[] { "/categories" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Categories/Index"><i class="fa-solid fa-tags"></i>Catégories</a>
+                        @{ a = Actif(new[] { "/stock/inventaire" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Inventaire"><i class="fa-solid fa-clipboard-check"></i>Inventaire</a>
                         @{ a = Actif(new[] { "/stock/reapprovisionnement" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Stock/Reapprovisionnement"><i class="fa-solid fa-triangle-exclamation"></i>À réapprovisionner</a>
                     </div>

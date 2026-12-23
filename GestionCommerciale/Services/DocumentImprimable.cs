@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Helpers;
 using GestionCommerciale.Models;
@@ -41,6 +41,15 @@ namespace GestionCommerciale.Services
         public decimal AEncaisser => TotalTtc - Retenue;
 
         public string MontantEnLettres => Helpers.MontantEnLettres.ConvertirDinars(TotalTtc);
+
+        /// <summary>Libellé de la date sous le numéro (« Échéance » sur une facture, « Valable jusqu'au » sur un devis).</summary>
+        public string LibelleEcheance { get; init; } = "Échéance";
+        /// <summary>Libellé du total final : « NET À PAYER » (facture), « TOTAL TTC » (avoir, devis).</summary>
+        public string LibelleTotalFinal { get; init; } = "NET À PAYER";
+        /// <summary>Début de la phrase « Arrêté… à la somme de ».</summary>
+        public string Arrete { get; init; } = "Arrêtée la présente facture";
+        /// <summary>Mentions imprimées sous le total (conditions d'un devis…).</summary>
+        public List<string> Mentions { get; init; } = new();
     }
 
     public class DocumentImprimableFactory
@@ -85,6 +94,8 @@ namespace GestionCommerciale.Services
             return new DocumentImprimable
             {
                 Titre = "AVOIR",
+                LibelleTotalFinal = "TOTAL TTC",
+                Arrete = "Arrêté le présent avoir",
                 Numero = a.Numero ?? "BROUILLON",
                 Date = a.Date,
                 Filigrane = a.Statut == StatutAvoir.Brouillon ? "BROUILLON" : a.Statut == StatutAvoir.Annule ? "ANNULÉ" : null,
@@ -96,6 +107,42 @@ namespace GestionCommerciale.Services
                 RecapTva = Recap(a.Lignes.Select(l => (l.TotalHt, l.TauxTva, l.SoumiseFodec)), a.RemiseGlobalePourcent, a.TauxFodec, a.BaseTvaInclutFodec, a.TotalTva),
                 RemiseGlobalePourcent = a.RemiseGlobalePourcent,
                 TotalHt = a.TotalHt, Fodec = a.MontantFodec, TotalTva = a.TotalTva, TotalTtc = a.TotalTtc
+            };
+        }
+
+        public async Task<DocumentImprimable> DevisAsync(int id)
+        {
+            var d = await _db.Devis.AsNoTracking().Include(x => x.Client).Include(x => x.Lignes)
+                .FirstOrDefaultAsync(x => x.Id == id) ?? throw new InvalidOperationException("Devis introuvable.");
+
+            var mentions = new List<string>();
+            if (!string.IsNullOrWhiteSpace(d.Conditions)) mentions.Add("Conditions : " + d.Conditions.Trim());
+            mentions.Add("Montants hors FODEC et timbre fiscal, ajoutés le cas échéant sur la facture.");
+
+            return new DocumentImprimable
+            {
+                Titre = "DEVIS",
+                Numero = d.NumeroComplet,
+                Date = d.DateDevis,
+                Echeance = d.DateValidite,
+                LibelleEcheance = "Valable jusqu'au",
+                LibelleTotalFinal = "TOTAL TTC",
+                Arrete = "Arrêté le présent devis",
+                Filigrane = d.Statut switch
+                {
+                    StatutDevis.Refuse => "REFUSÉ",
+                    StatutDevis.Expire => "EXPIRÉ",
+                    StatutDevis.Remplace => "REMPLACÉ",
+                    _ => null
+                },
+                Societe = await SocieteAsync(),
+                ClientNom = d.Client?.Nom ?? d.NomProspect ?? "",
+                ClientAdresse = d.Client != null ? d.Client.Adresse : d.AdresseProspect,
+                ClientMatricule = d.Client != null ? d.Client.MatriculeFiscale : d.MatriculeFiscalProspect,
+                Lignes = d.Lignes.OrderBy(l => l.Ordre).Select(l => new LigneImprimee(l.Designation, l.Quantite, l.PrixUnitaireHT, l.TauxRemise, l.TauxTVA, l.MontantHT)).ToList(),
+                RecapTva = Recap(d.Lignes.Select(l => (l.MontantHT, l.TauxTVA, false)), 0m, 0m, false, d.MontantTVA),
+                TotalHt = d.MontantHT, TotalTva = d.MontantTVA, TotalTtc = d.MontantTTC,
+                Mentions = mentions
             };
         }
 

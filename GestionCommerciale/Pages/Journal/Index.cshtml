@@ -1,12 +1,14 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Journal.IndexModel
 @{
     ViewData["Title"] = "Journal des actions";
 }
 
-<h2>Journal des actions</h2>
-
-<form method="get" class="row g-2 mb-3">
+<header class="page-head">
+    <div>
+        <h1>Journal des actions</h1>
+    </div>
+</header><form method="get" class="row g-2 mb-3">
     <div class="col-auto"><input type="date" name="Du" value="@Model.Du?.ToString("yyyy-MM-dd")" class="form-control" title="Du" /></div>
     <div class="col-auto"><input type="date" name="Au" value="@Model.Au?.ToString("yyyy-MM-dd")" class="form-control" title="Au" /></div>
     <div class="col-md-3"><input name="Utilisateur" value="@Model.Utilisateur" placeholder="Utilisateur" class="form-control" /></div>
@@ -19,8 +21,10 @@
     <div class="col-auto"><button class="btn btn-primary">Filtrer</button></div>
 </form>
 
+<div class="tableau">
+<div class="table-responsive">
 <table class="table table-sm">
-    <thead class="table-light"><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détail</th><th>Poste</th></tr></thead>
+    <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détail</th><th>Poste</th></tr></thead>
     <tbody>
         @foreach (var j in Model.Lignes)
         {
@@ -34,6 +38,8 @@
         }
     </tbody>
 </table>
+</div>
+</div>
 @if (Model.Lignes.Count == 0)
 {
     <p class="text-muted">Aucune action.</p>

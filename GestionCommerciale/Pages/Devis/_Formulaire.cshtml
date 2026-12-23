@@ -1,0 +1,153 @@
+﻿@model GestionCommerciale.Pages.Devis.DevisSaisie
+@using System.Globalization
+@{
+    var listes = (GestionCommerciale.Pages.Devis.DevisListes)ViewData["Listes"]!;
+    var inv = CultureInfo.InvariantCulture;
+    var lignes = Model.Lignes.Count > 0 ? Model.Lignes : new List<GestionCommerciale.Pages.Devis.DevisSaisie.LigneSaisie> { new() };
+}
+
+@* Le résumé des erreurs est dans la page : dans ce bloc, il ne verrait que les erreurs préfixées « Saisie ». *@
+<section class="panel bloc-form">
+    <div class="panel-body">
+        <h2>Destinataire</h2>
+        <div class="d-flex gap-4 flex-wrap" role="radiogroup" aria-label="Type de destinataire">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="Saisie.EstProspect" id="dest-client" value="false" checked="@(!Model.EstProspect)" data-destinataire />
+                <label class="form-check-label" for="dest-client">Client existant</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="Saisie.EstProspect" id="dest-prospect" value="true" checked="@Model.EstProspect" data-destinataire />
+                <label class="form-check-label" for="dest-prospect">Prospect (pas encore client)</label>
+            </div>
+        </div>
+
+        <div class="grille" data-bloc="client" hidden="@Model.EstProspect">
+            <div class="champ">
+                <label asp-for="ClientId" class="form-label requis"></label>
+                <select asp-for="ClientId" asp-items="listes.Clients" class="form-select">
+                    <option value="">Choisir un client</option>
+                </select>
+                <span asp-validation-for="ClientId" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="grille" data-bloc="prospect" hidden="@(!Model.EstProspect)">
+            <div class="champ">
+                <label asp-for="NomProspect" class="form-label requis"></label>
+                <input asp-for="NomProspect" class="form-control" />
+                <span asp-validation-for="NomProspect" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label asp-for="TelephoneProspect" class="form-label"></label>
+                <input asp-for="TelephoneProspect" class="form-control" type="tel" />
+            </div>
+            <div class="champ">
+                <label asp-for="EmailProspect" class="form-label"></label>
+                <input asp-for="EmailProspect" class="form-control" type="email" />
+                <span asp-validation-for="EmailProspect" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label asp-for="MatriculeFiscalProspect" class="form-label"></label>
+                <input asp-for="MatriculeFiscalProspect" class="form-control" placeholder="1234567/A/B/M/000" />
+            </div>
+            <div class="champ pleine-largeur">
+                <label asp-for="AdresseProspect" class="form-label"></label>
+                <input asp-for="AdresseProspect" class="form-control" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="panel bloc-form">
+    <div class="panel-body">
+        <h2>Dates</h2>
+        <div class="grille">
+            <div class="champ">
+                <label asp-for="DateDevis" class="form-label requis"></label>
+                <input asp-for="DateDevis" class="form-control" type="date" />
+                <span asp-validation-for="DateDevis" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label asp-for="DateValidite" class="form-label requis"></label>
+                <input asp-for="DateValidite" class="form-control" type="date" />
+                <span asp-validation-for="DateValidite" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2 class="h6 mb-0">Articles</h2>
+        <button type="button" class="btn btn-secondary btn-sm" data-ligne-ajouter><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une ligne</button>
+    </div>
+    <div class="px-3 pt-3">
+        <partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "[data-lignes]", ["Ajouter"] = "[data-ligne-ajouter]" }' />
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 lignes-saisie" data-lignes>
+            <thead>
+                <tr>
+                    <th scope="col" style="min-width:260px">Article</th>
+                    <th scope="col" class="text-end" style="width:100px">Quantité</th>
+                    <th scope="col" class="text-end" style="width:130px">PU HT</th>
+                    <th scope="col" class="text-end" style="width:100px">Remise %</th>
+                    <th scope="col" class="text-end" style="width:80px">TVA</th>
+                    <th scope="col" class="text-end" style="width:130px">Total HT</th>
+                    <th scope="col" style="width:48px"><span class="visually-hidden">Retirer</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in lignes)
+                {
+                    <tr data-ligne>
+                        <td>
+                            <select class="form-select" name="Saisie.Lignes[0].ArticleId" data-champ="ArticleId" aria-label="Article">
+                                <option value="">Choisir un article</option>
+                                @foreach (var a in listes.Articles)
+                                {
+                                    <option value="@a.Id" data-prix="@a.Prix.ToString(inv)" data-tva="@a.TauxTVA.ToString(inv)" data-stock="@a.Stock" selected="@(a.Id == l.ArticleId)">@a.Reference – @a.Libelle</option>
+                                }
+                            </select>
+                            <div class="form-text" data-stock-info></div>
+                        </td>
+                        <td><input class="form-control text-end" name="Saisie.Lignes[0].Quantite" data-champ="Quantite" type="number" min="1" step="1" value="@l.Quantite" aria-label="Quantité" /></td>
+                        <td><input class="form-control text-end" name="Saisie.Lignes[0].PrixUnitaireHT" data-champ="PrixUnitaireHT" inputmode="decimal" value="@(l.ArticleId > 0 ? l.PrixUnitaireHT.ToString("0.000") : "")" aria-label="Prix unitaire HT" /></td>
+                        <td><input class="form-control text-end" name="Saisie.Lignes[0].TauxRemise" data-champ="TauxRemise" inputmode="decimal" value="@l.TauxRemise.ToString("0.##")" aria-label="Remise en %" /></td>
+                        <td class="text-end" data-cellule-tva>–</td>
+                        <td class="text-end fw-medium text-body" data-cellule-total>–</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-secondary btn-icone" data-ligne-retirer title="Retirer la ligne" aria-label="Retirer la ligne">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="panel-body">
+        <table class="totaux">
+            <tr><td>Total HT</td><td data-total-ht>0,000</td></tr>
+            <tr><td>Total TVA</td><td data-total-tva>0,000</td></tr>
+            <tr class="total-final"><td>Total TTC (DT)</td><td data-total-ttc>0,000</td></tr>
+        </table>
+        <p class="form-text text-end mb-0">Montants indicatifs, recalculés à l'enregistrement. Hors FODEC et timbre fiscal, ajoutés le cas échéant sur la facture.</p>
+    </div>
+</section>
+
+<section class="panel bloc-form">
+    <div class="panel-body">
+        <h2>Conditions et notes</h2>
+        <div class="grille-2">
+            <div class="champ">
+                <label asp-for="Conditions" class="form-label"></label>
+                <textarea asp-for="Conditions" class="form-control" rows="3" placeholder="Délai de livraison, modalités de paiement…"></textarea>
+            </div>
+            <div class="champ">
+                <label asp-for="Notes" class="form-label"></label>
+                <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Visibles seulement dans l'application"></textarea>
+            </div>
+        </div>
+    </div>
+</section>

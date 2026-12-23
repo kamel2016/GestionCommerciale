@@ -1,0 +1,38 @@
+﻿@page
+@model GestionCommerciale.Pages.Compte.ReinitialiserModel
+@{
+    ViewData["Title"] = "Nouveau mot de passe";
+}
+
+<div class="panel">
+    <div class="panel-body p-4">
+        <h1 class="h3 mb-1">Nouveau mot de passe</h1>
+        @if (Model.Fait)
+        {
+            <div class="alert alert-success" role="status">Votre mot de passe est changé.</div>
+            <a asp-page="Connexion" class="btn btn-primary w-100 btn-lg">Se connecter</a>
+        }
+        else
+        {
+            <p class="text-muted mb-4">Compte : <strong>@Model.Email</strong>. Au moins 10 caractères, avec une majuscule, une minuscule et un chiffre.</p>
+            @if (Model.Erreur != null)
+            {
+                <div class="alert alert-danger" role="alert">@Model.Erreur</div>
+            }
+            <form method="post">
+                <input type="hidden" asp-for="Email" />
+                <input type="hidden" asp-for="Jeton" />
+                <div class="mb-3">
+                    <label asp-for="MotDePasse" class="form-label">Nouveau mot de passe</label>
+                    <input asp-for="MotDePasse" type="password" class="form-control" required minlength="10" autocomplete="new-password" autofocus />
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Confirmation" class="form-label">Confirmez le mot de passe</label>
+                    <input asp-for="Confirmation" type="password" class="form-control" required minlength="10" autocomplete="new-password" />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-lg">Enregistrer le mot de passe</button>
+            </form>
+        }
+    </div>
+</div>
+<p class="text-muted small text-center"><a asp-page="MotDePasseOublie">Refaire une demande</a> · <a asp-page="Connexion">Connexion</a></p>

@@ -1,12 +1,15 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Import.IndexModel
 @using GestionCommerciale.Services
 @{
     ViewData["Title"] = "Import Excel";
 }
 
-<h2>Import Excel</h2>
-<p class="text-muted">
+<header class="page-head">
+    <div>
+        <h1>Import Excel</h1>
+    </div>
+</header><p class="text-muted">
     1. Téléchargez le modèle et copiez-y vos données (ne changez pas les titres des colonnes).
     2. Cliquez sur « Simuler » : rien n'est enregistré.
     3. Choisissez de nouveau le fichier et cliquez sur « Importer ».
@@ -60,7 +63,7 @@
     if (r.Lignes.Count > 0)
     {
         <table class="table table-sm">
-            <thead class="table-light"><tr><th>Ligne</th><th>Référence ou nom</th><th>Résultat</th><th>Message</th></tr></thead>
+            <thead><tr><th>Ligne</th><th>Référence ou nom</th><th>Résultat</th><th>Message</th></tr></thead>
             <tbody>
                 @foreach (var l in r.Lignes.OrderByDescending(l => l.Statut == StatutLigne.Erreur).ThenBy(l => l.Numero))
                 {

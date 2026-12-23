@@ -5,8 +5,11 @@
     ViewData["Title"] = "Nouveau bon de livraison";
 }
 
-<h2>Nouveau bon de livraison</h2>
-@if (Model.NumeroCommande != null)
+<header class="page-head">
+    <div>
+        <h1>Nouveau bon de livraison</h1>
+    </div>
+</header>@if (Model.NumeroCommande != null)
 {
     <p class="text-muted">Depuis la commande <strong>@Model.NumeroCommande</strong></p>
 }

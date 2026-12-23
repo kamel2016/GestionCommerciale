@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -26,8 +26,20 @@ namespace GestionCommerciale.Pages.Factures
 
         public async Task OnGetAsync()
         {
-            var q = _db.Factures.Include(f => f.Client).AsQueryable();
+            var q = Requete();
 
+            var total = await q.CountAsync();
+            var page = GestionCommerciale.Helpers.PaginationVue.Borner(PageIndex, total, TaillePage);
+            Factures = await q.Skip((page - 1) * TaillePage).Take(TaillePage)
+                              .ToListAsync();
+            Pagination = new GestionCommerciale.Helpers.PaginationVue(page, Math.Max(1, (int)Math.Ceiling(total / (double)TaillePage)), total,
+                new Dictionary<string, string?> { ["Recherche"] = Recherche, ["Statut"] = Statut?.ToString() });
+        }
+
+        /// <summary>Filtres et tri de la liste (partagés avec l'export Excel).</summary>
+        private IQueryable<Facture> Requete()
+        {
+            var q = _db.Factures.Include(f => f.Client).AsQueryable();
             if (!string.IsNullOrWhiteSpace(Recherche))
             {
                 var r = Recherche.Trim();
@@ -36,15 +48,17 @@ namespace GestionCommerciale.Pages.Factures
             }
             if (Statut.HasValue)
                 q = q.Where(f => f.Statut == Statut.Value);
+            return q.OrderByDescending(f => f.Date).ThenByDescending(f => f.Id);
+        }
 
-            var total = await q.CountAsync();
-            var page = GestionCommerciale.Helpers.PaginationVue.Borner(PageIndex, total, TaillePage);
-            Factures = await q.OrderByDescending(f => f.Date)
-                              .ThenByDescending(f => f.Id)
-                              .Skip((page - 1) * TaillePage).Take(TaillePage)
-                              .ToListAsync();
-            Pagination = new GestionCommerciale.Helpers.PaginationVue(page, Math.Max(1, (int)Math.Ceiling(total / (double)TaillePage)), total,
-                new Dictionary<string, string?> { ["Recherche"] = Recherche, ["Statut"] = Statut?.ToString() });
+        /// <summary>S33 : la liste filtrée, toutes pages, en Excel. Reste à payer : seulement pour une facture validée.</summary>
+        public async Task<IActionResult> OnGetExcelAsync()
+        {
+            var factures = await Requete().AsNoTracking().Take(GestionCommerciale.Helpers.ExportListe.MaxLignes).ToListAsync();
+            return GestionCommerciale.Helpers.ExportListe.Fichier("Factures", "Factures",
+                new[] { "Numéro", "Date", "Échéance", "Client", "Statut", "Total HT", "TVA", "Total TTC", "Avoirs", "Encaissé", "Retenue reçue", "Reste à payer" },
+                factures.Select(f => new object?[] { f.Numero ?? $"Brouillon n° {f.Id}", f.Date, f.DateEcheance, f.Client?.Nom, GestionCommerciale.Helpers.LibelleEnum.Libelle(f.Statut),
+                    f.TotalHt, f.TotalTva, f.TotalTtc, f.TotalAvoirs, f.MontantRegle, f.RetenueRecue, f.Statut == StatutFacture.Validee ? f.ResteAPayer : null }).ToList());
         }
     }
 }

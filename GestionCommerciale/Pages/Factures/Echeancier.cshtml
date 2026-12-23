@@ -1,12 +1,15 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Factures.EcheancierModel
 @using GestionCommerciale.Services
 @{
     ViewData["Title"] = "Échéancier";
 }
 
-<h2>Échéancier</h2>
-<p class="text-muted">
+<header class="page-head">
+    <div>
+        <h1>Échéancier</h1>
+    </div>
+</header><p class="text-muted">
     Factures validées dont il reste un montant à payer (total TTC moins l'encaissé moins la retenue à la source reçue), au @Model.Aujourdhui.ToString("dd/MM/yyyy").
     Une facture est en retard quand son échéance est strictement passée.
 </p>
@@ -20,6 +23,7 @@
     <div class="col-auto">
         <button type="submit" class="btn btn-outline-secondary">Filtrer</button>
         <a asp-page="Index" class="btn btn-outline-secondary">Retour aux factures</a>
+        <a asp-page="Relances" class="btn btn-primary"><i class="fa-solid fa-bell" aria-hidden="true"></i>Relancer les retards</a>
     </div>
 </form>
 
@@ -41,8 +45,10 @@
     &nbsp;|&nbsp; Total restant dû : <strong>@Model.Resultat.TotalReste.ToString("N3") DT</strong>
 </div>
 
-<table class="table table-sm table-hover align-middle">
-    <thead class="table-light">
+<div class="tableau">
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead>
         <tr>
             <th>Facture</th><th>Client</th><th>Échéance</th><th class="text-end">Retard (jours)</th>
             <th class="text-end">TTC</th><th class="text-end">Avoirs</th><th class="text-end">Encaissé</th><th class="text-end">Retenue reçue</th><th class="text-end">Reste dû</th><th></th>
@@ -72,3 +78,5 @@
         }
     </tbody>
 </table>
+</div>
+</div>

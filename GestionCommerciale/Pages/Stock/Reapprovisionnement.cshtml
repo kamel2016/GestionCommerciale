@@ -4,9 +4,11 @@
     ViewData["Title"] = "Articles à réapprovisionner";
 }
 
-<h1>Articles à réapprovisionner</h1>
-
-@if (!Model.ArticlesAReapprovisionner.Any())
+<header class="page-head">
+    <div>
+        <h1>Articles à réapprovisionner</h1>
+    </div>
+</header>@if (!Model.ArticlesAReapprovisionner.Any())
 {
         <div class="alert alert-success">
             Aucun article sous le seuil de stock minimum.

@@ -21,6 +21,8 @@ namespace GestionCommerciale.Services
 
         public async Task<byte[]> GenererAvoirAsync(int avoirId) => Generer(await _documents.AvoirAsync(avoirId));
 
+        public async Task<byte[]> GenererDevisAsync(int devisId) => Generer(await _documents.DevisAsync(devisId));
+
         private byte[] Generer(DocumentImprimable d) => DocumentPdf.Composer(d, LireLogo(d.Societe)).GeneratePdf();
 
         /// <summary>Logo gardé en base (S19) ; à défaut, ancien fichier sous wwwroot. Un fichier absent est simplement ignoré.</summary>

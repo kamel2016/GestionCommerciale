@@ -1,11 +1,11 @@
-using System.Globalization;
+﻿using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace GestionCommerciale.Services
 {
-    /// <summary>Dessin d'une facture ou d'un avoir. Les nombres et les dates sont en français, quel que soit le réglage du serveur.</summary>
+    /// <summary>Dessin d'une facture, d'un avoir ou d'un devis. Les nombres et les dates sont en français, quel que soit le réglage du serveur.</summary>
     public static class DocumentPdf
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
@@ -43,7 +43,7 @@ namespace GestionCommerciale.Services
                         c.Item().AlignRight().Text(d.Titre).Bold().FontSize(20);
                         c.Item().AlignRight().Text($"N° : {d.Numero}").Bold();
                         c.Item().AlignRight().Text($"Date : {D(d.Date)}");
-                        if (d.Echeance != null) c.Item().AlignRight().Text($"Échéance : {D(d.Echeance.Value)}");
+                        if (d.Echeance != null) c.Item().AlignRight().Text($"{d.LibelleEcheance} : {D(d.Echeance.Value)}");
                         if (d.Filigrane != null) c.Item().AlignRight().Text(d.Filigrane).Bold().FontSize(22).FontColor(Colors.Red.Medium);
                     });
                 });
@@ -124,7 +124,7 @@ namespace GestionCommerciale.Services
                             if (d.Timbre > 0) Montant(c, "Timbre fiscal", M(d.Timbre));
                             c.Item().PaddingTop(4).BorderTop(1).Row(r =>
                             {
-                                r.RelativeItem().Text(d.Titre == "AVOIR" ? "TOTAL TTC" : "NET À PAYER").Bold();
+                                r.RelativeItem().Text(d.LibelleTotalFinal).Bold();
                                 r.RelativeItem().AlignRight().Text(M(d.NetAPayer) + " DT").Bold();
                             });
                             if (d.Retenue > 0)
@@ -136,7 +136,8 @@ namespace GestionCommerciale.Services
                         });
                     });
 
-                    col.Item().PaddingTop(15).Text($"Arrêté{(d.Titre == "AVOIR" ? " le présent avoir" : "e la présente facture")} à la somme de : {d.MontantEnLettres}.");
+                    col.Item().PaddingTop(15).Text($"{d.Arrete} à la somme de : {d.MontantEnLettres}.");
+                    foreach (var mention in d.Mentions) col.Item().PaddingTop(6).Text(mention).FontSize(9);
                 });
 
                 page.Footer().AlignCenter().Text(t =>

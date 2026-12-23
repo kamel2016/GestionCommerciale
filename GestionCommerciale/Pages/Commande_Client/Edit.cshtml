@@ -6,16 +6,15 @@
     Layout = "~/Pages/Shared/_Layout.cshtml";
 }
 
+<header class="page-head">
+    <div>
+        <h1>Modifier la commande @Model.Input.NumeroCommande</h1>
+    </div>
+</header>
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
             <div class="card shadow-sm">
-                <div class="card-header bg-warning text-dark">
-                    <h4 class="mb-0">
-                        <i class="fas fa-edit me-2"></i>
-                        Modifier la commande @Model.Input.NumeroCommande
-                    </h4>
-                </div>
                 <div class="card-body">
                     <form method="post" id="commandeForm">
                         <div asp-validation-summary="All" class="text-danger mb-3"></div>
@@ -79,7 +78,7 @@
                             <div class="card-body">
                                 <div class="table-responsive">
                                     <table class="table table-bordered">
-                                        <thead class="table-light">
+                                        <thead>
                                             <tr>
                                                 <th>Article</th>
                                                 <th class="text-end">Quantité</th>

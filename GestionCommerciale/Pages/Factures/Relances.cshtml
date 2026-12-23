@@ -1,0 +1,81 @@
+﻿@page
+@model GestionCommerciale.Pages.Factures.RelancesModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Relances";
+    var total = Model.Clients.Sum(c => c.ResteEnRetard);
+}
+
+<header class="page-head">
+    <div>
+        <h1>Relances</h1>
+        <p class="page-sous-titre">Clients dont au moins une facture validée a dépassé son échéance, au @Model.Aujourdhui.ToString("dd/MM/yyyy").</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Echeancier" class="btn btn-secondary"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Échéancier complet</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+
+<section class="kpis">
+    <div class="kpi"><div class="kpi-libelle">Clients à relancer</div><div class="kpi-valeur">@Model.Clients.Count</div></div>
+    <div class="kpi"><div class="kpi-libelle">Montant en retard</div><div class="kpi-valeur">@FormatMontants.Dinars(total) <small>DT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Jamais relancés</div><div class="kpi-valeur">@Model.Clients.Count(c => c.NbRelances == 0)</div></div>
+</section>
+
+<div class="tableau">
+    @if (Model.Clients.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Client</th>
+                        <th scope="col" class="text-end">Factures en retard</th>
+                        <th scope="col" class="text-end">Plus ancien retard</th>
+                        <th scope="col" class="text-end">Reste dû en retard</th>
+                        <th scope="col">Dernière relance</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Clients)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-page="Relance" asp-route-clientId="@c.ClientId" class="fw-medium">@c.Nom</a>
+                                <div class="text-muted small">@(c.Email ?? "pas d'e-mail")@(string.IsNullOrWhiteSpace(c.Telephone) ? "" : " · " + c.Telephone)</div>
+                            </td>
+                            <td class="text-end">@c.NbFactures</td>
+                            <td class="text-end"><span class="@(c.RetardMax > 60 ? "statut statut-annule" : c.RetardMax > 30 ? "statut statut-attente" : "statut statut-neutre")">@c.RetardMax j</span></td>
+                            <td class="text-end fw-medium text-body">@FormatMontants.Dinars(c.ResteEnRetard)</td>
+                            <td>
+                                @if (c.DerniereRelance is { } date)
+                                {
+                                    <span>@date.ToString("dd/MM/yyyy")</span> <span class="text-muted small">(@c.NbRelances au total)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Jamais</span>
+                                }
+                            </td>
+                            <td class="text-end"><a asp-page="Relance" asp-route-clientId="@c.ClientId" class="btn btn-secondary btn-sm">Relancer</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="vide">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <div class="vide-titre">Aucune facture en retard</div>
+            <p class="mb-0">Toutes les factures validées sont réglées ou pas encore échues.</p>
+        </div>
+    }
+</div>

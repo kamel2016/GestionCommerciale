@@ -1,12 +1,15 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model GestionCommerciale.Pages.Factures.EditModel
 @{
     ViewData["Title"] = "Modifier le brouillon";
     var f = Model.Facture;
 }
 
-<h2>Modifier le brouillon de facture n° @f.Id</h2>
-<p class="text-muted">Client : <strong>@f.Client?.Nom</strong></p>
+<header class="page-head">
+    <div>
+        <h1>Modifier le brouillon de facture n° @f.Id</h1>
+    </div>
+</header><p class="text-muted">Client : <strong>@f.Client?.Nom</strong></p>
 
 @if (!string.IsNullOrEmpty(Model.Erreur))
 {
@@ -25,6 +28,7 @@
         <p class="text-muted">
             Les lignes déjà présentes gardent leur prix ; un article ajouté prend son prix de vente actuel. Le stock ne sort qu'à la validation.
         </p>
+        <partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "#lignes", ["Ajouter"] = "#ajouter" }' />
         <table class="table" id="lignes">
             <thead>
                 <tr><th>Article</th><th style="width:140px">Quantité</th><th style="width:60px"></th></tr>

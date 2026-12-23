@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -76,6 +76,14 @@ builder.Services.AddScoped<RapportService>();
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 builder.Services.AddScoped<IFacturePdfService, FacturePdfService>();
+
+// S28 : envoi des documents par e-mail. Réglages par variables d'environnement Courriel__… (voir Infrastructure/Courriel.cs).
+builder.Services.Configure<ReglagesCourriel>(builder.Configuration.GetSection(ReglagesCourriel.Section));
+builder.Services.AddScoped<IEnvoiCourriel, EnvoiCourrielSmtp>();
+builder.Services.AddScoped<CourrielDocuments>();
+builder.Services.AddScoped<RelanceService>();   // S29 : relances des impayés
+builder.Services.AddScoped<InventaireService>();   // S30 : inventaire physique
+builder.Services.AddScoped<GestionCommerciale.Securite.ReinitialisationMotDePasse>();   // S33 : mot de passe oublié
 
 var app = builder.Build();
 

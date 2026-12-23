@@ -1,0 +1,27 @@
+﻿@page
+@model GestionCommerciale.Pages.Devis.CreateModel
+@{
+    ViewData["Title"] = "Nouveau devis";
+    ViewData["Listes"] = Model.Listes;
+}
+
+<a asp-page="Index" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Devis</a>
+<header class="page-head">
+    <div>
+        <h1>Nouveau devis</h1>
+        <p class="page-sous-titre">Le numéro est attribué à l'enregistrement. Le devis reste modifiable tant qu'il est en brouillon.</p>
+    </div>
+</header>
+
+<form method="post" data-devis-form novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <partial name="_Formulaire" for="Saisie" view-data="ViewData" />
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Enregistrer le devis</button>
+        <a asp-page="Index" class="btn btn-secondary">Annuler</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/devis-form.js" asp-append-version="true"></script>
+}

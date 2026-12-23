@@ -4,9 +4,11 @@
     ViewData["Title"] = "Historique du stock";
 }
 
-<h1>Historique du stock : @Model.Article?.Libelle</h1>
-
-<form method="get" class="row g-2 mb-3">
+<header class="page-head">
+    <div>
+        <h1>Historique du stock : @Model.Article?.Libelle</h1>
+    </div>
+</header><form method="get" class="row g-2 mb-3">
     <input type="hidden" name="ArticleId" value="@Model.ArticleId" />
     <div class="col-md-3">
         <label class="form-label">Type</label>
@@ -28,6 +30,8 @@
     </div>
 </form>
 
+<div class="tableau">
+<div class="table-responsive">
 <table class="table table-striped">
     <thead>
         <tr>
@@ -51,3 +55,5 @@
         }
     </tbody>
 </table>
+</div>
+</div>

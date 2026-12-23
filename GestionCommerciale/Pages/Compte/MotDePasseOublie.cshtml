@@ -1,0 +1,35 @@
+﻿@page
+@model GestionCommerciale.Pages.Compte.MotDePasseOublieModel
+@{
+    ViewData["Title"] = "Mot de passe oublié";
+}
+
+<div class="panel">
+    <div class="panel-body p-4">
+        <h1 class="h3 mb-1">Mot de passe oublié</h1>
+        @if (!Model.Disponible)
+        {
+            <p class="text-muted mb-0">Le renouvellement par e-mail n'est pas activé sur ce serveur. Demandez à l'administrateur de vous
+                définir un nouveau mot de passe (menu Utilisateurs).</p>
+        }
+        else if (Model.Envoye)
+        {
+            <div class="alert alert-success mb-0" role="status">
+                Si un compte actif correspond à cette adresse, un e-mail vient de lui être envoyé avec un lien valable une heure.
+                Pensez à regarder dans les courriers indésirables.
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-4">Saisissez l'adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+            <form method="post">
+                <div class="mb-4">
+                    <label asp-for="Email" class="form-label">Adresse e-mail</label>
+                    <input asp-for="Email" type="email" class="form-control" required autofocus autocomplete="username" />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-lg">Recevoir le lien</button>
+            </form>
+        }
+    </div>
+</div>
+<p class="text-muted small text-center"><a asp-page="Connexion">Retour à la connexion</a></p>

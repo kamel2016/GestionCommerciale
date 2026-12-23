@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Rapports.IndexModel
 @using System.Globalization
 @{
@@ -13,8 +13,11 @@
     string Alignement(object? v) => v is decimal or int ? "text-end" : "";
 }
 
-<h2>Rapports</h2>
-<ul class="nav nav-pills mb-3">
+<header class="page-head">
+    <div>
+        <h1>Rapports</h1>
+    </div>
+</header><ul class="nav nav-pills mb-3">
     @foreach (var (type, libelle) in Model.Autorises)
     {
         <li class="nav-item">
@@ -52,7 +55,7 @@
         }
         <div class="table-responsive">
             <table class="table table-sm table-striped">
-                <thead class="table-light"><tr>@foreach (var c in t.Colonnes) { <th>@c</th> }</tr></thead>
+                <thead><tr>@foreach (var c in t.Colonnes) { <th>@c</th> }</tr></thead>
                 <tbody>
                     @foreach (var ligne in t.Lignes)
                     {

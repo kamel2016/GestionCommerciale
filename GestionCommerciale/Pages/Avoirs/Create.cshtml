@@ -1,11 +1,14 @@
-@page "{factureId:int}"
+﻿@page "{factureId:int}"
 @model GestionCommerciale.Pages.Avoirs.CreateModel
 @{
     ViewData["Title"] = "Nouvel avoir";
 }
 
-<h2>Avoir sur la facture @Model.Facture.Numero</h2>
-<p class="text-muted">
+<header class="page-head">
+    <div>
+        <h1>Avoir sur la facture @Model.Facture.Numero</h1>
+    </div>
+</header><p class="text-muted">
     Client : <strong>@Model.Facture.Client?.Nom</strong> — reste à payer de la facture : <strong>@Model.Facture.ResteAPayer.ToString("N3") DT</strong>.
     Les prix, remises et taxes sont ceux de la facture. L'avoir est créé en brouillon, sans timbre.
 </p>
@@ -21,8 +24,8 @@
         <input id="Motif" name="Motif" value="@Model.Motif" maxlength="250" required class="form-control" />
     </div>
 
-    <table class="table table-sm align-middle">
-        <thead class="table-light">
+    <table class="table align-middle">
+        <thead>
             <tr>
                 <th>Désignation</th><th class="text-end">Facturé</th><th class="text-end">Déjà crédité</th><th class="text-end">PU HT</th>
                 <th class="text-end">Remise %</th><th class="text-end">TVA %</th><th style="width:140px">Quantité à créditer</th><th>Retour en stock</th>

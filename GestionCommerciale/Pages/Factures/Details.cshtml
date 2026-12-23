@@ -24,6 +24,10 @@
     </div>
     <div class="page-actions">
         <a asp-page="Pdf" asp-route-id="@Model.Facture.Id" target="_blank" class="btn btn-secondary"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer PDF</a>
+        @if (Model.Facture.Statut == GestionCommerciale.Enums.StatutFacture.Validee)
+        {
+            <a href="/Courriel/Envoyer/Facture/@Model.Facture.Id" class="btn btn-secondary"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Envoyer par e-mail</a>
+        }
         @if (f.Statut == StatutFacture.Validee)
         {
             <a asp-page="Reglements" asp-route-id="@f.Id" class="btn btn-secondary"><i class="fa-solid fa-money-bill" aria-hidden="true"></i>Règlements</a>

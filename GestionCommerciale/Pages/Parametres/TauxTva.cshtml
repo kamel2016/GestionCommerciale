@@ -1,12 +1,15 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Parametres.TauxTvaModel
 @using GestionCommerciale.Services
 @{
     ViewData["Title"] = "Taux de TVA";
 }
 
-<h2>Taux de TVA</h2>
-<p class="text-muted">
+<header class="page-head">
+    <div>
+        <h1>Taux de TVA</h1>
+    </div>
+</header><p class="text-muted">
     Seuls les taux actifs sont proposés sur la fiche article (et acceptés à l'import). Un taux désactivé reste valable pour les
     articles qui l'ont déjà et pour les documents passés. Taux tunisiens prévus à l'installation : 0 % (exonéré), 7 %, 13 % et 19 %.
 </p>

@@ -1,4 +1,4 @@
-@model (GestionCommerciale.Pages.Commande_Fournisseur.FormulaireCommande Saisie, GestionCommerciale.Pages.Commande_Fournisseur.ListesCommande Listes)
+﻿@model (GestionCommerciale.Pages.Commande_Fournisseur.FormulaireCommande Saisie, GestionCommerciale.Pages.Commande_Fournisseur.ListesCommande Listes)
 @using System.Globalization
 @{
     var s = Model.Saisie;
@@ -26,6 +26,7 @@
     </div>
 </div>
 
+<partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "#lignes", ["Ajouter"] = "#ajouter" }' />
 <table class="table align-middle" id="lignes">
     <thead>
         <tr>

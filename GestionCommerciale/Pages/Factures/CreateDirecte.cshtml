@@ -1,11 +1,14 @@
-@page
+﻿@page
 @model GestionCommerciale.Pages.Factures.CreateDirecteModel
 @{
     ViewData["Title"] = "Facture directe";
 }
 
-<h2>Facture directe (client passager)</h2>
-<p class="text-muted">
+<header class="page-head">
+    <div>
+        <h1>Facture directe (client passager)</h1>
+    </div>
+</header><p class="text-muted">
     La facture est créée en brouillon, au prix de vente actuel de chaque article. Le stock ne sort qu'à la validation de la facture.
     Un client en compte passe par un bon de livraison.
 </p>
@@ -42,6 +45,7 @@
         <div class="form-text">Si un client existant est choisi ci-dessus, ces champs sont ignorés. Le code client est généré automatiquement.</div>
     </details>
 
+    <partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "#lignes", ["Ajouter"] = "#ajouter" }' />
     <table class="table" id="lignes">
         <thead>
             <tr><th>Article</th><th style="width:140px">Quantité</th><th style="width:60px"></th></tr>
