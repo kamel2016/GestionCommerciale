@@ -63,8 +63,13 @@
                     </div>
                     <div class="champ">
                         <label asp-for="Article.CodeBarre"></label>
-                        <input asp-for="Article.CodeBarre" class="form-control" autocomplete="off" />
+                        <input asp-for="Article.CodeBarre" class="form-control" autocomplete="off" data-scanner />
                         <span asp-validation-for="Article.CodeBarre" class="text-danger"></span>
+                        @if (string.IsNullOrEmpty(Model.Article.CodeBarre))
+                        {
+                            <button type="button" class="btn btn-link btn-sm p-0 text-start" data-code-interne="@GestionCommerciale.Services.CodesBarres.CodeInterne(Model.Article.ID)"
+                                    onclick="const c = document.getElementById('Article_CodeBarre'); c.value = this.dataset.codeInterne; c.focus(); this.hidden = true;">Pas de code ? Créer un code interne</button>
+                        }
                     </div>
                     <div class="champ">
                         <label asp-for="Article.Libelle" class="requis"></label>
@@ -175,6 +180,12 @@
                         <input asp-for="Article.PiecesParCarton" type="number" min="2" step="1" class="form-control" />
                         <span asp-validation-for="Article.PiecesParCarton" class="text-danger"></span>
                         <small class="form-text">Vide si l'article ne se vend pas au carton. Stock et prix restent à la pièce.</small>
+                    </div>
+                    <div class="champ">
+                        <label asp-for="Article.CodeBarreCarton"></label>
+                        <input asp-for="Article.CodeBarreCarton" class="form-control" autocomplete="off" data-scanner />
+                        <span asp-validation-for="Article.CodeBarreCarton" class="text-danger"></span>
+                        <small class="form-text">Facultatif. Scanner ce code ajoute un carton entier.</small>
                     </div>
                     <div class="champ">
                         <label asp-for="Article.Emplacement"></label>

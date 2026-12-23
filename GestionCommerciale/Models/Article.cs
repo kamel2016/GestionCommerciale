@@ -108,6 +108,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Pièces par carton")]
         public int? PiecesParCarton { get; set; }
 
+        /// <summary>S44 : code-barres imprimé sur le carton (souvent différent de celui de la pièce) : le scanner ajoute un carton.</summary>
+        [StringLength(50)]
+        [Display(Name = "Code-barres du carton")]
+        public string? CodeBarreCarton { get; set; }
+
         /// <summary>S38 : emplacement dans le dépôt (allée, rayon, case), pour trier le bon de préparation.</summary>
         [StringLength(30)]
         [Display(Name = "Emplacement")]

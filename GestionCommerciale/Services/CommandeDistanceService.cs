@@ -10,7 +10,7 @@ namespace GestionCommerciale.Services
     public sealed record LigneDistance(int ArticleId, int Quantite);
 
     /// <summary>Article proposé à la commande à distance, au prix du client.</summary>
-    public sealed record ArticleCatalogue(int Id, string Reference, string Libelle, string? Categorie, decimal PrixHT, decimal TauxTVA, int? PiecesParCarton, string Disponibilite);
+    public sealed record ArticleCatalogue(int Id, string Reference, string Libelle, string? Categorie, decimal PrixHT, decimal TauxTVA, int? PiecesParCarton, string Disponibilite, string? CodeBarre = null, string? CodeBarreCarton = null);
 
     public sealed record ResultatDistance(CommandeClient? Commande, string? Erreur, string? Avertissement);
 
@@ -36,11 +36,11 @@ namespace GestionCommerciale.Services
         {
             var articles = await _db.Articles.AsNoTracking().Where(a => a.EstActif)
                 .OrderBy(a => a.Category != null ? a.Category.Name : "~").ThenBy(a => a.Libelle)
-                .Select(a => new { a.ID, a.Reference, a.Libelle, Categorie = a.Category != null ? a.Category.Name : null, a.TauxTVA, a.PiecesParCarton, a.Quantite, a.StockMin })
+                .Select(a => new { a.ID, a.Reference, a.Libelle, Categorie = a.Category != null ? a.Category.Name : null, a.TauxTVA, a.PiecesParCarton, a.Quantite, a.StockMin, a.CodeBarre, a.CodeBarreCarton })
                 .ToListAsync();
             var tarif = await _tarifs.TarifAsync(clientId, articles.Select(a => a.ID));
             return articles.Select(a => new ArticleCatalogue(a.ID, a.Reference, a.Libelle, a.Categorie, TarifService.Prix(tarif, a.ID, 1).PrixHT, a.TauxTVA, a.PiecesParCarton,
-                    a.Quantite <= 0 ? "Sur commande" : a.Quantite <= a.StockMin ? "Stock limité" : "En stock")).ToList();
+                    a.Quantite <= 0 ? "Sur commande" : a.Quantite <= a.StockMin ? "Stock limité" : "En stock", a.CodeBarre, a.CodeBarreCarton)).ToList();
         }
 
         public async Task<ResultatDistance> CreerAsync(int clientId, IReadOnlyList<LigneDistance> saisies, string? commentaire, OrigineCommande origine)

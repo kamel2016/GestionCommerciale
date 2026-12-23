@@ -28,6 +28,7 @@
         @if (bl.Statut != StatutBonLivraison.Annule)
         {
             <a asp-page-handler="Preparation" asp-route-id="@bl.ID" class="btn btn-secondary" target="_blank"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>Bon de préparation</a>
+            <a asp-page="/Livraisons/Controle" asp-route-id="@bl.ID" class="btn btn-secondary"><i class="fa-solid fa-barcode" aria-hidden="true"></i>Contrôler la préparation</a>
         }
         @if (bl.Statut != StatutBonLivraison.Annule && bl.Statut != StatutBonLivraison.Facture)
         {

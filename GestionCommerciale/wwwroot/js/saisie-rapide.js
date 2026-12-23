@@ -24,14 +24,16 @@
 
         function fermer() { liste.hidden = true; liste.innerHTML = ''; champ.setAttribute('aria-expanded', 'false'); choix = []; actif = -1; }
 
-        function placer(a) {
+        // n : quantité ajoutée (1 pièce, ou un carton entier quand on a scanné le code du carton — S44).
+        function placer(a, n) {
+            n = n || 1;
             fermer();
             const existante = lignes().find(tr => select(tr).value === String(a.id));
             if (existante) {
                 const q = quantite(existante);
-                q.value = (parseInt(q.value, 10) || 0) + 1;
+                q.value = (parseInt(q.value, 10) || 0) + n;
                 q.dispatchEvent(new Event('input', { bubbles: true })); q.dispatchEvent(new Event('change', { bubbles: true }));
-                dire(`${a.r} : quantité portée à ${q.value}.`);
+                dire(`${a.r} : quantité portée à ${q.value}${n > 1 ? ` (+1 carton de ${n})` : ''}.`);
             } else {
                 let tr = lignes().find(t => !select(t).value);
                 if (!tr && ajouter) { ajouter.click(); tr = lignes().find(t => !select(t).value) || lignes().at(-1); }
@@ -42,8 +44,8 @@
                 s.value = String(a.id);
                 s.dispatchEvent(new Event('change', { bubbles: true }));
                 const q = quantite(tr);
-                if (q && !q.value) { q.value = 1; q.dispatchEvent(new Event('input', { bubbles: true })); }
-                dire(`${a.r} – ${a.l} ajouté.`);
+                if (q && (!q.value || n > 1)) { q.value = n; q.dispatchEvent(new Event('input', { bubbles: true })); }
+                dire(`${a.r} – ${a.l} ajouté${n > 1 ? ` : 1 carton de ${n}` : ''}.`);
             }
             champ.focus();
         }
@@ -75,6 +77,8 @@
             if (!valider && champ.value.trim().toLowerCase() !== q) return;   // saisie déjà changée : réponse périmée
             const exact = tous.find(a => (a.c && a.c.toLowerCase() === q) || a.r.toLowerCase() === q);
             if (valider && exact) return placer(exact);
+            const carton = tous.find(a => a.cc && a.p && a.cc.toLowerCase() === q);
+            if (valider && carton) return placer(carton, carton.p);
             const trouves = tous.filter(a => a.r.toLowerCase().includes(q) || a.l.toLowerCase().includes(q) || (a.c && a.c.includes(q)));
             if (valider && trouves.length === 1) return placer(trouves[0]);
             if (!trouves.length) { fermer(); return dire(`Aucun article ne correspond à « ${q} ».`, true); }

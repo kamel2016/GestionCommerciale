@@ -1,0 +1,114 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Livraisons.ControleModel
+@{
+    ViewData["Title"] = "Contrôle de préparation " + Model.Numero;
+}
+
+<header class="page-head">
+    <div>
+        <a href="javascript:history.back()" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retour</a>
+        <h1>Contrôle de préparation <span class="numero-doc">@Model.Numero</span></h1>
+        <p class="page-sous-titre">@Model.Client. Scannez chaque article prélevé (douchette ou appareil photo) : la ligne passe au vert quand la quantité est complète. Le code du carton compte un carton entier.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+
+<div class="controle" id="controle">
+    <div class="champ-recherche mb-2">
+        <i class="fa-solid fa-barcode" aria-hidden="true"></i>
+        <input type="search" id="controle-code" class="form-control form-control-lg" placeholder="Scanner ou taper un code-barres" autocomplete="off"
+               data-scanner="continu" data-scanner-etat="#controle-etat" aria-describedby="controle-etat" />
+    </div>
+    <p id="controle-etat" class="controle-etat" aria-live="polite">Aucun article scanné.</p>
+
+    <div class="kpis">
+        <div class="kpi"><span class="kpi-libelle">Lignes complètes</span><span class="kpi-valeur"><span id="nb-completes">0</span> / @Model.Lignes.Count</span></div>
+        <div class="kpi"><span class="kpi-libelle">Pièces scannées</span><span class="kpi-valeur"><span id="nb-pieces">0</span> / @Model.Lignes.Sum(l => l.Quantite)</span></div>
+    </div>
+
+    <div class="panel">
+        <table class="table align-middle cartes-mobile controle-lignes">
+            <thead><tr><th>Emplacement</th><th>Article</th><th class="text-end">À préparer</th><th class="text-end">Scanné</th><th class="text-end">Ajuster</th></tr></thead>
+            <tbody>
+                @foreach (var l in Model.Lignes)
+                {
+                    <tr data-ligne data-attendu="@l.Quantite" data-code="@l.CodeBarre" data-code-carton="@l.CodeBarreCarton" data-carton="@l.PiecesParCarton" data-reference="@l.Reference">
+                        <td data-label="Emplacement">@(l.Emplacement ?? "—")</td>
+                        <td data-label="Article" class="cellule-large"><span class="numero-doc">@l.Reference</span> @l.Libelle
+                            @if (l.CodeBarre == null) { <span class="statut statut-neutre ms-1" title="Pas de code-barres : comptez avec + et −">sans code</span> }</td>
+                        <td data-label="À préparer" class="text-end">@l.Quantite</td>
+                        <td data-label="Scanné" class="text-end"><strong data-scanne>0</strong> <span class="statut statut-neutre ms-1" data-etat>à faire</span></td>
+                        <td data-label="Ajuster" class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-secondary" data-pas="-1" aria-label="Retirer une pièce de @l.Libelle">−</button>
+                            <button type="button" class="btn btn-sm btn-secondary" data-pas="1" aria-label="Ajouter une pièce de @l.Libelle">+</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="alert alert-success mt-3" id="controle-ok" hidden>
+        <strong>Préparation conforme.</strong> Tous les articles sont là, en bonne quantité.
+        <form method="post" class="d-inline ms-2"><button class="btn btn-sm btn-primary">Noter la préparation comme contrôlée</button></form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const lignes = Array.from(document.querySelectorAll('[data-ligne]'));
+    const champ = document.getElementById('controle-code'), etat = document.getElementById('controle-etat');
+    const cle = 'controle:@Model.Id';
+    const compte = new Map();
+    try { Object.entries(JSON.parse(sessionStorage.getItem(cle) || '{}')).forEach(([k, v]) => compte.set(k, v)); } catch { }
+    const dire = (t, erreur) => { etat.textContent = t; etat.classList.toggle('text-danger', !!erreur); etat.classList.toggle('text-success', !erreur); };
+
+    function maj() {
+        let completes = 0, pieces = 0, trop = false;
+        lignes.forEach(tr => {
+            const n = compte.get(tr.dataset.reference) || 0, attendu = +tr.dataset.attendu;
+            pieces += n;
+            tr.querySelector('[data-scanne]').textContent = n;
+            const e = tr.querySelector('[data-etat]');
+            const [texte, classe] = n === 0 ? ['à faire', 'statut-neutre'] : n < attendu ? [`manque ${attendu - n}`, 'statut-attente'] : n === attendu ? ['complet', 'statut-ok'] : [`${n - attendu} en trop`, 'statut-annule'];
+            e.textContent = texte; e.className = 'statut ms-1 ' + classe;
+            tr.classList.toggle('controle-complet', n === attendu);
+            if (n === attendu) completes++;
+            if (n > attendu) trop = true;
+        });
+        document.getElementById('nb-completes').textContent = completes;
+        document.getElementById('nb-pieces').textContent = pieces;
+        document.getElementById('controle-ok').hidden = !(completes === lignes.length && !trop);
+        sessionStorage.setItem(cle, JSON.stringify(Object.fromEntries(compte)));
+    }
+    function ajouter(tr, n, origine) {
+        const ref = tr.dataset.reference, avant = compte.get(ref) || 0, apres = Math.max(0, avant + n);
+        compte.set(ref, apres); maj();
+        const attendu = +tr.dataset.attendu, nom = tr.querySelector('.cellule-large').textContent.trim().replace(/\s+/g, ' ').replace(/ sans code$/, '');
+        if (apres > attendu) dire(`${nom} : ${apres} pour ${attendu} demandé(s), ${apres - attendu} en trop.`, true);
+        else dire(`${nom} : ${apres} / ${attendu}${origine ? ' (' + origine + ')' : ''}.`);
+    }
+    champ.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const code = champ.value.trim(); champ.value = '';
+        if (!code) return;
+        const c = code.toLowerCase(), v = /^\d{12}$/.test(c) ? [c, '0' + c] : /^0\d{12}$/.test(c) ? [c, c.slice(1)] : [c];
+        const egal = x => x && v.includes(x.toLowerCase());
+        const piece = lignes.find(tr => egal(tr.dataset.code) || egal(tr.dataset.reference));
+        if (piece) return ajouter(piece, 1);
+        const carton = lignes.find(tr => egal(tr.dataset.codeCarton) && tr.dataset.carton);
+        if (carton) return ajouter(carton, +carton.dataset.carton, '1 carton');
+        dire(`Code ${code} : cet article n'est pas sur ce bon.`, true);
+        if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+    });
+    document.querySelector('.controle-lignes').addEventListener('click', e => {
+        const b = e.target.closest('[data-pas]'); if (b) ajouter(b.closest('tr'), +b.dataset.pas);
+    });
+    maj();
+    champ.focus();
+})();
+</script>
+}

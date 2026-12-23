@@ -126,6 +126,7 @@ namespace GestionCommerciale.Services
             ["Quantité de {0}"] = "كمية {0}",
             ["+1 carton"] = "+1 كرتونة",
             ["Aucun article ne correspond."] = "لا يوجد منتج مطابق.",
+            ["Code inconnu :"] = "رمز غير معروف:",
             ["article"] = "منتج",
             ["articles"] = "منتجات",
             ["DT TTC"] = "د.ت بكل الأداءات",

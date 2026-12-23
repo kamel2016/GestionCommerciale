@@ -8,7 +8,7 @@ using QuestPDF.Infrastructure;
 
 namespace GestionCommerciale.Services
 {
-    public record LigneFeuille(int ArticleId, string Reference, string Libelle, string? CodeBarre, string Categorie, int StockTheorique, decimal PrixAchatHT);
+    public record LigneFeuille(int ArticleId, string Reference, string Libelle, string? CodeBarre, string Categorie, int StockTheorique, decimal PrixAchatHT, string? CodeBarreCarton = null);
 
     /// <summary>Quantité comptée pour un article ; <see cref="StockAffiche"/> = stock théorique montré au moment du comptage.</summary>
     public record Comptage(int ArticleId, int StockAffiche, int Compte);
@@ -60,7 +60,7 @@ namespace GestionCommerciale.Services
             var q = _db.Articles.AsNoTracking().Where(a => a.EstActif);
             if (categorieId != null) q = q.Where(a => a.CategoryId == categorieId);
             var lignes = await q.OrderBy(a => a.Category != null ? a.Category.Name : "~").ThenBy(a => a.Reference)
-                .Select(a => new LigneFeuille(a.ID, a.Reference, a.Libelle, a.CodeBarre, a.Category != null ? a.Category.Name : "Sans catégorie", a.Quantite, a.PrixAchatHT))
+                .Select(a => new LigneFeuille(a.ID, a.Reference, a.Libelle, a.CodeBarre, a.Category != null ? a.Category.Name : "Sans catégorie", a.Quantite, a.PrixAchatHT, a.CodeBarreCarton))
                 .ToListAsync();
             if (depotId == null) return lignes;
             var parDepot = await new DepotService(_db, _numerotation, _journal).QuantitesDepotAsync(depotId.Value);

@@ -8,7 +8,8 @@ namespace GestionCommerciale.Pages
 {
     public record ResultatRecherche(string Titre, string? Detail, string Lien);
     public record GroupeRecherche(string Nom, string Icone, List<ResultatRecherche> Resultats, bool Tronque);
-    public record ArticleRapide(int id, string r, string l, string? c);
+    /// <summary>Article pour la saisie rapide : c = code-barres de la pièce, cc = du carton (S44), p = pièces par carton.</summary>
+    public record ArticleRapide(int id, string r, string l, string? c, string? cc = null, int? p = null);
 
     /// <summary>
     /// S32 : recherche globale (champ du menu ; raccourci « / »). Cherche seulement dans ce que le profil connecté peut ouvrir :
@@ -76,9 +77,9 @@ namespace GestionCommerciale.Pages
             if (Stock)
             {
                 await Ajouter("Articles", "fa-box", _db.Articles.AsNoTracking()
-                        .Where(a => a.Reference.ToLower().Contains(m) || a.Libelle.ToLower().Contains(m) || (a.CodeBarre != null && a.CodeBarre.Contains(q)))
-                        .OrderBy(a => a.Reference).Select(a => new { a.ID, a.Reference, a.Libelle, a.Quantite, a.CodeBarre }),
-                    a => new ResultatRecherche($"{a.Reference} – {a.Libelle}", $"Stock : {a.Quantite}", $"/Articles/Details/{a.ID}"), a => Egal(a.Reference) || Egal(a.CodeBarre));
+                        .Where(a => a.Reference.ToLower().Contains(m) || a.Libelle.ToLower().Contains(m) || (a.CodeBarre != null && a.CodeBarre.Contains(q)) || (a.CodeBarreCarton != null && a.CodeBarreCarton.Contains(q)))
+                        .OrderBy(a => a.Reference).Select(a => new { a.ID, a.Reference, a.Libelle, a.Quantite, a.CodeBarre, a.CodeBarreCarton }),
+                    a => new ResultatRecherche($"{a.Reference} – {a.Libelle}", $"Stock : {a.Quantite}", $"/Articles/Details/{a.ID}"), a => Egal(a.Reference) || Egal(a.CodeBarre) || Egal(a.CodeBarreCarton));
                 await Ajouter("Fournisseurs", "fa-industry", _db.Fournisseurs.AsNoTracking()
                         .Where(f => f.Nom.ToLower().Contains(m) || (f.MatriculeFiscale != null && f.MatriculeFiscale.ToLower().Contains(m)) || (f.Email != null && f.Email.ToLower().Contains(m)))
                         .OrderBy(f => f.Nom).Select(f => new { f.Id, f.Nom, f.MatriculeFiscale }),
@@ -102,6 +103,6 @@ namespace GestionCommerciale.Pages
         /// <summary>Liste légère des articles actifs pour la saisie rapide des lignes (référence, désignation, code-barres).</summary>
         public async Task<IActionResult> OnGetArticlesAsync()
             => new JsonResult(await _db.Articles.AsNoTracking().Where(a => a.EstActif).OrderBy(a => a.Reference)
-                .Select(a => new ArticleRapide(a.ID, a.Reference, a.Libelle, a.CodeBarre)).ToListAsync());
+                .Select(a => new ArticleRapide(a.ID, a.Reference, a.Libelle, a.CodeBarre, a.CodeBarreCarton, a.PiecesParCarton)).ToListAsync());
     }
 }

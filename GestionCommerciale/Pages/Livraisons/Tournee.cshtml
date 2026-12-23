@@ -62,7 +62,8 @@
                     {
                         <tr>
                             <td><strong>@b.OrdreTournee</strong></td>
-                            <td>@if (User.IsInRole("Admin") || User.IsInRole("Vente")) { <a asp-page="/BonsLivraison/Details" asp-route-id="@b.ID" class="numero-doc">@b.Numero</a> } else { <span class="numero-doc">@b.Numero</span> }</td>
+                            <td>@if (User.IsInRole("Admin") || User.IsInRole("Vente")) { <a asp-page="/BonsLivraison/Details" asp-route-id="@b.ID" class="numero-doc">@b.Numero</a> } else { <span class="numero-doc">@b.Numero</span> }
+                                <a asp-page="/Livraisons/Controle" asp-route-id="@b.ID" class="d-block small" title="Contrôler la préparation avec les codes-barres"><i class="fa-solid fa-barcode" aria-hidden="true"></i> Contrôler</a></td>
                             <td>@b.Client?.NomComplet<div class="form-text mt-0">@string.Join(", ", new[] { b.Client?.Adresse, b.Client?.Ville }.Where(x => !string.IsNullOrWhiteSpace(x))) @if (b.Client?.Telephone != null) { <a href="tel:@b.Client.Telephone">@b.Client.Telephone</a> }</div></td>
                             <td class="text-end">@FormatMontants.Entier(b.Lignes.Sum(l => l.Quantite))</td>
                             <td class="text-end montant">@FormatMontants.Dinars(b.TotalHT)</td>

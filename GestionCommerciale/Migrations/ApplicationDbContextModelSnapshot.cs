@@ -44,6 +44,11 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<string>("CodeBarreCarton")
+                        .HasMaxLength(50)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<string>("Couleur")
                         .HasMaxLength(50)
                         .HasColumnType("citext")
@@ -163,6 +168,10 @@ namespace GestionCommerciale.Migrations
                     b.HasIndex("CodeBarre")
                         .IsUnique()
                         .HasFilter("\"CodeBarre\" IS NOT NULL");
+
+                    b.HasIndex("CodeBarreCarton")
+                        .IsUnique()
+                        .HasFilter("\"CodeBarreCarton\" IS NOT NULL");
 
                     b.HasIndex("DeviseAchatId");
 

@@ -14,6 +14,7 @@
     </div>
     <div class="page-actions">
         <a asp-page="./Index" asp-page-handler="Excel" asp-route-SearchTerm="@Model.SearchTerm" asp-route-category="@Model.SelectedCategory" asp-route-status="@Model.SelectedStatus" asp-route-stockFilter="@Model.SelectedStockFilter" asp-route-SortBy="@Model.SortBy" class="btn btn-secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>Exporter (Excel)</a>
+        <a asp-page="./Etiquettes" class="btn btn-secondary"><i class="fa-solid fa-barcode" aria-hidden="true"></i>Étiquettes</a>
         <a asp-page="./Create" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvel article</a>
     </div>
 </header>
