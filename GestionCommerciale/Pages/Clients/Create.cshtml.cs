@@ -27,7 +27,23 @@ namespace GestionCommerciale.Pages.Clients
             "Sousse", "Tataouine", "Tozeur", "Tunis", "Zaghouan"
         };
 
-        public IActionResult OnGet() => Page();
+        /// <summary>S27 : fiche créée depuis un devis de prospect (on y revient ensuite, client présélectionné).</summary>
+        [BindProperty] public int? DepuisDevis { get; set; }
+
+        public IActionResult OnGet(int? devis, string? nom, string? telephone, string? email, string? adresse, string? matricule)
+        {
+            if (devis != null)
+            {
+                DepuisDevis = devis;
+                Client.TypeClient = TypeClient.Societe;
+                Client.Nom = nom ?? "";
+                Client.Telephone = telephone;
+                Client.Email = email;
+                Client.Adresse = adresse ?? "";
+                Client.MatriculeFiscale = matricule;
+            }
+            return Page();
+        }
 
         public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
         {
@@ -61,6 +77,11 @@ namespace GestionCommerciale.Pages.Clients
                 }
 
                 TempData["SuccessMessage"] = $"Client « {Client.NomComplet} » créé avec succès (code {Client.Code}).";
+                if (DepuisDevis != null)
+                {
+                    TempData["Succes"] = $"Fiche client « {Client.NomComplet} » créée. Elle est présélectionnée ci-dessous : créez la commande.";
+                    return RedirectToPage("/Devis/Details", new { id = DepuisDevis, client = Client.Id });
+                }
                 return RedirectToPage("./Index");
             }
             catch (Exception ex)

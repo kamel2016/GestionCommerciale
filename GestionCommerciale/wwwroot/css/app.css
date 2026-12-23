@@ -250,9 +250,9 @@ code { color: var(--encre-2); background: var(--ardoise-pale); padding: .05rem .
 
 
 /* Accueil : chaque circuit est une suite réelle d'étapes, d'où la flèche entre elles */
-.home-modules { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.home-modules { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); }
 .home-modules .panel { margin-bottom: 0; }
-.circuit { list-style: none; margin: 0; padding: 1rem 1.1rem .5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; counter-reset: etape; }
+.circuit { list-style: none; margin: 0; padding: 1rem 1.1rem .5rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.75rem; counter-reset: etape; }
 .circuit li { position: relative; }
 .circuit li + li::before { content: "\f061"; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; left: -1.25rem; top: .55rem; font-size: .75rem; color: var(--gris-clair); }
 .circuit-etape { display: flex; flex-direction: column; gap: .2rem; text-decoration: none; color: var(--encre-2); border-radius: var(--rayon-petit); padding: .25rem; margin: -.25rem; }
@@ -264,7 +264,7 @@ code { color: var(--encre-2); background: var(--ardoise-pale); padding: .05rem .
 .circuit-raccourcis { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 1.1rem 1rem; }
 @media (max-width: 575.98px) {
     .home-modules { grid-template-columns: 1fr; }
-    .circuit { grid-template-columns: 1fr; gap: .9rem; }
+    .circuit { grid-auto-flow: row; grid-template-columns: 1fr; gap: .9rem; }
     .circuit li + li::before { display: none; }
 }
 

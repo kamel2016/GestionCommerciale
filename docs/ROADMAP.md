@@ -589,3 +589,22 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 1010 tests SQLite (14 nouveaux), 92 PostgreSQL, parcours navigateur (35 étapes) et robots (134 écrans,
   3 profils) sans erreur ; captures à 390, 1024 et 1440 px.
 - **Limite connue** : sur téléphone, les grands tableaux défilent horizontalement.
+
+### S27 – Devis (2026-12-23, branche `s27-devis` créée depuis `main`)
+- **Constat [V]** : le modèle, les tables (`Devis`, `LigneDevis`, déjà dans la base PostgreSQL initiale) et un service existaient,
+  sans aucun écran. **Aucune migration** n'est nécessaire.
+- **Ajouté** : menu « Devis » (profils Admin et Vente), liste par statut avec recherche, saisie client ou prospect avec lignes
+  (prix et remise modifiables, TVA reprise de l'article), fiche avec cachet, PDF (« Valable jusqu'au », conditions imprimées),
+  versions, transformation en commande client, lien « Issue du devis » sur la commande, étape Devis sur l'accueil.
+- **Cycle** : Brouillon → Envoyé → Accepté / Refusé ; un devis envoyé dont la date est passée devient Expiré ; Envoyé, Refusé ou
+  Expiré → nouvelle version (même numéro, « -V2 »). Accepté et Refusé sont aussi possibles depuis le brouillon (devis remis en main
+  propre).
+- **Corrigé [V] dans le service existant** : TVA calculée ligne par ligne au lieu de la règle unique (par taux) ; taux de TVA non
+  recopié sur les lignes de la commande créée (commande à 0 % de TVA) ; totaux de la commande non recalculés.
+- **Changé** : un prospect n'est plus transformé en fiche client automatiquement (la fiche exige matricule et adresse valides) :
+  bouton « Créer la fiche client du prospect » (formulaire prérempli), puis retour au devis, client présélectionné.
+- **Règle reprise de la commande** : un même article ne peut figurer que sur une ligne (constaté au parcours navigateur sur
+  PostgreSQL : la commande refusait le doublon).
+- **Supposé, à confirmer** : un devis n'est pas un document fiscal ; il est affiché et imprimé hors FODEC et timbre (mention
+  imprimée). La remise d'une ligne de devis est reportée dans le prix unitaire de la commande (la commande n'a pas de remise).
+- **Vérifié** : 1025 tests SQLite (15 nouveaux), 93 PostgreSQL (1 nouveau), parcours navigateur du devis (client et prospect).

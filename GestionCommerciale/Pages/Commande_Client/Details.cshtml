@@ -35,6 +35,19 @@
     </div>
 </header>
 
+@if (TempData["Success"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+@if (TempData["Error"] is string erreurTd)
+{
+    <div class="alert alert-danger" role="alert">@erreurTd</div>
+}
+@if (Model.DevisOrigine is { } origine)
+{
+    <p class="text-muted">Issue du devis <a asp-page="/Devis/Details" asp-route-id="@origine.Id">@origine.Numero</a>.</p>
+}
+
 <div class="grille-2">
     <section class="panel">
         <div class="panel-head"><h2>Commande</h2></div>

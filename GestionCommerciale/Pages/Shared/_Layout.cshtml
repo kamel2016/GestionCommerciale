@@ -54,6 +54,8 @@ else
                 {
                     <div class="app-nav-groupe">
                         <div class="app-nav-titre">Ventes</div>
+                        @{ a = Actif(new[] { "/devis" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Devis/Index"><i class="fa-solid fa-file-signature"></i>Devis</a>
                         @{ a = Actif(new[] { "/commande_client" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Client/Index"><i class="fa-solid fa-file-lines"></i>Commandes clients</a>
                         @{ a = Actif(new[] { "/bonslivraison" }); }

@@ -61,6 +61,13 @@
             <div class="panel-head"><h2>Circuit de vente</h2></div>
             <ol class="circuit">
                 <li>
+                    <a asp-page="/Devis/Index" class="circuit-etape">
+                        <span class="circuit-icone"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></span>
+                        <span class="circuit-titre">Devis</span>
+                        <span class="circuit-texte">Proposer un prix, puis le transformer en commande.</span>
+                    </a>
+                </li>
+                <li>
                     <a asp-page="/Commande_Client/Index" class="circuit-etape">
                         <span class="circuit-icone"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
                         <span class="circuit-titre">Commandes clients</span>
@@ -83,7 +90,8 @@
                 </li>
             </ol>
             <div class="circuit-raccourcis">
-                <a asp-page="/Commande_Client/Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande client</a>
+                <a asp-page="/Devis/Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau devis</a>
+                <a asp-page="/Commande_Client/Create" class="btn btn-secondary btn-sm">Nouvelle commande client</a>
                 <a asp-page="/Factures/CreateDirecte" class="btn btn-secondary btn-sm">Facture directe (client de passage)</a>
                 <a asp-page="/Factures/Echeancier" class="btn btn-link btn-sm">Voir l'échéancier</a>
             </div>

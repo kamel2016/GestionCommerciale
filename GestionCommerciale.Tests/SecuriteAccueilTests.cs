@@ -30,8 +30,8 @@ public sealed partial class SecuriteTests
         Assert.Contains("href=\"/Commande_Fournisseur\"", html[debut..tuile]);
     }
     [Theory]
-    [InlineData(Roles.Vente, new[] { "/Commande_Client", "/BonsLivraison", "/Factures", "/Clients" }, new[] { "/Fournisseurs", "/Articles", "/Utilisateurs", "/Parametres" })]
-    [InlineData(Roles.Stock, new[] { "/Fournisseurs", "/Articles", "/GoodsReceipt", "/Stock/Reapprovisionnement" }, new[] { "/Commande_Client", "/Factures", "/Utilisateurs" })]
+    [InlineData(Roles.Vente, new[] { "/Devis", "/Commande_Client", "/BonsLivraison", "/Factures", "/Clients" }, new[] { "/Fournisseurs", "/Articles", "/Utilisateurs", "/Parametres" })]
+    [InlineData(Roles.Stock, new[] { "/Fournisseurs", "/Articles", "/GoodsReceipt", "/Stock/Reapprovisionnement" }, new[] { "/Devis", "/Commande_Client", "/Factures", "/Utilisateurs" })]
     [InlineData(Roles.Admin, new[] { "/Commande_Client", "/Fournisseurs", "/Utilisateurs", "/Journal", "/Import" }, new string[0])]
     public async Task S26_le_menu_lateral_ne_propose_que_les_pages_autorisees(string role, string[] visibles, string[] caches)
     {
