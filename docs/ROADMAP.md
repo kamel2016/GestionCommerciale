@@ -608,3 +608,15 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Supposé, à confirmer** : un devis n'est pas un document fiscal ; il est affiché et imprimé hors FODEC et timbre (mention
   imprimée). La remise d'une ligne de devis est reportée dans le prix unitaire de la commande (la commande n'a pas de remise).
 - **Vérifié** : 1025 tests SQLite (15 nouveaux), 93 PostgreSQL (1 nouveau), parcours navigateur du devis (client et prospect).
+
+### S28 – Envoi des documents par e-mail (2026-12-23, branche `s28-courriel` créée depuis `s27-devis`)
+- **Ajouté** : bouton « Envoyer par e-mail » sur une facture validée, un avoir validé et un devis (sauf version remplacée) :
+  page d'envoi avec destinataire (e-mail du client ou du prospect), copie, objet et message préremplis et modifiables, PDF joint.
+  Un devis en brouillon envoyé passe à « Envoyé ». Chaque envoi est noté au journal des actions.
+- **Réglages** : variables d'environnement `Courriel__…` (serveur SMTP, port, sécurité, compte, expéditeur), jamais dans le
+  dépôt ni en base ; état affiché dans Paramètres de la société ; notice `docs/exploitation/courriel.md`. **Aucune migration.**
+- **Dépendance ajoutée** : MailKit 5.2.0 (envoi SMTP).
+- **Vérifié** : 7 tests du service (faux serveur), 2 tests de pages, envoi réel vers un serveur SMTP local de test (devis et
+  facture reçus, PDF joints), 1034 tests SQLite, 93 PostgreSQL.
+- **Non vérifiable ici** : l'envoi par le serveur de messagerie réel de l'utilisateur (information manquante : son fournisseur
+  et ses identifiants SMTP, à saisir sur Render).

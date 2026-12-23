@@ -75,7 +75,7 @@ namespace GestionCommerciale.Securite
             services.AddRazorPages(o =>
                 {
                     foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal", "/Import" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
-                    foreach (var dossier in new[] { "/Clients", "/Devis", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
+                    foreach (var dossier in new[] { "/Clients", "/Devis", "/Courriel", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
                     foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
                     o.Conventions.AllowAnonymousToPage("/Compte/Connexion");
                     o.Conventions.AllowAnonymousToPage("/Compte/AccesRefuse");

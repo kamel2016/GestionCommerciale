@@ -554,3 +554,7 @@ a.numero-doc { color: var(--faience); }
 /* Lien « plus d'options » des formulaires */
 details > summary { color: var(--faience); cursor: pointer; font-weight: 500; }
 .pied-liste-partiel > nav { margin: 0 !important; padding: .7rem 1rem; border-top: 1px solid var(--trait-leger); }
+
+/* S28 : pièce jointe de l'e-mail */
+.piece-jointe { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border: 1px dashed var(--trait); border-radius: var(--rayon-petit); background: #fafbfc; }
+.piece-jointe .fa-file-pdf { color: var(--grenade); }

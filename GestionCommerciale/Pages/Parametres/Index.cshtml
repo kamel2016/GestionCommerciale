@@ -1,5 +1,6 @@
 ﻿@page
 @model GestionCommerciale.Pages.Parametres.IndexModel
+@inject Microsoft.Extensions.Options.IOptions<GestionCommerciale.Infrastructure.ReglagesCourriel> Courriel
 @{
     ViewData["Title"] = "Paramètres société";
 }
@@ -144,6 +145,34 @@
 
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
+
+@* S28 : état de l'envoi des e-mails. Les réglages sont des variables d'environnement du serveur (mot de passe compris) : rien en base. *@
+<section class="panel mt-4" id="envoi-courriels">
+    <div class="panel-head"><h2 class="h6 mb-0">Envoi des e-mails</h2></div>
+    <div class="panel-body">
+        @if (Courriel.Value.EstConfigure)
+        {
+            <p class="mb-2"><span class="statut statut-ok">Configuré</span></p>
+            <dl class="infos">
+                <dt>Expéditeur</dt><dd>@Courriel.Value.NomExpediteur &lt;@Courriel.Value.Expediteur&gt;</dd>
+                <dt>Serveur</dt><dd>@Courriel.Value.Serveur : @Courriel.Value.Port (@Courriel.Value.Securite)</dd>
+                <dt>Réponses</dt><dd>@(string.IsNullOrWhiteSpace(Model.Parametres.Email) ? "à l'expéditeur" : $"à l'e-mail de la société ({Model.Parametres.Email})")</dd>
+            </dl>
+        }
+        else
+        {
+            <p class="mb-2"><span class="statut statut-neutre">Non configuré</span> Les boutons « Envoyer par e-mail » préparent le message mais ne peuvent pas l'envoyer.</p>
+            <p class="mb-1">Pour l'activer, l'hébergeur (ou l'administrateur du serveur) renseigne ces variables d'environnement puis redémarre l'application :</p>
+            <ul class="mb-1">
+                <li><code>Courriel__Serveur</code> et <code>Courriel__Port</code> : serveur d'envoi (SMTP) de votre messagerie, par exemple le port 587 ;</li>
+                <li><code>Courriel__Utilisateur</code> et <code>Courriel__MotDePasse</code> : identifiants du compte d'envoi ;</li>
+                <li><code>Courriel__Expediteur</code> et <code>Courriel__NomExpediteur</code> : adresse et nom affichés au destinataire ;</li>
+                <li><code>Courriel__Securite</code> : <code>starttls</code> (par défaut), <code>ssl</code> (port 465) ou <code>aucune</code>.</li>
+            </ul>
+            <p class="form-text mb-0">Ces valeurs ne sont jamais enregistrées dans l'application ni dans le code. Détails : docs/exploitation/courriel.md.</p>
+        }
+    </div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

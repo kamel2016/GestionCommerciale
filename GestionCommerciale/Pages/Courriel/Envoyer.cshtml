@@ -1,0 +1,66 @@
+﻿@page "{type}/{id:int}"
+@model GestionCommerciale.Pages.Courriel.EnvoyerModel
+@{
+    var b = Model.Brouillon;
+    var nature = b.Type switch { GestionCommerciale.Services.DocumentEnvoye.Facture => "la facture", GestionCommerciale.Services.DocumentEnvoye.Avoir => "l'avoir", _ => "le devis" };
+    ViewData["Title"] = $"Envoyer {nature} {b.Numero} par e-mail";
+}
+
+<a href="@b.PageRetour" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retour au document</a>
+<header class="page-head">
+    <div>
+        <h1>Envoyer @nature @b.Numero</h1>
+        <p class="page-sous-titre">Le document part en PDF joint. Vérifiez l'adresse et le message avant d'envoyer.</p>
+    </div>
+</header>
+
+@if (!Model.EstConfigure)
+{
+    <div class="alert alert-warning">
+        <strong>L'envoi d'e-mails n'est pas encore configuré sur ce serveur.</strong>
+        L'administrateur doit renseigner le serveur d'envoi (voir <a href="/Parametres">Paramètres de la société</a>, rubrique « Envoi des e-mails »).
+        En attendant, vous pouvez <a href="@b.PageRetour.Replace("/Details/", "/Pdf/")" target="_blank">télécharger le PDF</a> et l'envoyer depuis votre messagerie.
+    </div>
+}
+
+<form method="post" class="form-etroit">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <section class="panel">
+        <div class="panel-body d-grid gap-3">
+            <div class="grille-2">
+                <div class="champ">
+                    <label asp-for="A" class="form-label requis"></label>
+                    <input asp-for="A" class="form-control" type="email" autocomplete="email" required />
+                    @if (string.IsNullOrWhiteSpace(b.A))
+                    {
+                        <div class="form-text">Aucune adresse n'est enregistrée pour ce destinataire.</div>
+                    }
+                </div>
+                <div class="champ">
+                    <label asp-for="Copie" class="form-label"></label>
+                    <input asp-for="Copie" class="form-control" type="email" placeholder="Facultatif" />
+                </div>
+            </div>
+            <div class="champ">
+                <label asp-for="Objet" class="form-label requis"></label>
+                <input asp-for="Objet" class="form-control" required />
+            </div>
+            <div class="champ">
+                <label asp-for="Texte" class="form-label"></label>
+                <textarea asp-for="Texte" class="form-control" rows="9"></textarea>
+            </div>
+            <div class="piece-jointe">
+                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                <a href="@b.PageRetour.Replace("/Details/", "/Pdf/")" target="_blank">@b.NomPiece</a>
+                @if (Model.Expediteur != null)
+                {
+                    <span class="text-muted small ms-auto">Expéditeur : @Model.Expediteur</span>
+                }
+            </div>
+        </div>
+    </section>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" disabled="@(!Model.EstConfigure)"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Envoyer</button>
+        <a href="@b.PageRetour" class="btn btn-secondary">Annuler</a>
+    </div>
+</form>
