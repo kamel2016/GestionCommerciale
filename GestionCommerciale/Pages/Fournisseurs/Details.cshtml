@@ -48,6 +48,7 @@
                 <dt class="col-6">Articles rattachés</dt><dd class="col-6">@Model.NombreArticles</dd>
                 <dt class="col-6">Commandes en cours</dt><dd class="col-6">@Model.CommandesEnCours</dd>
                 <dt class="col-6">Total reçu (TTC)</dt><dd class="col-6">@FormatMontants.Dinars(Model.TotalReceptionsValidees) DT</dd>
+                <dt class="col-6">Reste à payer</dt><dd class="col-6"><a asp-page="/Achats/Index" asp-route-fournisseurid="@Model.Fournisseur.Id">@FormatMontants.Dinars(Model.ResteAPayer) DT</a>@if (Model.BonsAFacturer > 0) { <span class="d-block form-text mt-0">@Model.BonsAFacturer bon(s) de réception à facturer</span> }</dd>
             </dl>
         </div></div>
     </div>

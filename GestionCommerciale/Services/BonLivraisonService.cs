@@ -257,7 +257,8 @@ namespace GestionCommerciale.Services
         private static bool EstViolationNumeroBonLivraison(DbUpdateException ex)
             => Helpers.ErreursSql.EstDoublon(ex, "IX_BonsLivraison_Numero", "BonsLivraison.Numero");
 
-        public async Task<(bool Succes, string? Erreur)> ValiderAsync(int bonLivraisonId)
+        /// <param name="depotId">S37 : dépôt d'expédition (null : dépôt principal).</param>
+        public async Task<(bool Succes, string? Erreur)> ValiderAsync(int bonLivraisonId, int? depotId = null)
         {
             await using var tx = await _context.Database.BeginTransactionAsync();
 
@@ -316,7 +317,7 @@ namespace GestionCommerciale.Services
                 try
                 {
                     await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.SortieLivraison, ligne.Quantite,
-                        $"Bon de livraison {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID);
+                        $"Bon de livraison {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID, depotId: depotId);
                 }
                 catch (InvalidOperationException ex)   // stock insuffisant (par exemple deux lignes du même article)
                 {
@@ -326,6 +327,9 @@ namespace GestionCommerciale.Services
                 if (ligne.LigneCommandeClient != null)
                     ligne.LigneCommandeClient.QuantiteLivree += ligne.Quantite;
             }
+
+            bl.DepotId = depotId;   // S37
+            bl.StatutLivraison = Models.StatutLivraison.AFaire;   // S38 : à livrer
 
             // 3. Statut de la commande
             if (bl.CommandeClient != null)
@@ -377,6 +381,13 @@ namespace GestionCommerciale.Services
                 || await _context.FacturesBonsLivraison.AnyAsync(l => l.BonLivraisonId == bl.ID && l.Actif))
                 return (false, "Impossible d'annuler ce BL : il est lié à une facture non annulée. Annulez d'abord la facture.");
 
+            // S38 : un BL dans une tournée en préparation ou en cours, ou déjà livré, n'est pas annulé en silence.
+            if (bl.StatutLivraison == Models.StatutLivraison.Livree)
+                return (false, "Impossible d'annuler ce BL : il a été livré. Faites un avoir avec retour en stock.");
+            if (bl.TourneeId != null && await _context.Tournees.AnyAsync(t => t.Id == bl.TourneeId
+                    && (t.Statut == Models.StatutTournee.Planifiee || t.Statut == Models.StatutTournee.EnCours)))
+                return (false, "Ce BL est dans une tournée en cours : retirez-le d'abord de la tournée.");
+
             // Si validé, on remet le stock
             if (bl.Statut == StatutBonLivraison.Valide)
             {
@@ -384,7 +395,7 @@ namespace GestionCommerciale.Services
                 {
                     // Mouvement inverse (jamais de suppression du mouvement d'origine), type dédié, quantité positive.
                     await _stock.EnregistrerMouvementAsync(ligne.ArticleId, TypeMouvementStock.EntreeAnnulationLivraison, ligne.Quantite,
-                        $"Annulation BL {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID);
+                        $"Annulation BL {bl.Numero}", bl.Numero, SourceBonLivraison, bl.ID, depotId: bl.DepotId);
 
                     if (ligne.LigneCommandeClient != null)
                         ligne.LigneCommandeClient.QuantiteLivree -= ligne.Quantite;

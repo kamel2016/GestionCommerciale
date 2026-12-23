@@ -1,0 +1,152 @@
+﻿@page
+@model GestionCommerciale.Pages.Tarifs.IndexModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Tarifs et remises";
+    var fr = new System.Globalization.CultureInfo("fr-FR");
+    var p = Model.Parametres;
+}
+
+<header class="page-head">
+    <div>
+        <h1>Tarifs et remises</h1>
+        <p class="page-sous-titre">Prix spécifiques par type de client et prix dégressifs selon la quantité. Le prix retenu est repris automatiquement sur les devis, commandes et factures directes.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="/Parametres/Index" asp-fragment="tarifs" class="btn btn-secondary"><i class="fa-solid fa-sliders" aria-hidden="true"></i>Réglages</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+
+<div class="kpis">
+    <div class="kpi">
+        <div class="kpi-libelle">Remise du client</div>
+        <div class="kpi-valeur"><span class="statut @(p.RemiseClientAutomatique ? "statut-ok" : "statut-neutre")">@(p.RemiseClientAutomatique ? "Appliquée" : "Désactivée")</span></div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-libelle">Grilles tarifaires</div>
+        <div class="kpi-valeur"><span class="statut @(p.GrillesTarifairesActives ? "statut-ok" : "statut-neutre")">@(p.GrillesTarifairesActives ? "Utilisées" : "Désactivées")</span></div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-libelle">Prix dégressifs</div>
+        <div class="kpi-valeur"><span class="statut @(p.PrixDegressifsActifs ? "statut-ok" : "statut-neutre")">@(p.PrixDegressifsActifs ? "Utilisés" : "Désactivés")</span></div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-libelle">Remise maximale d'un vendeur</div>
+        <div class="kpi-valeur">@p.RemiseMaximaleVendeur.ToString("0.##", fr) %</div>
+    </div>
+</div>
+
+<section class="panel mt-4" id="grilles">
+    <div class="panel-head"><h2 class="h6 mb-0">Grilles tarifaires</h2></div>
+    <div class="panel-body">
+        @if (!p.GrillesTarifairesActives)
+        {
+            <p class="form-text mt-0">Désactivées : les grilles ci-dessous sont conservées mais ne changent aucun prix. Activez-les dans les <a asp-page="/Parametres/Index" asp-fragment="tarifs">réglages</a>.</p>
+        }
+        <p class="form-text mt-0">Un client rattaché à une grille paie le prix propre à la grille pour chaque article qui en a un ; sinon le prix de vente moins la remise de la grille. On rattache un client à une grille depuis sa fiche.</p>
+        <form method="post" asp-page-handler="Grille" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="champ">
+                <label for="NomGrille" class="form-label">Nouvelle grille</label>
+                <input asp-for="NomGrille" class="form-control" placeholder="Ex. : Revendeurs" maxlength="60" />
+                <span asp-validation-for="NomGrille" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label for="RemiseGrille" class="form-label">Remise sur le prix de vente (%)</label>
+                <input asp-for="RemiseGrille" class="form-control" type="number" step="0.01" min="0" max="100" style="max-width:9rem" />
+                <span asp-validation-for="RemiseGrille" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Créer la grille</button>
+        </form>
+    </div>
+    @if (Model.Grilles.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucune grille</p><p>Créez par exemple « Revendeurs » ou « Demi-gros ».</p></div>
+    }
+    else
+    {
+        <div class="tableau">
+            <div class="table-responsive">
+                <table class="table align-middle cartes-mobile">
+                    <thead><tr><th scope="col">Grille</th><th scope="col" class="text-end">Remise</th><th scope="col" class="text-end">Prix spécifiques</th><th scope="col" class="text-end">Clients</th><th scope="col">État</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in Model.Grilles)
+                        {
+                            <tr>
+                                <td><a asp-page="Grille" asp-route-id="@g.Id" class="fw-semibold">@g.Nom</a></td>
+                                <td class="text-end">@g.Remise.ToString("0.##", fr) %</td>
+                                <td class="text-end">@g.NbPrix</td>
+                                <td class="text-end">@g.NbClients</td>
+                                <td><span class="statut @(g.Active ? "statut-ok" : "statut-neutre")">@(g.Active ? "Active" : "Désactivée")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>
+
+<section class="panel mt-4" id="degressifs">
+    <div class="panel-head"><h2 class="h6 mb-0">Prix dégressifs</h2></div>
+    <div class="panel-body">
+        @if (!p.PrixDegressifsActifs)
+        {
+            <p class="form-text mt-0">Désactivés : les paliers ci-dessous sont conservés mais ne changent aucun prix. Activez-les dans les <a asp-page="/Parametres/Index" asp-fragment="tarifs">réglages</a>.</p>
+        }
+        <p class="form-text mt-0">À partir de la quantité indiquée, le prix HT de l'article baisse pour tous les clients (s'il est plus bas que leur prix de grille).</p>
+        <form method="post" asp-page-handler="Palier" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="champ" style="min-width:18rem">
+                <label for="ArticleId" class="form-label">Article</label>
+                <select asp-for="ArticleId" asp-items="Model.Articles" class="form-select"><option value="0">Choisir un article</option></select>
+                <span asp-validation-for="ArticleId" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label for="QuantiteMin" class="form-label">À partir de (pièces)</label>
+                <input asp-for="QuantiteMin" class="form-control" type="number" min="2" step="1" style="max-width:9rem" />
+                <span asp-validation-for="QuantiteMin" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label for="PrixHT" class="form-label">Prix HT (DT)</label>
+                <input asp-for="PrixHT" class="form-control" type="number" min="0" step="0.001" style="max-width:10rem" />
+                <span asp-validation-for="PrixHT" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter le palier</button>
+        </form>
+    </div>
+    @if (Model.Paliers.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucun prix dégressif</p><p>Exemple : dès 10 pièces, 9,500 DT au lieu de 10,000 DT.</p></div>
+    }
+    else
+    {
+        <div class="tableau">
+            <div class="table-responsive">
+                <table class="table align-middle cartes-mobile">
+                    <thead><tr><th scope="col">Article</th><th scope="col" class="text-end">Prix de vente</th><th scope="col" class="text-end">À partir de</th><th scope="col" class="text-end">Prix HT</th><th scope="col" class="text-end">Baisse</th><th scope="col"><span class="visually-hidden">Supprimer</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.Paliers)
+                        {
+                            <tr>
+                                <td><span class="numero-doc">@l.Reference</span> @l.Libelle</td>
+                                <td class="text-end">@FormatMontants.Dinars(l.PrixVente)</td>
+                                <td class="text-end">@l.QuantiteMin pièces</td>
+                                <td class="text-end fw-semibold">@FormatMontants.Dinars(l.PrixHT)</td>
+                                <td class="text-end">@(l.PrixVente > 0 ? "−" + ((1 - l.PrixHT / l.PrixVente) * 100).ToString("0.#", fr) + " %" : "")</td>
+                                <td class="text-end">
+                                    <form method="post" asp-page-handler="SupprimerPalier" asp-route-id="@l.Id" class="d-inline">
+                                        <button type="submit" class="btn btn-secondary btn-icone" title="Supprimer ce palier" aria-label="Supprimer le palier @l.Reference dès @l.QuantiteMin"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

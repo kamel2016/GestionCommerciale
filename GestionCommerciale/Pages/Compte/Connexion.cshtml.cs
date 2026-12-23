@@ -1,4 +1,4 @@
-using GestionCommerciale.Securite;
+﻿using GestionCommerciale.Securite;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -31,7 +31,15 @@ namespace GestionCommerciale.Pages.Compte
             var saisi = Email?.Trim() ?? "";
             await _journal.NoterAsync(r.Succeeded ? "Connexion" : "Échec de connexion", r.IsLockedOut ? "compte bloqué ou désactivé" : "", saisi);
             if (r.Succeeded)
-                return LocalRedirect(Url?.IsLocalUrl(returnUrl) == true ? returnUrl! : "/");
+            {
+                if (Url?.IsLocalUrl(returnUrl) == true) return LocalRedirect(returnUrl!);
+                // S38 / S40 : livreur, commercial terrain et client arrivent directement sur leur espace.
+                var compte = await _connexion.UserManager.FindByEmailAsync(saisi);
+                var roles = compte != null ? await _connexion.UserManager.GetRolesAsync(compte) : new List<string>();
+                return LocalRedirect(roles.Contains(Securite.Roles.Livreur) ? "/Chauffeur"
+                    : roles.Contains(Securite.Roles.Commercial) ? "/Terrain"
+                    : roles.Contains(Securite.Roles.Client) ? "/Portail" : "/");
+            }
             Erreur = r.IsLockedOut
                 ? "Ce compte est bloqué (trop d'essais ou compte désactivé). Réessayez dans 15 minutes ou voyez l'administrateur."
                 : "Adresse ou mot de passe incorrect.";

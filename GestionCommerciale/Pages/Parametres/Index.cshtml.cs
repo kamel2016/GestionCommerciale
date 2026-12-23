@@ -74,6 +74,20 @@ namespace GestionCommerciale.Pages.Parametres
             existant.TimbreFiscal = Parametres.TimbreFiscal;
             existant.RetenueActive = Parametres.RetenueActive;
             existant.SeuilAlerteEspeces = Parametres.SeuilAlerteEspeces;
+            existant.RemiseClientAutomatique = Parametres.RemiseClientAutomatique;   // S34
+            existant.GrillesTarifairesActives = Parametres.GrillesTarifairesActives;
+            existant.PrixDegressifsActifs = Parametres.PrixDegressifsActifs;
+            existant.RemiseMaximaleVendeur = Parametres.RemiseMaximaleVendeur;
+            existant.ControlePlafondCredit = Parametres.ControlePlafondCredit;   // S35
+            existant.EncoursInclutEffets = Parametres.EncoursInclutEffets;
+            existant.EncoursInclutCommandes = Parametres.EncoursInclutCommandes;
+            existant.PrixAchatSuitDerniereReception = Parametres.PrixAchatSuitDerniereReception;   // S36
+            existant.MultiDepotsActif = Parametres.MultiDepotsActif;                               // S37
+            existant.VenteAuCartonActive = Parametres.VenteAuCartonActive;
+            existant.TourneesActives = Parametres.TourneesActives;                                 // S38
+            existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
+            existant.JoursProduitDormant = Parametres.JoursProduitDormant;
+            existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40
 
             // Gestion du logo (S19 : gardé en base ; un ancien fichier éventuel est supprimé)
             if (SupprimerLogo)

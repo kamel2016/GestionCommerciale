@@ -1,5 +1,6 @@
 ﻿@page "/Articles/Edit/{id:int}"
 @model GestionCommerciale.Pages.Articles.EditModel
+@inject GestionCommerciale.Services.DepotService Depots
 @{
     ViewData["Title"] = "Modifier l'article";
 }
@@ -170,9 +171,29 @@
                         <span asp-validation-for="Article.StockMax" class="text-danger"></span>
                     </div>
                     <div class="champ">
+                        <label asp-for="Article.PiecesParCarton"></label>
+                        <input asp-for="Article.PiecesParCarton" type="number" min="2" step="1" class="form-control" />
+                        <span asp-validation-for="Article.PiecesParCarton" class="text-danger"></span>
+                        <small class="form-text">Vide si l'article ne se vend pas au carton. Stock et prix restent à la pièce.</small>
+                    </div>
+                    <div class="champ">
+                        <label asp-for="Article.Emplacement"></label>
+                        <input asp-for="Article.Emplacement" maxlength="30" class="form-control" placeholder="Ex. : A-03-2" />
+                        <small class="form-text">Allée, rayon, case : trie le bon de préparation.</small>
+                    </div>
+                    <div class="champ">
                         <label>Stock actuel (lecture seule)</label>
                         <div class="info-value">
                             @Model.Article.Quantite <span class="unit">@Model.Article.Unite</span>
+                            @{ var enCartons = GestionCommerciale.Services.ConditionnementService.EnCartons(Model.Article.Quantite, Model.Article.PiecesParCarton); }
+                            @if (enCartons != "")
+                            {
+                                <span class="form-text d-block mt-0">soit @enCartons (@Model.Article.PiecesParCarton par carton)</span>
+                            }
+                            @if (Model.StockParDepot.Count > 1)
+                            {
+                                <span class="form-text d-block mt-0">@string.Join(" · ", Model.StockParDepot.Select(s => $"{s.Depot.Nom} : {s.Quantite}"))</span>
+                            }
                             @if (Model.Article.EnRuptureDeStock)
                             {
                                 <span class="statut statut-annule">Sous le minimum</span>
@@ -374,6 +395,11 @@
                         <option value="RetourFournisseur">Retour fournisseur</option>
                     </select>
                 </div>
+                @{ var choixDepot = await Depots.ChoixAsync(); }
+                @if (choixDepot.Actif)
+                {
+                    <div class="champ"><partial name="_ChoixDepot" model="choixDepot" /></div>
+                }
                 <div class="champ">
                     <label>Quantité</label>
                     <input asp-for="NewStock.Quantite" type="number" step="1" class="form-control" required />

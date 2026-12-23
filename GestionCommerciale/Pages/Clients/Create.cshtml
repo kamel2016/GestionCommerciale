@@ -78,6 +78,8 @@
                     <input class="form-control" asp-for="Client.Telephone" type="tel" placeholder="Ex: +216 XX XXX XXX" />
                     <span asp-validation-for="Client.Telephone" class="text-danger"></span>
                 </div>
+
+                <partial name="_ChoixCommercial" model="Model.Client?.CommercialId" />
             </div>
 
             <div class="grille">
@@ -110,6 +112,8 @@
                 <span asp-validation-for="Client.MatriculeFiscale" class="text-danger"></span>
             </div>
         </div>
+
+        <partial name="_ConditionsCommerciales" model="Model.Client" view-data='new ViewDataDictionary(ViewData) { ["Conditions"] = Model.Conditions }' />
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">

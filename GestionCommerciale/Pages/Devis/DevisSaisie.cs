@@ -58,7 +58,7 @@ namespace GestionCommerciale.Pages.Devis
         };
 
         /// <summary>Contrôle la saisie et construit le devis (null si une erreur a été ajoutée à <paramref name="erreurs"/>).</summary>
-        public async Task<Models.Devis?> ConstruireAsync(ApplicationDbContext db, ModelStateDictionary erreurs)
+        public async Task<Models.Devis?> ConstruireAsync(ApplicationDbContext db, ModelStateDictionary erreurs, bool estAdmin = true)
         {
             Lignes = Lignes.Where(l => l.ArticleId > 0).ToList();
             if (EstProspect)
@@ -82,6 +82,15 @@ namespace GestionCommerciale.Pages.Devis
                 erreurs.AddModelError(string.Empty, "Un prix unitaire ne peut pas être négatif.");
             if (Lignes.Any(l => l.TauxRemise < 0 || l.TauxRemise > 100))
                 erreurs.AddModelError(string.Empty, "Une remise doit être comprise entre 0 et 100 %.");
+            else if (!estAdmin)
+            {
+                // S34 : un vendeur ne dépasse pas la remise maximale, sauf pour appliquer la remise accordée au client.
+                var p = await db.ParametresSociete.AsNoTracking().FirstOrDefaultAsync() ?? new Models.ParametresSociete();
+                var remiseClient = ClientId == null || !p.RemiseClientAutomatique ? 0m
+                    : await db.Clients.Where(c => c.Id == ClientId).Select(c => c.RemiseDefaut).FirstOrDefaultAsync();
+                var trop = Lignes.Where(l => l.TauxRemise > remiseClient).Select(l => Services.TarifService.ControlerRemise(l.TauxRemise, false, p)).FirstOrDefault(m => m != null);
+                if (trop != null) erreurs.AddModelError(string.Empty, trop);
+            }
             if (Lignes.GroupBy(l => l.ArticleId).Any(g => g.Count() > 1))
                 erreurs.AddModelError(string.Empty, Services.DevisService.MessageArticleEnDouble);
 

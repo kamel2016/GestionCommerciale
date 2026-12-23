@@ -8,11 +8,16 @@ namespace GestionCommerciale.Pages.Clients
     public class ClientDetailsModel : PageModel
     {
         private readonly IClientService _clientService;
+        private readonly Services.EncoursService? _encours;
 
-        public ClientDetailsModel(IClientService clientService)
+        public ClientDetailsModel(IClientService clientService, Services.EncoursService? encours = null)
         {
             _clientService = clientService;
+            _encours = encours;
         }
+
+        /// <summary>S35 : encours du client (null si le service n'est pas disponible).</summary>
+        public Services.Encours? Encours { get; private set; }
 
         [BindProperty(SupportsGet = true)]
         public int? Id { get; set; }
@@ -35,6 +40,7 @@ namespace GestionCommerciale.Pages.Clients
             }
 
             Fiche = fiche;
+            if (_encours != null) Encours = await _encours.EncoursAsync(Id.Value);
             return Page();
         }
     }

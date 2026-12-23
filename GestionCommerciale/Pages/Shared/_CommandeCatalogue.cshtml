@@ -1,0 +1,81 @@
+﻿@model List<GestionCommerciale.Services.ArticleCatalogue>
+@*
+    S40 : saisie d'une commande sur téléphone (terrain et portail). Le prix affiché est celui du client, mais le serveur le
+    recalcule : il ignore tout prix envoyé par le navigateur. Les quantités sont des pièces ; « +1 carton » ajoute un carton.
+*@
+<div class="catalogue" id="catalogue">
+    <div class="catalogue-recherche">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="filtre-catalogue" class="form-control" placeholder="Chercher un article (nom, référence)" autocomplete="off" aria-label="Chercher un article" />
+    </div>
+    <ul class="catalogue-liste" aria-label="Articles">
+        @{ var i = 0; }
+        @foreach (var a in Model)
+        {
+            <li class="catalogue-article" data-texte="@($"{a.Reference} {a.Libelle} {a.Categorie}".ToLowerInvariant())" data-prix="@a.PrixHT.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-tva="@a.TauxTVA.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <div class="catalogue-info">
+                    <span class="catalogue-nom">@a.Libelle</span>
+                    <span class="catalogue-detail"><span class="numero-doc">@a.Reference</span> @FormatMontants.Dinars(a.PrixHT) DT HT
+                        @if (a.PiecesParCarton is int ppc) { <span>· carton de @ppc</span> }
+                    </span>
+                    <span class="statut @(a.Disponibilite == "En stock" ? "statut-ok" : a.Disponibilite == "Stock limité" ? "statut-attente" : "statut-neutre")">@a.Disponibilite</span>
+                </div>
+                <div class="catalogue-qte">
+                    <input type="hidden" name="Lignes[@i].ArticleId" value="@a.Id" />
+                    <button type="button" class="btn btn-secondary" data-pas="-1" aria-label="Retirer une pièce de @a.Libelle">−</button>
+                    <input type="number" name="Lignes[@i].Quantite" min="0" step="1" inputmode="numeric" class="form-control" value="" placeholder="0" aria-label="Quantité de @a.Libelle" />
+                    <button type="button" class="btn btn-secondary" data-pas="1" aria-label="Ajouter une pièce de @a.Libelle">+</button>
+                    @if (a.PiecesParCarton is int carton)
+                    {
+                        <button type="button" class="btn btn-secondary btn-carton" data-pas="@carton">+1 carton</button>
+                    }
+                </div>
+            </li>
+            i++;
+        }
+    </ul>
+    <p class="vide-titre text-center py-4" id="aucun-article" hidden>Aucun article ne correspond.</p>
+</div>
+
+<div class="panier-barre" id="panier">
+    <div><span id="panier-articles">0 article</span><strong id="panier-total">0,000 DT TTC</strong><span class="small text-muted">estimation avant remise</span></div>
+    <button class="btn btn-primary" id="panier-envoyer" disabled>Envoyer la commande</button>
+</div>
+
+<script>
+(function () {
+    const liste = document.getElementById('catalogue'); if (!liste) return;
+    const fmt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    function total() {
+        let n = 0, ttc = 0;
+        liste.querySelectorAll('.catalogue-article').forEach(li => {
+            const q = parseInt(li.querySelector('input[type=number]').value, 10) || 0;
+            li.classList.toggle('choisi', q > 0);
+            if (q > 0) { n++; ttc += q * parseFloat(li.dataset.prix) * (1 + parseFloat(li.dataset.tva) / 100); }
+        });
+        document.getElementById('panier-articles').textContent = n + (n > 1 ? ' articles' : ' article');
+        document.getElementById('panier-total').textContent = fmt(Math.round(ttc * 1000) / 1000) + ' DT TTC';
+        document.getElementById('panier-envoyer').disabled = n === 0;
+    }
+    liste.addEventListener('click', e => {
+        const b = e.target.closest('[data-pas]'); if (!b) return;
+        const champ = b.closest('.catalogue-qte').querySelector('input[type=number]');
+        champ.value = Math.max(0, (parseInt(champ.value, 10) || 0) + parseInt(b.dataset.pas, 10)) || '';
+        total();
+    });
+    liste.addEventListener('input', total);
+    document.getElementById('filtre-catalogue').addEventListener('input', e => {
+        const mots = e.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean); let vus = 0;
+        liste.querySelectorAll('.catalogue-article').forEach(li => {
+            const ok = mots.every(m => li.dataset.texte.includes(m)) || li.classList.contains('choisi');
+            li.hidden = !ok; if (ok) vus++;
+        });
+        document.getElementById('aucun-article').hidden = vus > 0;
+    });
+    document.getElementById('panier-envoyer').closest('form')?.addEventListener('submit', e => {
+        if (!confirm('Envoyer cette commande ? Elle sera confirmée par le bureau.')) { e.preventDefault(); return; }
+        document.getElementById('panier-envoyer').disabled = true;
+    });
+    total();
+})();
+</script>

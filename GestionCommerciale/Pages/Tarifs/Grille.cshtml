@@ -1,0 +1,115 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Tarifs.GrilleModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Grille " + Model.Grille.Nom;
+    var fr = new System.Globalization.CultureInfo("fr-FR");
+}
+
+<a asp-page="Index" class="page-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Tarifs et remises</a>
+<header class="page-head">
+    <div>
+        <h1>Grille « @Model.Grille.Nom »</h1>
+        <p class="page-sous-titre">Articles sans prix spécifique : prix de vente moins @Model.Grille.RemisePourcent.ToString("0.##", fr) %.</p>
+    </div>
+    <div class="page-actions">
+        <form method="post" asp-page-handler="Supprimer" asp-route-id="@Model.Grille.Id" onsubmit="return confirm('Supprimer cette grille et ses prix spécifiques ?');">
+            <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-trash" aria-hidden="true"></i>Supprimer</button>
+        </form>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+
+<div class="grille-2">
+    <section class="panel">
+        <div class="panel-head"><h2 class="h6 mb-0">Réglages de la grille</h2></div>
+        <div class="panel-body">
+            <form method="post" asp-page-handler="Enregistrer" asp-route-id="@Model.Grille.Id">
+                <div class="champ mb-3">
+                    <label asp-for="Nom" class="form-label">Nom</label>
+                    <input asp-for="Nom" class="form-control" maxlength="60" />
+                    <span asp-validation-for="Nom" class="text-danger"></span>
+                </div>
+                <div class="champ mb-3">
+                    <label asp-for="Remise" class="form-label">Remise sur le prix de vente (%)</label>
+                    <input asp-for="Remise" class="form-control" type="number" step="0.01" min="0" max="100" />
+                    <span asp-validation-for="Remise" class="text-danger"></span>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="Active" class="form-check-input" />
+                    <label asp-for="Active" class="form-check-label">Grille active (désactivée : ses clients paient le prix de vente)</label>
+                </div>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+            </form>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2 class="h6 mb-0">Clients de cette grille (@Model.Clients.Count)</h2></div>
+        <div class="panel-body">
+            @if (Model.Clients.Count == 0)
+            {
+                <p class="form-text mt-0">Aucun client. Choisissez la grille dans la fiche du client (Conditions commerciales).</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var c in Model.Clients)
+                    {
+                        <li><a asp-page="/Clients/ClientDetails" asp-route-id="@c.Id"><span class="numero-doc">@c.Code</span> @c.Nom</a></li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+</div>
+
+<section class="panel mt-4">
+    <div class="panel-head"><h2 class="h6 mb-0">Prix spécifiques</h2></div>
+    <div class="panel-body">
+        <form method="post" asp-page-handler="Prix" asp-route-id="@Model.Grille.Id" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="champ" style="min-width:20rem">
+                <label for="ArticleId" class="form-label">Article</label>
+                <select asp-for="ArticleId" asp-items="Model.Articles" class="form-select"><option value="0">Choisir un article</option></select>
+                <span asp-validation-for="ArticleId" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label for="PrixHT" class="form-label">Prix HT dans cette grille (DT)</label>
+                <input asp-for="PrixHT" class="form-control" type="number" min="0" step="0.001" style="max-width:11rem" />
+                <span asp-validation-for="PrixHT" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Enregistrer le prix</button>
+        </form>
+    </div>
+    @if (Model.Prix.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucun prix spécifique</p><p>Tous les articles suivent la remise de la grille.</p></div>
+    }
+    else
+    {
+        <div class="tableau">
+            <div class="table-responsive">
+                <table class="table align-middle cartes-mobile">
+                    <thead><tr><th scope="col">Article</th><th scope="col" class="text-end">Prix de vente</th><th scope="col" class="text-end">Prix grille</th><th scope="col" class="text-end">Écart</th><th scope="col"><span class="visually-hidden">Retirer</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.Prix)
+                        {
+                            <tr>
+                                <td><span class="numero-doc">@l.Reference</span> @l.Libelle</td>
+                                <td class="text-end">@FormatMontants.Dinars(l.PrixVente)</td>
+                                <td class="text-end fw-semibold">@FormatMontants.Dinars(l.PrixHT)</td>
+                                <td class="text-end">@(l.PrixVente > 0 ? ((l.PrixHT / l.PrixVente - 1) * 100).ToString("+0.#;−0.#;0", fr) + " %" : "")</td>
+                                <td class="text-end">
+                                    <form method="post" asp-page-handler="SupprimerPrix" asp-route-id="@Model.Grille.Id" asp-route-prixId="@l.Id" class="d-inline">
+                                        <button type="submit" class="btn btn-secondary btn-icone" title="Retirer ce prix" aria-label="Retirer le prix de @l.Reference"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

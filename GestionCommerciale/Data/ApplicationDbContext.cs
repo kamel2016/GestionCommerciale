@@ -41,7 +41,18 @@ namespace GestionCommerciale.Data
         public DbSet<SequenceDocument> SequencesDocument { get; set; }
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
+        public DbSet<FactureAchat> FacturesAchat { get; set; }               // S36
+        public DbSet<Depot> Depots { get; set; }                             // S37
+        public DbSet<StockDepot> StocksDepot { get; set; }                   // S37
+        public DbSet<TransfertStock> TransfertsStock { get; set; }           // S37
+        public DbSet<Livreur> Livreurs { get; set; }                         // S38
+        public DbSet<Tournee> Tournees { get; set; }                         // S38
+        public DbSet<Commercial> Commerciaux { get; set; }                   // S39
+        public DbSet<PaiementFournisseur> PaiementsFournisseur { get; set; } // S36
         public DbSet<JournalAction> Journal => Set<JournalAction>();
+        public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
+        public DbSet<PrixGrille> PrixGrilles => Set<PrixGrille>();
+        public DbSet<PrixDegressif> PrixDegressifs => Set<PrixDegressif>();
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -219,6 +230,105 @@ namespace GestionCommerciale.Data
                 entity.Property(e => e.Nom).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.PlafondCredit).HasPrecision(18, 3);
                 entity.Property(e => e.RemiseDefaut).HasPrecision(5, 2);
+                // S34 : une grille utilisée par des clients ne peut pas être supprimée (on la désactive).
+                entity.HasOne(e => e.GrilleTarifaire).WithMany(g => g.Clients).HasForeignKey(e => e.GrilleTarifaireId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── S37 : dépôts ─────────────────────────────────
+            modelBuilder.Entity<Depot>(e =>
+            {
+                e.ToTable("Depots");
+                e.HasIndex(d => d.Code).IsUnique();
+                e.HasData(new Depot { Id = 1, Code = "PRINC", Nom = "Dépôt principal", EstPrincipal = true, EstActif = true });
+            });
+            modelBuilder.Entity<StockDepot>(e =>
+            {
+                e.ToTable("StocksDepot");
+                e.HasIndex(s => new { s.ArticleId, s.DepotId }).IsUnique();
+                e.HasOne(s => s.Article).WithMany().HasForeignKey(s => s.ArticleId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(s => s.Depot).WithMany().HasForeignKey(s => s.DepotId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<TransfertStock>(e =>
+            {
+                e.ToTable("TransfertsStock");
+                e.HasIndex(t => t.Numero).IsUnique();
+                e.HasOne(t => t.DepotSource).WithMany().HasForeignKey(t => t.DepotSourceId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(t => t.DepotDestination).WithMany().HasForeignKey(t => t.DepotDestinationId).OnDelete(DeleteBehavior.Restrict);
+                e.HasMany(t => t.Lignes).WithOne().HasForeignKey(l => l.TransfertStockId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<LigneTransfert>(e =>
+            {
+                e.ToTable("LignesTransfert");
+                e.HasOne(l => l.Article).WithMany().HasForeignKey(l => l.ArticleId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<MouvementStock>().HasOne<Depot>().WithMany().HasForeignKey(m => m.DepotId).OnDelete(DeleteBehavior.Restrict);
+
+            // ── S38 : livraisons ─────────────────────────────
+            modelBuilder.Entity<Livreur>().ToTable("Livreurs");
+            modelBuilder.Entity<Tournee>(e =>
+            {
+                e.ToTable("Tournees");
+                e.HasIndex(t => t.Numero).IsUnique();
+                e.HasIndex(t => new { t.Date, t.Statut });
+                e.HasOne(t => t.Livreur).WithMany().HasForeignKey(t => t.LivreurId).OnDelete(DeleteBehavior.Restrict);
+                e.HasMany(t => t.Bons).WithOne(b => b.Tournee).HasForeignKey(b => b.TourneeId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<BonLivraison>().Property(b => b.MontantEncaisse).HasPrecision(18, 3);
+
+            // ── S39 : pilotage ───────────────────────────────
+            modelBuilder.Entity<Commercial>(e =>
+            {
+                e.ToTable("Commerciaux");
+                e.Property(c => c.TauxCommission).HasPrecision(5, 2);
+            });
+            modelBuilder.Entity<Client>().HasOne(c => c.Commercial).WithMany().HasForeignKey(c => c.CommercialId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Facture>().HasOne(f => f.Commercial).WithMany().HasForeignKey(f => f.CommercialId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Facture>().HasIndex(f => new { f.CommercialId, f.Date });
+            modelBuilder.Entity<LigneFacture>().Property(l => l.CoutUnitaire).HasPrecision(18, 3);
+
+            // ── S40 : terrain et portail ─────────────────────
+            modelBuilder.Entity<Client>().HasIndex(c => c.UtilisateurPortailId).IsUnique();
+            modelBuilder.Entity<CommandeClient>().HasIndex(c => new { c.Origine, c.Statut });
+
+            // ── S36 : achats ─────────────────────────────────
+            modelBuilder.Entity<FactureAchat>(e =>
+            {
+                e.ToTable("FacturesAchat");
+                e.HasIndex(f => f.Numero).IsUnique();
+                e.HasIndex(f => new { f.FournisseurId, f.ReferenceFournisseur });
+                e.HasIndex(f => new { f.Statut, f.DateEcheance });
+                e.HasOne(f => f.Fournisseur).WithMany().HasForeignKey(f => f.FournisseurId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<PaiementFournisseur>(e =>
+            {
+                e.ToTable("PaiementsFournisseur");
+                e.HasOne(p => p.FactureAchat).WithMany(f => f.Paiements).HasForeignKey(p => p.FactureAchatId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<BonReception>().HasOne(b => b.FactureAchat).WithMany(f => f.BonsReception)
+                .HasForeignKey(b => b.FactureAchatId).OnDelete(DeleteBehavior.Restrict);
+
+            // ── S35 : portefeuille des effets ────────────────
+            modelBuilder.Entity<Reglement>().HasIndex(r => new { r.Etat, r.DateEcheance });
+            modelBuilder.Entity<Reglement>().HasIndex(r => r.NumeroRemise);
+
+            // ── S34 : tarifs ─────────────────────────────────
+            modelBuilder.Entity<GrilleTarifaire>(e =>
+            {
+                e.ToTable("GrillesTarifaires");
+                e.HasIndex(g => g.Nom).IsUnique();
+            });
+            modelBuilder.Entity<PrixGrille>(e =>
+            {
+                e.ToTable("PrixGrilles");
+                e.HasIndex(p => new { p.GrilleTarifaireId, p.ArticleId }).IsUnique();
+                e.HasOne(p => p.GrilleTarifaire).WithMany(g => g.Prix).HasForeignKey(p => p.GrilleTarifaireId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(p => p.Article).WithMany().HasForeignKey(p => p.ArticleId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<PrixDegressif>(e =>
+            {
+                e.ToTable("PrixDegressifs");
+                e.HasIndex(p => new { p.ArticleId, p.QuantiteMin }).IsUnique();
+                e.HasOne(p => p.Article).WithMany().HasForeignKey(p => p.ArticleId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // ===== Client =====
@@ -436,6 +546,7 @@ namespace GestionCommerciale.Data
                 // de PostgreSQL : les identifiants générés partent donc de 100, pour qu'un ajout ultérieur n'entre jamais en collision.
                 modelBuilder.Entity<TauxTva>().Property(t => t.ID).HasIdentityOptions(startValue: 100);
                 modelBuilder.Entity<Devise>().Property(d => d.Id).HasIdentityOptions(startValue: 100);
+                modelBuilder.Entity<Depot>().Property(d => d.Id).HasIdentityOptions(startValue: 100);   // S37 : dépôt principal = 1
             }
             else
             {
@@ -443,9 +554,29 @@ namespace GestionCommerciale.Data
                 // comportement de l'ancien byte[] (toujours NULL sous SQLite). La concurrence est prouvée sur PostgreSQL (xmin).
                 modelBuilder.Entity<Article>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<Facture>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<FactureAchat>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<Avoir>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<SequenceDocument>().Property(e => e.RowVersion).HasDefaultValue(0u);
                 modelBuilder.Entity<MouvementStock>().Property(e => e.RowVersion).HasDefaultValue(0u);
+                modelBuilder.Entity<StockDepot>().Property(e => e.RowVersion).HasDefaultValue(0u);
+            }
+        }
+
+        /// <summary>
+        /// S37 : deux sessions qui créent en même temps la ligne de stock d'un article dans un dépôt se heurtent à l'index unique
+        /// (article, dépôt). C'est un conflit de concurrence comme un autre : il est rendu comme tel, pour que les pages affichent
+        /// leur message habituel (« le stock a changé, recommencez ») au lieu d'une erreur technique.
+        /// </summary>
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex is not DbUpdateConcurrencyException
+                && Helpers.ErreursSql.EstDoublon(ex, "IX_StocksDepot_ArticleId_DepotId", "StocksDepot.ArticleId"))
+            {
+                throw new DbUpdateConcurrencyException("Le stock de ce dépôt a été modifié en même temps par un autre utilisateur.", ex);
             }
         }
 

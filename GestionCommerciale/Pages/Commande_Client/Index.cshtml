@@ -89,7 +89,7 @@
                     {
                         var badge = Model.GetStatutBadge(commande.Statut);
                         <tr>
-                            <td><a asp-page="Details" asp-route-id="@commande.Id" class="numero-doc">@commande.NumeroCommande</a></td>
+                            <td><a asp-page="Details" asp-route-id="@commande.Id" class="numero-doc">@commande.NumeroCommande</a>@if (commande.Origine != GestionCommerciale.Models.OrigineCommande.Bureau) { <span class="statut statut-info ms-1">@commande.Origine.Libelle()</span> }</td>
                             <td>@commande.DateCommande.ToString("dd/MM/yyyy")</td>
                             <td>
                                 <div class="fw-medium text-body">@commande.Client.Nom @commande.Client.Prenom</div>

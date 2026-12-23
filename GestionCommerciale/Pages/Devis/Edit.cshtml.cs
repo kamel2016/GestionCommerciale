@@ -38,7 +38,7 @@ namespace GestionCommerciale.Pages.Devis
             if (existant == null) return NotFound();
             Numero = existant.NumeroComplet;
 
-            var devis = ModelState.IsValid ? await Saisie.ConstruireAsync(_db, ModelState) : null;
+            var devis = ModelState.IsValid ? await Saisie.ConstruireAsync(_db, ModelState, User.IsInRole(Securite.Roles.Admin)) : null;
             if (devis != null)
             {
                 devis.Id = id;

@@ -16,5 +16,8 @@
         /// <summary>Ligne soumise au FODEC : copiée de Article.Fodec à la création de la facture, puis figée.</summary>
         public bool SoumiseFodec { get; set; }
         public decimal TotalHt { get; set; }
+
+        /// <summary>S39 : coût unitaire de l'article au moment de la validation (coût moyen pondéré). Vide pour les factures d'avant S39.</summary>
+        public decimal? CoutUnitaire { get; set; }
     }
 }

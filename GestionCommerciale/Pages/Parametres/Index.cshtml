@@ -145,6 +145,122 @@
         </div>
     </div>
 
+    <section class="panel mb-4" id="tarifs">
+        <div class="panel-head"><h2 class="h6 mb-0">Tarifs et remises</h2></div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="Parametres.RemiseClientAutomatique" class="form-check-input" />
+                        <label asp-for="Parametres.RemiseClientAutomatique" class="form-check-label">Appliquer automatiquement la remise de la fiche client (devis, commandes, factures directes)</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="Parametres.GrillesTarifairesActives" class="form-check-input" />
+                        <label asp-for="Parametres.GrillesTarifairesActives" class="form-check-label">Utiliser des grilles tarifaires par type de client (revendeurs, demi-gros…)</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="Parametres.PrixDegressifsActifs" class="form-check-input" />
+                        <label asp-for="Parametres.PrixDegressifsActifs" class="form-check-label">Utiliser des prix dégressifs selon la quantité</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Parametres.RemiseMaximaleVendeur" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="Parametres.RemiseMaximaleVendeur" class="form-control" />
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <div class="form-text">100 % : aucune limite. Ne bride pas la remise déjà accordée à un client par un administrateur.</div>
+                    <span asp-validation-for="Parametres.RemiseMaximaleVendeur" class="text-danger"></span>
+                </div>
+                <div class="col-12"><a asp-page="/Tarifs/Index">Gérer les grilles et les prix dégressifs</a></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" id="depots">
+        <div class="panel-head"><h2 class="h6 mb-0">Dépôts, conditionnements et livraisons</h2></div>
+        <div class="panel-body">
+            <div class="form-check mb-2">
+                <input asp-for="Parametres.MultiDepotsActif" class="form-check-input" />
+                <label asp-for="Parametres.MultiDepotsActif" class="form-check-label"></label>
+                <div class="form-text mt-0">Choix du dépôt sur les réceptions, livraisons, mouvements et inventaires ; transferts entre dépôts (Stock &gt; Dépôts).</div>
+            </div>
+            <div class="form-check">
+                <input asp-for="Parametres.VenteAuCartonActive" class="form-check-input" />
+                <label asp-for="Parametres.VenteAuCartonActive" class="form-check-label"></label>
+                <div class="form-text mt-0">Pour les articles qui ont un nombre de pièces par carton : la quantité peut se saisir en cartons (convertie en pièces).</div>
+            </div>
+            <div class="form-check mt-2">
+                <input asp-for="Parametres.TourneesActives" class="form-check-input" />
+                <label asp-for="Parametres.TourneesActives" class="form-check-label"></label>
+                <div class="form-text mt-0">Livreurs, tournées (feuille de chargement, feuille de route), suivi « livré / non livré » ; les livreurs peuvent avoir un compte (rôle Livreur) pour noter leurs livraisons sur téléphone.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" id="pilotage">
+        <div class="panel-head"><h2 class="h6 mb-0">Pilotage</h2></div>
+        <div class="panel-body row g-3">
+            <div class="col-md-6">
+                <div class="form-check">
+                    <input asp-for="Parametres.CommissionSurEncaisse" class="form-check-input" />
+                    <label asp-for="Parametres.CommissionSurEncaisse" class="form-check-label"></label>
+                    <div class="form-text mt-0">Décoché : commission sur le facturé HT, avoirs déduits.</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-check">
+                    <input asp-for="Parametres.PortailClientsActif" class="form-check-input" />
+                    <label asp-for="Parametres.PortailClientsActif" class="form-check-label"></label>
+                    <div class="form-text mt-0">Les comptes « Client » reliés (Utilisateurs &gt; Accès au portail) voient leur solde, leurs factures et commandent en ligne.</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Parametres.JoursProduitDormant" class="form-label"></label>
+                <input asp-for="Parametres.JoursProduitDormant" type="number" min="7" max="3650" step="1" class="form-control" style="max-width:8rem" />
+                <span asp-validation-for="Parametres.JoursProduitDormant" class="text-danger"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" id="achats">
+        <div class="panel-head"><h2 class="h6 mb-0">Achats</h2></div>
+        <div class="panel-body">
+            <div class="form-check">
+                <input asp-for="Parametres.PrixAchatSuitDerniereReception" class="form-check-input" />
+                <label asp-for="Parametres.PrixAchatSuitDerniereReception" class="form-check-label"></label>
+            </div>
+            <div class="form-text">Le coût moyen pondéré (prix + frais d'approche) est calculé à chaque réception validée, que cette case soit cochée ou non.</div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" id="credit">
+        <div class="panel-head"><h2 class="h6 mb-0">Crédit client</h2></div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Parametres.ControlePlafondCredit" class="form-label"></label>
+                    <select asp-for="Parametres.ControlePlafondCredit" class="form-select" asp-items="Html.GetEnumSelectList<GestionCommerciale.Models.Enums.ControlePlafond>()"></select>
+                    <div class="form-text">Le plafond se règle sur chaque fiche client (0 = pas de plafond). Contrôlé à la création d'une commande.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check mb-2">
+                        <input asp-for="Parametres.EncoursInclutEffets" class="form-check-input" />
+                        <label asp-for="Parametres.EncoursInclutEffets" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="Parametres.EncoursInclutCommandes" class="form-check-input" />
+                        <label asp-for="Parametres.EncoursInclutCommandes" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
 

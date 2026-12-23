@@ -1,0 +1,164 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Achats.FactureModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@using GestionCommerciale.Models.Enums
+@{
+    var f = Model.Facture;
+    ViewData["Title"] = "Facture fournisseur " + f.Numero;
+    var active = f.Statut == StatutFactureAchat.Enregistree;
+}
+
+<header class="page-head">
+    <div>
+        <h1>Facture fournisseur @f.Numero</h1>
+        <p class="page-sous-titre">@f.Fournisseur.Nom – facture n° @f.ReferenceFournisseur du @f.DateFacture.ToString("dd/MM/yyyy")</p>
+    </div>
+    <div class="page-actions">
+        @if (!active) { <span class="statut statut-annule">Annulée</span> }
+        else if (f.ResteAPayer == 0) { <span class="statut statut-ok">Payée</span> }
+        else if (f.DateEcheance < DateTime.Today) { <span class="statut statut-annule">Échue le @f.DateEcheance.ToString("dd/MM/yyyy")</span> }
+        <a asp-page="Index" class="btn btn-secondary">Retour à la liste</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+@if (!active)
+{
+    <div class="alert alert-secondary">Annulée : @f.MotifAnnulation</div>
+}
+@if (f.Ecart is { } ecart && ecart != 0)
+{
+    <div class="alert alert-warning">Le total imprimé sur la facture du fournisseur (@FormatMontants.Dinars(f.MontantTtcFournisseur!.Value) DT) diffère de
+        @FormatMontants.Dinars(Math.Abs(ecart)) DT du total des bons de réception. Réclamez un avoir ou une facture rectificative au fournisseur.</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <section class="panel h-100">
+            <div class="panel-head"><h2>Montants</h2></div>
+            <div class="panel-body">
+                <dl class="infos">
+                    <dt>Total HT</dt><dd class="montant">@FormatMontants.Dinars(f.MontantHT) DT</dd>
+                    <dt>TVA</dt><dd class="montant">@FormatMontants.Dinars(f.MontantTVA) DT</dd>
+                    <dt>Timbre fiscal</dt><dd class="montant">@FormatMontants.Dinars(f.TimbreFiscal) DT</dd>
+                    <dt>Total TTC</dt><dd class="montant fw-semibold">@FormatMontants.Dinars(f.MontantTTC) DT</dd>
+                    @if (f.MontantRetenueSource > 0)
+                    {
+                        <dt>Retenue à la source</dt><dd class="montant">− @FormatMontants.Dinars(f.MontantRetenueSource) DT</dd>
+                    }
+                    <dt>Net à payer</dt><dd class="montant fw-semibold">@FormatMontants.Dinars(f.NetAPayer) DT</dd>
+                    <dt>Déjà payé</dt><dd class="montant">@FormatMontants.Dinars(f.MontantPaye) DT</dd>
+                    <dt>Reste à payer</dt><dd class="montant fw-semibold @(f.ResteAPayer > 0 ? "text-danger" : "")">@FormatMontants.Dinars(f.ResteAPayer) DT</dd>
+                    <dt>Échéance</dt><dd>@f.DateEcheance.ToString("dd/MM/yyyy")</dd>
+                    <dt>Bons de réception</dt>
+                    <dd>@foreach (var b in f.BonsReception.OrderBy(b => b.Id)) { <a asp-page="/GoodsReceipt/Details" asp-route-id="@b.Id" class="numero-doc me-2">@b.NumeroInterne</a> }</dd>
+                    @if (!string.IsNullOrWhiteSpace(f.Commentaire)) { <dt>Commentaire</dt><dd>@f.Commentaire</dd> }
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        @if (active && f.ResteAPayer > 0)
+        {
+            <section class="panel mb-3">
+                <div class="panel-head"><h2>Enregistrer un paiement</h2></div>
+                <div class="panel-body">
+                    <form method="post" asp-page-handler="Payer" asp-route-id="@f.Id" class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="DatePaiement" class="form-label">Date</label>
+                            <input asp-for="DatePaiement" type="date" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Montant" class="form-label">Montant (DT)</label>
+                            <input asp-for="Montant" type="text" inputmode="decimal" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Mode" class="form-label">Mode</label>
+                            <select asp-for="Mode" class="form-select" asp-items="Html.GetEnumSelectList<ModeReglement>()"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Reference" class="form-label">Référence (n° chèque, virement…)</label>
+                            <input asp-for="Reference" class="form-control" maxlength="50" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Banque" class="form-label">Banque</label>
+                            <input asp-for="Banque" class="form-control" maxlength="100" />
+                        </div>
+                        <div class="col-md-4" id="bloc-echeance">
+                            <label asp-for="DateEcheance" class="form-label">Échéance (chèque, traite)</label>
+                            <input asp-for="DateEcheance" type="date" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Note" class="form-label">Note</label>
+                            <input asp-for="Note" class="form-control" maxlength="250" />
+                        </div>
+                        <div class="col-12"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>Enregistrer le paiement</button></div>
+                    </form>
+                </div>
+            </section>
+        }
+        <section class="tableau">
+            <div class="panel-head"><h2>Paiements</h2></div>
+            @if (!f.Paiements.Any())
+            {
+                <div class="vide"><p class="vide-titre">Aucun paiement</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th>Échéance</th><th class="text-end">Montant</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var p in f.Paiements.OrderBy(p => p.DatePaiement).ThenBy(p => p.Id))
+                            {
+                                <tr class="@(p.Annule ? "text-muted text-decoration-line-through" : "")">
+                                    <td>@p.DatePaiement.ToString("dd/MM/yyyy")</td>
+                                    <td>@p.Mode.Libelle()</td>
+                                    <td>@p.Reference @(p.Banque != null ? "– " + p.Banque : "")</td>
+                                    <td>@p.DateEcheance?.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-end">@FormatMontants.Dinars(p.Montant)</td>
+                                    <td class="text-end">
+                                        @if (p.Annule)
+                                        {
+                                            <span class="small text-decoration-none d-inline-block">Annulé : @p.MotifAnnulation</span>
+                                        }
+                                        else if (active)
+                                        {
+                                            <form method="post" asp-page-handler="AnnulerPaiement" asp-route-id="@f.Id" asp-route-paiementId="@p.Id" class="d-flex gap-1 justify-content-end">
+                                                <input name="motif" maxlength="250" required placeholder="Motif" class="form-control form-control-sm" style="width:9rem" aria-label="Motif de l'annulation" />
+                                                <button class="btn btn-sm btn-secondary" onclick="return confirm('Annuler ce paiement ?');">Annuler</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        @if (active && !f.Paiements.Any(p => !p.Annule))
+        {
+            <form method="post" asp-page-handler="Annuler" asp-route-id="@f.Id" class="d-flex gap-2 mt-3">
+                <input name="motif" maxlength="250" required placeholder="Motif de l'annulation de la facture" class="form-control" aria-label="Motif de l'annulation de la facture" />
+                <button class="btn btn-secondary text-nowrap" onclick="return confirm('Annuler cette facture ? Ses bons de réception redeviendront à facturer.');">Annuler la facture</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+    (function () {
+        const mode = document.getElementById('Mode'), bloc = document.getElementById('bloc-echeance');
+        if (!mode || !bloc) return;
+        const maj = () => bloc.hidden = !['@((int)ModeReglement.Cheque)', '@((int)ModeReglement.Traite)'].includes(mode.value);
+        mode.addEventListener('change', maj); maj();
+    })();
+    </script>
+}

@@ -1,0 +1,121 @@
+﻿@page
+@model GestionCommerciale.Pages.Achats.IndexModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Factures fournisseurs";
+    string Onglet(string v) => Model.Vue == v ? "active" : "";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Factures fournisseurs</h1>
+        <p class="page-sous-titre">Enregistrez les factures reçues à partir des bons de réception, puis suivez leurs paiements.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Nouvelle" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Enregistrer une facture</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+
+<div class="kpis">
+    <div class="kpi">
+        <div class="kpi-libelle">Total dû aux fournisseurs</div>
+        <div class="kpi-valeur">@FormatMontants.Dinars(Model.TotalDu) DT</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-libelle">Dont échu</div>
+        <div class="kpi-valeur @(Model.TotalEchu > 0 ? "text-danger" : "")">@FormatMontants.Dinars(Model.TotalEchu) DT</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-libelle">À payer sous 7 jours</div>
+        <div class="kpi-valeur">@FormatMontants.Dinars(Model.TotalSeptJours) DT</div>
+    </div>
+    <a class="kpi" asp-page="Nouvelle">
+        <div class="kpi-libelle">Bons de réception à facturer</div>
+        <div class="kpi-valeur">@Model.BonsAFacturer</div>
+    </a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-4">
+    <ul class="nav nav-tabs flex-grow-1">
+        <li class="nav-item"><a class="nav-link @Onglet("apayer")" asp-route-vue="apayer" asp-route-fournisseurid="@Model.FournisseurId">À payer</a></li>
+        <li class="nav-item"><a class="nav-link @Onglet("toutes")" asp-route-vue="toutes" asp-route-fournisseurid="@Model.FournisseurId">Toutes</a></li>
+        <li class="nav-item"><a class="nav-link @Onglet("annulees")" asp-route-vue="annulees" asp-route-fournisseurid="@Model.FournisseurId">Annulées</a></li>
+    </ul>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="vue" value="@Model.Vue" />
+        <label for="FournisseurId" class="visually-hidden">Fournisseur</label>
+        <select asp-for="FournisseurId" asp-items="Model.Fournisseurs" class="form-select" onchange="this.form.submit()">
+            <option value="">Tous les fournisseurs</option>
+        </select>
+    </form>
+</div>
+
+@if (Model.Vue == "apayer")
+{
+    @if (Model.Dettes.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucune facture fournisseur à payer</p><p>Les factures enregistrées et pas encore réglées apparaissent ici, par échéance.</p></div>
+    }
+    else
+    {
+        <div class="tableau"><div class="table-responsive">
+            <table class="table align-middle cartes-mobile">
+                <thead><tr><th>Échéance</th><th>Fournisseur</th><th>N° fournisseur</th><th>Facture</th><th class="text-end">Net à payer</th><th class="text-end">Reste à payer</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Dettes)
+                    {
+                        var echu = d.DateEcheance < DateTime.Today;
+                        <tr>
+                            <td>@d.DateEcheance.ToString("dd/MM/yyyy") @if (echu) {<span class="statut statut-annule ms-1">Échue</span>}</td>
+                            <td><a asp-page="/Fournisseurs/Details" asp-route-id="@d.FournisseurId">@d.Fournisseur</a></td>
+                            <td>@d.Reference</td>
+                            <td><a asp-page="Facture" asp-route-id="@d.Id" class="numero-doc">@d.Numero</a></td>
+                            <td class="text-end">@FormatMontants.Dinars(d.NetAPayer)</td>
+                            <td class="text-end fw-semibold">@FormatMontants.Dinars(d.Reste)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    }
+}
+else
+{
+    @if (Model.Factures.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucune facture</p></div>
+    }
+    else
+    {
+        <div class="tableau"><div class="table-responsive">
+            <table class="table align-middle cartes-mobile">
+                <thead><tr><th>Date</th><th>Facture</th><th>Fournisseur</th><th>N° fournisseur</th><th class="text-end">TTC</th><th class="text-end">Reste à payer</th><th>Statut</th></tr></thead>
+                <tbody>
+                    @foreach (var f in Model.Factures)
+                    {
+                        <tr>
+                            <td>@f.DateFacture.ToString("dd/MM/yyyy")</td>
+                            <td><a asp-page="Facture" asp-route-id="@f.Id" class="numero-doc">@f.Numero</a></td>
+                            <td>@f.Fournisseur.Nom</td>
+                            <td>@f.ReferenceFournisseur</td>
+                            <td class="text-end">@FormatMontants.Dinars(f.MontantTTC)</td>
+                            <td class="text-end">@FormatMontants.Dinars(f.ResteAPayer)</td>
+                            <td>
+                                @if (f.Statut == StatutFactureAchat.Annulee) { <span class="statut statut-annule">Annulée</span> }
+                                else if (f.ResteAPayer == 0) { <span class="statut statut-ok">Payée</span> }
+                                else if (f.MontantPaye > 0) { <span class="statut statut-attente">Partiellement payée</span> }
+                                else { <span class="statut statut-neutre">À payer</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    }
+}

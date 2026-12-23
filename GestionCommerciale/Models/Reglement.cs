@@ -55,6 +55,29 @@ namespace GestionCommerciale.Models
         /// <summary>Chèque ou traite refusé par la banque : le règlement est annulé ET marqué impayé (distinct d'une erreur de saisie).</summary>
         public bool Impaye { get; set; }
 
+        // ===== S35 : portefeuille des chèques et traites =====
+
+        /// <summary>Date à laquelle l'effet peut être présenté à la banque (chèque daté ou échéance de la traite).</summary>
+        [DataType(DataType.Date)]
+        [Display(Name = "Échéance")]
+        public DateTime? DateEcheance { get; set; }
+
+        public EtatEffet? Etat { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? DateRemise { get; set; }
+
+        /// <summary>Numéro du bordereau de remise en banque (REM-AAAA-NNNNN).</summary>
+        [StringLength(20)]
+        public string? NumeroRemise { get; set; }
+
+        /// <summary>Banque de la société où l'effet a été déposé.</summary>
+        [StringLength(100)]
+        public string? BanqueRemise { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? DateEncaissement { get; set; }
+
         public DateTime DateCreation { get; set; } = DateTime.Now;
     }
 }

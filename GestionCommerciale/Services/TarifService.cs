@@ -1,0 +1,112 @@
+﻿using GestionCommerciale.Data;
+using GestionCommerciale.Helpers;
+using GestionCommerciale.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestionCommerciale.Services
+{
+    /// <summary>Prix proposé pour un article, avec d'où il vient (affiché au vendeur).</summary>
+    public sealed record PrixPropose(decimal PrixHT, string Origine);
+
+    /// <summary>Tarif d'un client : sa remise et, pour chaque article, le prix de base (après grille) et les paliers dégressifs.
+    /// Envoyé tel quel au navigateur pour préremplir les lignes ; le serveur recalcule toujours avec <see cref="TarifService.Prix"/>.</summary>
+    public sealed class TarifClient
+    {
+        public decimal Remise { get; init; }
+        public string? Grille { get; init; }
+        public Dictionary<int, decimal> PrixBase { get; init; } = new();
+        public Dictionary<int, List<(int QuantiteMin, decimal PrixHT)>> Paliers { get; init; } = new();
+        public Dictionary<int, decimal> PrixGrille { get; init; } = new();
+        public decimal RemiseGrille { get; init; }
+    }
+
+    /// <summary>
+    /// S34 : règle unique du prix de vente proposé.
+    /// 1. Prix de vente HT de l'article.
+    /// 2. Grilles activées et client rattaché à une grille active : prix propre à la grille pour cet article s'il existe,
+    ///    sinon prix de vente diminué de la remise de la grille.
+    /// 3. Prix dégressifs activés : le palier le plus élevé atteint par la quantité s'applique s'il est plus bas que le prix obtenu.
+    /// La remise du client (fiche client) s'ajoute ensuite, sur le document, si elle est activée dans les paramètres.
+    /// </summary>
+    public class TarifService
+    {
+        private readonly ApplicationDbContext _db;
+        public TarifService(ApplicationDbContext db) => _db = db;
+
+        public async Task<ParametresSociete> ParametresAsync() =>
+            await _db.ParametresSociete.AsNoTracking().FirstOrDefaultAsync() ?? new ParametresSociete();
+
+        /// <summary>Tarif complet d'un client pour les articles demandés (tous les articles actifs si <paramref name="articleIds"/> est nul).</summary>
+        public async Task<TarifClient> TarifAsync(int? clientId, IEnumerable<int>? articleIds = null)
+        {
+            var p = await ParametresAsync();
+            var client = clientId == null ? null
+                : await _db.Clients.AsNoTracking().Include(c => c.GrilleTarifaire).FirstOrDefaultAsync(c => c.Id == clientId);
+
+            var articles = _db.Articles.AsNoTracking().AsQueryable();
+            var ids = articleIds?.Distinct().ToList();
+            articles = ids == null ? articles.Where(a => a.EstActif) : articles.Where(a => ids.Contains(a.ID));
+            var prixBase = await articles.ToDictionaryAsync(a => a.ID, a => a.PrixVenteHT);
+            var cles = prixBase.Keys.ToList();
+
+            var grille = p.GrillesTarifairesActives && client?.GrilleTarifaire is { EstActive: true } g ? g : null;
+            var prixGrille = grille == null ? new Dictionary<int, decimal>()
+                : await _db.PrixGrilles.AsNoTracking().Where(x => x.GrilleTarifaireId == grille.Id && cles.Contains(x.ArticleId))
+                    .ToDictionaryAsync(x => x.ArticleId, x => x.PrixHT);
+
+            var paliers = new Dictionary<int, List<(int, decimal)>>();
+            if (p.PrixDegressifsActifs)
+            {
+                var liste = await _db.PrixDegressifs.AsNoTracking().Where(x => cles.Contains(x.ArticleId)).ToListAsync();
+                foreach (var gp in liste.GroupBy(x => x.ArticleId))
+                    paliers[gp.Key] = gp.OrderBy(x => x.QuantiteMin).Select(x => (x.QuantiteMin, x.PrixHT)).ToList();
+            }
+
+            return new TarifClient
+            {
+                Remise = p.RemiseClientAutomatique ? client?.RemiseDefaut ?? 0m : 0m,
+                Grille = grille?.Nom,
+                RemiseGrille = grille?.RemisePourcent ?? 0m,
+                PrixBase = prixBase,
+                PrixGrille = prixGrille,
+                Paliers = paliers
+            };
+        }
+
+        /// <summary>Prix HT d'un article avant les prix dégressifs : prix de vente, ou prix de la grille du client.</summary>
+        public static PrixPropose PrixAvantPaliers(TarifClient t, int articleId)
+        {
+            if (!t.PrixBase.TryGetValue(articleId, out var prix)) return new PrixPropose(0m, "Article inconnu");
+            if (t.Grille != null)
+            {
+                if (t.PrixGrille.TryGetValue(articleId, out var pg)) return new PrixPropose(pg, $"Grille « {t.Grille} »");
+                if (t.RemiseGrille > 0)
+                    return new PrixPropose(CalculTotaux.Arrondir(prix * (1 - t.RemiseGrille / 100m)), $"Grille « {t.Grille} » (−{t.RemiseGrille.ToString("0.##", Fr)} %)");
+            }
+            return new PrixPropose(prix, "Prix de vente");
+        }
+
+        private static readonly System.Globalization.CultureInfo Fr = new("fr-FR");
+
+        /// <summary>Prix HT proposé pour un article et une quantité, selon le tarif du client.</summary>
+        public static PrixPropose Prix(TarifClient t, int articleId, int quantite)
+        {
+            var (prix, origine) = PrixAvantPaliers(t, articleId);
+            if (t.Paliers.TryGetValue(articleId, out var paliers))
+            {
+                var atteint = paliers.Where(x => x.QuantiteMin <= quantite).OrderByDescending(x => x.QuantiteMin).Select(x => ((int, decimal)?)x).FirstOrDefault();
+                if (atteint is var (qmin, pd) && pd < prix) { prix = pd; origine = $"Prix dégressif dès {qmin} pièces"; }
+            }
+            return new PrixPropose(prix, origine);
+        }
+
+        /// <summary>Contrôle d'une remise saisie : refus au-delà de 100 %, ou au-delà du plafond des vendeurs pour un non-administrateur.</summary>
+        public static string? ControlerRemise(decimal remise, bool estAdmin, ParametresSociete p)
+        {
+            if (remise < 0 || remise > 100) return "La remise doit être comprise entre 0 et 100 %.";
+            if (!estAdmin && remise > p.RemiseMaximaleVendeur)
+                return $"La remise de {remise.ToString("0.##", Fr)} % dépasse la remise maximale autorisée ({p.RemiseMaximaleVendeur.ToString("0.##", Fr)} %). Demandez à un administrateur.";
+            return null;
+        }
+    }
+}

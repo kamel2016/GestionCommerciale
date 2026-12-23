@@ -1,0 +1,124 @@
+﻿@page
+@model GestionCommerciale.Pages.Livraisons.IndexModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Tournées de livraison";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Tournées de livraison</h1>
+        <p class="page-sous-titre">Regroupez les bons de livraison validés par livreur, imprimez le chargement et la feuille de route, puis notez ce qui a été livré.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Livreurs" class="btn btn-secondary"><i class="fa-solid fa-id-card" aria-hidden="true"></i>Livreurs</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+@if (!Model.Actives)
+{
+    <div class="alert alert-info">Les tournées sont désactivées dans les paramètres : cette page reste utilisable, mais elle n'apparaît pas dans le menu.</div>
+}
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Bons à livrer</span><span class="kpi-valeur">@Model.ALivrer.Count</span></div>
+    <div class="kpi"><span class="kpi-libelle">dont non livrés à replanifier</span><span class="kpi-valeur">@Model.Echecs</span></div>
+    <div class="kpi"><span class="kpi-libelle">Tournées en cours</span><span class="kpi-valeur">@Model.EnCours</span></div>
+    <div class="kpi"><span class="kpi-libelle">Livreurs actifs</span><span class="kpi-valeur">@Model.Livreurs.Count</span></div>
+</div>
+
+<section class="panel mb-4">
+    <div class="panel-head"><h2>Nouvelle tournée</h2></div>
+    <form method="post" class="panel-body">
+        @if (!Model.Livreurs.Any())
+        {
+            <div class="vide"><p class="vide-titre">Aucun livreur</p><p><a asp-page="Livreurs">Créez d'abord un livreur.</a></p></div>
+        }
+        else
+        {
+            <div class="row g-3 mb-3">
+                <div class="col-md-3"><label for="Date" class="form-label">Date</label><input type="date" name="Date" id="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" /></div>
+                <div class="col-md-3"><label for="LivreurId" class="form-label">Livreur</label>
+                    <select name="LivreurId" id="LivreurId" class="form-select">@foreach (var l in Model.Livreurs) { <option value="@l.Id" data-vehicule="@l.Vehicule">@l.Nom</option> }</select></div>
+                <div class="col-md-3"><label for="Vehicule" class="form-label">Véhicule</label><input name="Vehicule" id="Vehicule" maxlength="40" class="form-control" placeholder="Véhicule habituel du livreur" /></div>
+                <div class="col-md-3"><label for="Commentaire" class="form-label">Commentaire</label><input name="Commentaire" id="Commentaire" maxlength="250" class="form-control" placeholder="Ex. : secteur Sfax nord" /></div>
+            </div>
+            @if (!Model.ALivrer.Any())
+            {
+                <div class="vide"><p class="vide-titre">Aucun bon à livrer</p><p>Les bons de livraison apparaissent ici dès qu'ils sont validés.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th><input type="checkbox" class="form-check-input" id="tout" aria-label="Tout cocher" /></th><th>BL</th><th>Date</th><th>Client</th><th>Ville</th><th class="text-end">Pièces</th><th class="text-end">Montant HT</th><th>Suivi</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in Model.ALivrer)
+                            {
+                                <tr>
+                                    <td><input type="checkbox" name="Bons" value="@b.ID" class="form-check-input" aria-label="Ajouter @b.Numero" /></td>
+                                    <td>@if (User.IsInRole("Admin") || User.IsInRole("Vente")) { <a asp-page="/BonsLivraison/Details" asp-route-id="@b.ID" class="numero-doc">@b.Numero</a> } else { <span class="numero-doc">@b.Numero</span> }</td>
+                                    <td>@b.Date.ToString("dd/MM/yyyy")</td>
+                                    <td>@b.Client?.NomComplet</td>
+                                    <td>@b.Client?.Ville</td>
+                                    <td class="text-end">@FormatMontants.Entier(b.Lignes.Sum(l => l.Quantite))</td>
+                                    <td class="text-end montant">@FormatMontants.Dinars(b.TotalHT)</td>
+                                    <td>@if (b.StatutLivraison == StatutLivraison.Echec) { <span class="statut statut-annule" title="@b.MotifEchec">Non livré</span> } else { <span class="statut statut-neutre">À livrer</span> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <button class="btn btn-primary"><i class="fa-solid fa-truck" aria-hidden="true"></i>Créer la tournée</button>
+        }
+    </form>
+</section>
+
+<section class="tableau">
+    <div class="panel-head"><h2>Tournées (30 derniers jours)</h2></div>
+    @if (!Model.Tournees.Any())
+    {
+        <div class="vide"><p class="vide-titre">Aucune tournée</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>N°</th><th>Date</th><th>Livreur</th><th>Véhicule</th><th class="text-end">Bons</th><th class="text-end">Livrés</th><th>Statut</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Tournees)
+                    {
+                        var (classe, texte) = GestionCommerciale.Pages.Livraisons.IndexModel.Statut(t.Statut);
+                        <tr>
+                            <td><a asp-page="Tournee" asp-route-id="@t.Id" class="numero-doc">@t.Numero</a></td>
+                            <td>@t.Date.ToString("dd/MM/yyyy")</td>
+                            <td>@t.Livreur.Nom</td>
+                            <td>@t.Vehicule</td>
+                            <td class="text-end">@t.Bons.Count</td>
+                            <td class="text-end">@t.Bons.Count(b => b.StatutLivraison == StatutLivraison.Livree)</td>
+                            <td><span class="statut @classe">@texte</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const tout = document.getElementById('tout');
+    if (tout) tout.addEventListener('change', () => document.querySelectorAll('input[name="Bons"]').forEach(c => c.checked = tout.checked));
+    const livreur = document.getElementById('LivreurId'), vehicule = document.getElementById('Vehicule');
+    if (livreur) {
+        const maj = () => vehicule.placeholder = livreur.selectedOptions[0]?.dataset.vehicule || 'Véhicule';
+        livreur.addEventListener('change', maj); maj();
+    }
+})();
+</script>
+}

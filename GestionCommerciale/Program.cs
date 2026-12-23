@@ -56,6 +56,16 @@ builder.Services.AddScoped<AchatService>();   // S20 : commandes fournisseur et 
 builder.Services.AddScoped<ISequenceService, SequenceService>();
 
 builder.Services.AddScoped<IFactureService, FactureService>();
+builder.Services.AddScoped<TarifService>();         // S34 : prix proposé selon le client et la quantité
+builder.Services.AddScoped<EncoursService>();       // S35 : encours et plafond de crédit
+builder.Services.AddScoped<PortefeuilleService>();  // S35 : chèques et traites
+builder.Services.AddScoped<FactureAchatService>();  // S36 : factures et paiements fournisseurs
+builder.Services.AddScoped<ReapprovisionnementService>();  // S36 : quantités proposées et commandes automatiques
+builder.Services.AddScoped<DepotService>();
+builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton
+builder.Services.AddScoped<TourneeService>();           // S38 : tournées de livraison
+builder.Services.AddScoped<PilotageService>();          // S39 : marges, commissions, dormants
+builder.Services.AddScoped<CommandeDistanceService>();  // S40 : commandes du terrain et du portail          // S37 : dépôts et transferts
 
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();
@@ -121,14 +131,14 @@ app.UseAuthorization();
 app.MapRazorPages();
 
 // S19 : logo de la société, gardé en base, servi aux utilisateurs connectés (règle par défaut : connexion obligatoire).
-app.MapGet("/logo-societe", async (ApplicationDbContext db) =>
+app.MapGet("/logo-societe", async (ApplicationDbContext db) =>   // S40 : ouvert à toute personne connectée (portail compris)
 {
     var logo = await db.ParametresSociete.AsNoTracking()
         .Select(p => new { p.LogoContenu, p.LogoTypeMime }).FirstOrDefaultAsync();
     return logo?.LogoContenu is { Length: > 0 }
         ? Results.File(logo.LogoContenu, logo.LogoTypeMime ?? "application/octet-stream")
         : Results.NotFound();
-});
+}).RequireAuthorization(GestionCommerciale.Securite.Roles.Connecte);
 
 // S19 : contrôle de santé public pour l'hébergeur (« ok » si l'application et sa base répondent, 503 sinon).
 app.MapGet("/sante", async (ApplicationDbContext db) =>

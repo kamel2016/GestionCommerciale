@@ -1,0 +1,149 @@
+﻿@page
+@model GestionCommerciale.Pages.Achats.NouvelleModel
+@using GestionCommerciale.Helpers
+@using System.Globalization
+@{
+    ViewData["Title"] = "Enregistrer une facture fournisseur";
+    string Inv(decimal d) => d.ToString(CultureInfo.InvariantCulture);
+}
+
+<header class="page-head">
+    <div>
+        <h1>Enregistrer une facture fournisseur</h1>
+        <p class="page-sous-titre">Choisissez le fournisseur, cochez les bons de réception que la facture reprend, puis recopiez son numéro et son total.</p>
+    </div>
+    <div class="page-actions"><a asp-page="Index" class="btn btn-secondary">Retour à la liste</a></div>
+</header>
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<form method="get" class="panel mb-3">
+    <div class="panel-body d-flex flex-wrap gap-3 align-items-end">
+        <div class="champ" style="min-width:18rem">
+            <label for="FournisseurId" class="form-label">Fournisseur</label>
+            <select asp-for="FournisseurId" asp-items="Model.Fournisseurs" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+            </select>
+        </div>
+        <noscript><button class="btn btn-secondary">Afficher ses bons</button></noscript>
+    </div>
+</form>
+
+@if (Model.FournisseurId != null)
+{
+    @if (Model.BonsDisponibles.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucun bon de réception à facturer pour @Model.Fournisseur?.Nom</p>
+            <p>Seuls les bons validés et pas encore repris sur une facture apparaissent ici.</p>
+            <a asp-page="/GoodsReceipt/Index" class="btn btn-secondary">Voir les bons de réception</a>
+        </div>
+    }
+    else
+    {
+        <form method="post" id="form-facture">
+            <input type="hidden" asp-for="FournisseurId" />
+            <div class="tableau mb-3"><div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th style="width:40px"><input type="checkbox" class="form-check-input" id="tout" checked aria-label="Tout cocher" /></th>
+                        <th>Bon</th><th>Date</th><th>Réf. fournisseur (BL)</th><th class="text-end">HT</th><th class="text-end">TVA</th><th class="text-end">TTC</th><th class="text-end">Retenue</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.BonsDisponibles)
+                        {
+                            <tr>
+                                <td><input type="checkbox" class="form-check-input" name="Bons" value="@b.Id" checked="@Model.Bons.Contains(b.Id)"
+                                           data-ht="@Inv(b.MontantHT)" data-tva="@Inv(b.MontantTVA)" data-ttc="@Inv(b.MontantTTC)" data-ret="@Inv(b.MontantRetenueSource)" aria-label="Facturer le bon @b.NumeroInterne" /></td>
+                                <td><a asp-page="/GoodsReceipt/Details" asp-route-id="@b.Id" class="numero-doc" target="_blank">@b.NumeroInterne</a></td>
+                                <td>@b.DateReception.ToString("dd/MM/yyyy")</td>
+                                <td>@b.ReferenceFournisseur</td>
+                                <td class="text-end">@FormatMontants.Dinars(b.MontantHT)</td>
+                                <td class="text-end">@FormatMontants.Dinars(b.MontantTVA)</td>
+                                <td class="text-end">@FormatMontants.Dinars(b.MontantTTC)</td>
+                                <td class="text-end">@FormatMontants.Dinars(b.MontantRetenueSource)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div></div>
+
+            <div class="row g-3">
+                <div class="col-lg-7"><section class="panel h-100">
+                    <div class="panel-body row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="ReferenceFournisseur" class="form-label">N° de la facture du fournisseur</label>
+                            <input asp-for="ReferenceFournisseur" class="form-control" maxlength="50" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="MontantTtcFournisseur" class="form-label">Total TTC imprimé sur la facture</label>
+                            <input asp-for="MontantTtcFournisseur" class="form-control" inputmode="decimal" type="text" placeholder="Pour contrôle" />
+                            <div class="form-text" id="ecart"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DateFacture" class="form-label">Date de la facture</label>
+                            <input asp-for="DateFacture" type="date" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DateEcheance" class="form-label">Échéance</label>
+                            <input asp-for="DateEcheance" type="date" class="form-control" />
+                            <div class="form-text">Vide : date de la facture + @(Model.Fournisseur?.DelaiPaiement ?? 0) jours (délai du fournisseur).</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="AppliquerTimbre" class="form-check-input" />
+                                <label asp-for="AppliquerTimbre" class="form-check-label">Timbre fiscal de @FormatMontants.Dinars(Model.Timbre) DT sur la facture</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Commentaire" class="form-label">Commentaire</label>
+                            <textarea asp-for="Commentaire" class="form-control" rows="2" maxlength="1000"></textarea>
+                        </div>
+                    </div>
+                </section></div>
+                <div class="col-lg-5"><section class="panel h-100">
+                    <div class="panel-body">
+                        <dl class="infos mb-3">
+                            <dt>Total HT</dt><dd class="montant" id="t-ht"></dd>
+                            <dt>TVA</dt><dd class="montant" id="t-tva"></dd>
+                            <dt>Timbre</dt><dd class="montant" id="t-timbre"></dd>
+                            <dt>Total TTC</dt><dd class="montant fw-semibold" id="t-ttc"></dd>
+                            <dt>Retenue à la source</dt><dd class="montant" id="t-ret"></dd>
+                            <dt>Net à payer</dt><dd class="montant fw-semibold" id="t-net"></dd>
+                        </dl>
+                        <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-check" aria-hidden="true"></i>Enregistrer la facture</button>
+                    </div>
+                </section></div>
+            </div>
+        </form>
+    }
+}
+
+@section Scripts {
+    <script>
+    (function () {
+        const form = document.getElementById('form-facture');
+        if (!form) return;
+        const timbre = Math.round(@Inv(Model.Timbre) * 1000);
+        const fr = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        const f = m => fr.format(m / 1000) + ' DT';
+        const lire = v => { const n = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? null : Math.round(n * 1000); };
+        function maj() {
+            const cases = Array.from(form.querySelectorAll('input[name="Bons"]:checked'));
+            const s = k => cases.reduce((t, c) => t + Math.round(parseFloat(c.dataset[k]) * 1000), 0);
+            const tm = document.getElementById('AppliquerTimbre').checked ? timbre : 0;
+            const ttc = s('ttc') + tm, ret = s('ret');
+            document.getElementById('t-ht').textContent = f(s('ht'));
+            document.getElementById('t-tva').textContent = f(s('tva'));
+            document.getElementById('t-timbre').textContent = f(tm);
+            document.getElementById('t-ttc').textContent = f(ttc);
+            document.getElementById('t-ret').textContent = f(ret);
+            document.getElementById('t-net').textContent = f(ttc - ret);
+            const saisi = lire(document.getElementById('MontantTtcFournisseur').value), el = document.getElementById('ecart');
+            el.textContent = saisi === null ? '' : saisi === ttc ? 'Conforme aux bons de réception.' : 'Écart de ' + f(saisi - ttc) + ' avec les bons de réception : vérifiez les prix avant d\'enregistrer.';
+            el.className = 'form-text ' + (saisi === null ? '' : saisi === ttc ? 'text-success' : 'text-danger fw-semibold');
+        }
+        form.addEventListener('input', maj);
+        form.addEventListener('change', e => { if (e.target.id === 'tout') form.querySelectorAll('input[name="Bons"]').forEach(c => c.checked = e.target.checked); maj(); });
+        maj();
+    })();
+    </script>
+}

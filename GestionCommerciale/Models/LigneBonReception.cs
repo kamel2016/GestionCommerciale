@@ -23,5 +23,9 @@ namespace GestionCommerciale.Models
 
         [Column(TypeName = "decimal(5,2)")]
         public decimal TauxTVA { get; set; }
+
+        /// <summary>S36 : coût de revient unitaire HT (prix + part des frais d'approche), calculé à la validation.</summary>
+        [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,3)")]
+        public decimal? CoutRevientUnitaire { get; set; }
     }
 }

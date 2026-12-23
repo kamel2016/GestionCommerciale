@@ -1,0 +1,47 @@
+﻿@page
+@model GestionCommerciale.Pages.Stock.DormantsModel
+@{
+    ViewData["Title"] = "Produits dormants";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Produits dormants</h1>
+        <p class="page-sous-titre">Articles en stock sans aucune vente depuis @Model.Jours jours ou plus : de l'argent immobilisé à écouler (promotion, retour fournisseur, déstockage).</p>
+    </div>
+</header>
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Articles dormants</span><span class="kpi-valeur">@Model.Produits.Count</span></div>
+    <div class="kpi"><span class="kpi-libelle">Pièces</span><span class="kpi-valeur">@FormatMontants.Entier(Model.Produits.Sum(p => p.Quantite))</span></div>
+    <div class="kpi"><span class="kpi-libelle">Valeur immobilisée (coût)</span><span class="kpi-valeur">@FormatMontants.Dinars(Model.Produits.Sum(p => p.Valeur)) DT</span></div>
+</div>
+
+<section class="tableau">
+    @if (!Model.Produits.Any())
+    {
+        <div class="vide"><p class="vide-titre">Aucun produit dormant</p><p>Tous les articles en stock se sont vendus depuis moins de @Model.Jours jours.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Référence</th><th>Désignation</th><th>Catégorie</th><th class="text-end">Stock</th><th class="text-end">Valeur</th><th>Dernière vente</th><th class="text-end">Jours</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Produits)
+                    {
+                        <tr>
+                            <td><a asp-page="/Articles/Edit" asp-route-id="@p.ArticleId" class="numero-doc">@p.Reference</a></td>
+                            <td>@p.Libelle</td>
+                            <td>@p.Categorie</td>
+                            <td class="text-end">@FormatMontants.Entier(p.Quantite)</td>
+                            <td class="text-end montant">@FormatMontants.Dinars(p.Valeur)</td>
+                            <td>@(p.DerniereVente?.ToString("dd/MM/yyyy") ?? "jamais vendu")</td>
+                            <td class="text-end">@p.Jours</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,4 +1,4 @@
-# ROADMAP – GestionCommerciale
+﻿# ROADMAP – GestionCommerciale
 
 Rapport d'audit en lecture seule du 2026-11-15 (branche `claude-audit`), suivi du découpage en sessions de travail.
 Effort : **S** = quelques heures, **M** = environ une session, **G** = plusieurs sessions.
@@ -680,3 +680,215 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 3 tests HTTP du mot de passe oublié (lien unique, adresse inconnue, non configuré), 2 tests des exports
   (filtres, droits, pas de formule), parcours navigateur réel (e-mail reçu par un serveur SMTP local, nouveau mot de passe,
   connexion, 3 fichiers Excel ouverts), 1056 tests SQLite, 94 PostgreSQL.
+
+### S34 – Tarifs et remises des grossistes (2026-12-23, branche `s34-tarifs` créée depuis `main`)
+- **Remise du client appliquée** : la « remise par défaut » de la fiche client existait mais n'était utilisée nulle part [V].
+  Elle est maintenant proposée sur ses devis (remise de ligne), ses commandes (remise globale, nouveau champ, modifiable) et
+  ses factures directes. La remise de la commande suit jusqu'à la facture (circuit existant).
+- **Grilles tarifaires** (désactivées par défaut) : « Revendeurs », « Demi-gros »… Chaque grille a une remise sur le prix de
+  vente et, si besoin, un prix propre par article. Un client est rattaché à une grille depuis sa fiche (administrateur).
+- **Prix dégressifs** (désactivés par défaut) : à partir de N pièces, prix HT plus bas, pour tous les clients.
+- **Règle unique** (`Services/TarifService`) : prix de vente → prix de grille → palier dégressif s'il est plus bas ;
+  la remise du client s'ajoute sur le document. Le navigateur préremplit, le serveur recalcule toujours (le prix posté
+  d'une commande est ignoré ; sur un devis, le prix reste modifiable comme avant).
+- **Remise maximale d'un vendeur** (paramètre, 100 % = aucune limite) : au-delà, refus sur devis, commande et fiche
+  client ; la remise déjà accordée au client par un administrateur reste utilisable.
+- Écrans : « Administration > Tarifs et remises », bloc « Tarifs et remises » des Paramètres, bloc « Conditions
+  commerciales » ajouté à la création d'un client, grille affichée sur la fiche, brut et remise affichés sur la commande.
+- **Migration `S34Tarifs`** : tables `GrillesTarifaires`, `PrixGrilles`, `PrixDegressifs`, colonne `Clients.GrilleTarifaireId`,
+  4 réglages dans `ParametresSociete` (pour une société déjà paramétrée : remise client appliquée, aucune limite de remise,
+  grilles et paliers désactivés → **aucun prix ne change tant qu'on n'active rien**, sauf la remise client si elle était
+  renseignée). Script relu : `docs/migrations/S34-tarifs.sql`.
+  - Base vide (premier démarrage sur Render) : appliqué automatiquement avec les autres scripts.
+  - **Base déjà remplie : à appliquer à la main AVANT de déployer cette version** (sauvegarde, puis `psql … -f
+    docs/migrations/S34-tarifs.sql`), sinon l'application ne trouve pas les nouvelles colonnes. Jamais sans accord.
+- **Supposé, à confirmer** : remise du client et prix de grille se cumulent (mettre la remise du client à 0 pour un client
+  qui n'a que sa grille) ; le palier dégressif ne s'applique que s'il est plus avantageux que le prix de grille.
+- **Vérifié** : 10 tests (règle de prix, facture directe, commande, plafond vendeur, droits), 1 test PostgreSQL (tarif,
+  unicité des prix, grille utilisée non supprimable), scripts SQL = modèle (test existant), 1066 tests SQLite, 95 PostgreSQL ;
+  parcours navigateur réel (grille 14,000 au lieu de 15,750, palier 13,500 dès 5 pièces, remise client 3 % proposée,
+  montants affichés = montants enregistrés, remise de 20 % refusée au vendeur) ; robots 86 et 49 écrans sans problème.
+
+### S35 – Plafond de crédit et portefeuille des chèques et traites (2026-12-23, branche `s35-credit` créée depuis `s34-tarifs`)
+- **Encours client** (`Services/EncoursService`) = reste à payer des factures validées + BL validés pas encore facturés
+  (TTC estimé) + chèques et traites reçus pas encore encaissés (réglage) + reste à livrer des commandes en cours (réglage).
+  Affiché sur la fiche client (avec le détail et le crédit encore autorisé) et dès le choix du client dans une commande.
+- **Plafond de crédit** : le champ « Plafond de crédit » de la fiche client existait sans effet [V] ; il est maintenant
+  contrôlé à la création d'une commande et quand une commande augmente. Réglage « Contrôle du plafond » : aucun,
+  avertir (par défaut) ou bloquer. En blocage, seul un administrateur peut passer outre (case à cocher, noté au journal).
+  Plafond 0 = pas de plafond.
+- **Portefeuille des chèques et traites** (« Ventes > Chèques et traites ») : tout chèque ou traite saisi entre « en
+  portefeuille » avec son échéance (nouveau champ du règlement ; vide = date du règlement). Onglets En portefeuille /
+  Remis / Encaissés / Impayés, indicateurs, filtre « arrivés à échéance ». Remise en banque groupée avec bordereau
+  numéroté `REM-AAAA-NNNNN` et PDF, encaissement groupé, impayé (le règlement est annulé et la facture redevient due :
+  règle existante). Remise et encaissement notés au journal.
+- **Correction** : une commande renvoyée en erreur (remise refusée, plafond…) perdait ses lignes ; elles sont gardées.
+- **Migration `S35Credit`** : 6 colonnes dans `Reglements` (échéance, état, remise, encaissement), 3 réglages dans
+  `ParametresSociete`, 2 index. Script relu : `docs/migrations/S35-credit.sql`. Pour une société déjà paramétrée : contrôle
+  « avertir », effets et commandes comptés. **Les chèques et traites déjà saisis restent « non suivis »** (pas d'état) :
+  on ne suppose pas qu'ils sont encaissés ; ils n'entrent ni dans le portefeuille ni dans l'encours.
+  - Base vide : appliqué automatiquement. **Base déjà remplie : à appliquer à la main AVANT de déployer** (sauvegarde,
+    puis `psql … -f docs/migrations/S35-credit.sql`, après S34). Jamais sans accord.
+- **Supposé, à confirmer** : les commandes non livrées comptent dans l'encours (réglage désactivable) ; un chèque compte
+  dans l'encours jusqu'à son encaissement (réglage) ; le contrôle se fait à la commande, pas au BL ni à la facture directe.
+- **Vérifié** : 7 tests (encours, réglages, avertir/bloquer/passer outre, cycle portefeuille → banque → encaissé,
+  impayé, droits), scripts SQL = modèle, 1073 tests SQLite, 95 PostgreSQL ; parcours navigateur réel (échéance visible
+  seulement pour chèque et traite, bordereau REM-2026-00002 en PDF, encaissement, impayé qui rouvre la facture, commande
+  bloquée pour le vendeur, forcée par l'administrateur avec trace au journal) ; robots 95 et 58 écrans sans problème.
+
+### S36 – Achats complets (2026-12-23, branche `s36-achats` créée depuis `s35-credit`)
+- **Factures fournisseurs** (« Achats > Factures fournisseurs », rôles Stock et Admin) : une facture reprend un ou plusieurs
+  bons de réception validés du fournisseur, qui passent « Liquidé » (statut qui existait sans être utilisé [V]) et ne
+  peuvent plus être annulés. Montants = somme des bons (+ timbre fiscal, case à cocher), retenue à la source reprise des
+  bons, net à payer. Le total imprimé sur la facture papier se saisit pour contrôle : l'écart est signalé avant et après
+  l'enregistrement. Un même n° de facture ne peut pas être saisi deux fois pour un fournisseur. Échéance = date + délai de
+  paiement du fournisseur (modifiable). Numérotation interne `FF-AAAA-NNNNN`. Annulation (motif, sans paiement actif) :
+  les bons redeviennent à facturer.
+- **Paiements fournisseurs** : plusieurs paiements par facture (espèces, chèque, virement, carte, traite avec échéance),
+  annulables avec motif. Liste « À payer » par échéance, indicateurs (total dû, échu, à payer sous 7 jours, bons à
+  facturer), reste à payer sur la fiche fournisseur. Tout est noté au journal.
+- **Coût de revient et coût moyen pondéré** : le champ CMUP de l'article existait sans être calculé [V]. À la validation
+  d'une réception, des **frais d'approche** HT (transport, transit, douane) peuvent être saisis ; ils sont répartis sur les
+  lignes au prorata du montant HT → coût de revient unitaire, affiché sur le bon. Le CMUP est recalculé à chaque
+  réception ; chaque mouvement de stock porte désormais son coût (entrée : coût de revient ; autres : CMUP du moment).
+  Réglage (désactivé par défaut) : le prix d'achat de la fiche article prend le dernier coût de revient.
+- **Réapprovisionnement** : la page « À réapprovisionner » propose une quantité par article (stock maximum, à défaut
+  2 × stock minimum, moins le stock et ce qui est déjà commandé), au prix de gros du fournisseur habituel, groupée par
+  fournisseur ; un clic crée une commande fournisseur brouillon par fournisseur (à vérifier puis confirmer).
+- **Migration `S36Achats`** : tables `FacturesAchat`, `PaiementsFournisseur`, colonnes `BonsReception.FraisApproche`,
+  `BonsReception.FactureAchatId`, `LignesBonReception.CoutRevientUnitaire`, 1 réglage. Aucune donnée existante modifiée.
+  Script relu : `docs/migrations/S36-achats.sql`. **Base déjà remplie : à appliquer à la main AVANT de déployer**
+  (après S34 et S35). Jamais sans accord.
+- **Supposé, à confirmer** : article jamais valorisé → son prix d'achat de fiche sert de coût de départ du CMUP ; les
+  frais d'approche sont répartis au prorata de la valeur (pas du poids ni du volume) ; les frais sont saisis en DT HT
+  (la conversion des achats en devises reste celle de la fiche article : **information manquante** sur la façon dont les
+  importateurs veulent saisir le cours, à voir avec le comptable) ; les factures fournisseurs sont gérées par les rôles
+  Stock et Admin (pas Vente).
+- **Vérifié** : 7 tests (répartition des frais, CMUP, facture multi-bons, doublon, paiements, annulations, retenue,
+  réapprovisionnement, droits), 1 test PostgreSQL (facture, paiement, n° insensible à la casse, version de ligne),
+  1079 tests SQLite, 96 PostgreSQL ; parcours navigateur réel (réapprovisionnement → commande CF-2026-00002 → réception
+  avec 12,500 DT de frais → coût 100,625 et CMUP 70,583 vérifiés en base → facture FF-2026-00001 avec contrôle d'écart →
+  virement puis traite → « Payée ») ; robots 105, 58 et 41 écrans sans problème.
+
+### S37 – Dépôts et conditionnements (2026-12-23, branche `s37-depots` créée depuis `s36-achats`)
+- **Plusieurs dépôts** (réglage « Gérer plusieurs dépôts », désactivé par défaut ; page « Stock > Dépôts », rôles Stock et
+  Admin) : création / modification / désactivation des dépôts (un dépôt qui contient encore de la marchandise, ou le
+  dépôt principal, ne peut pas être désactivé). Le stock total d'un article (`Article.Quantite`) reste la référence et
+  vaut toujours la somme de ses dépôts. Tout ce qui n'a pas de dépôt choisi va au **dépôt principal** (créé par la
+  migration, n° 1) : le stock existant y est, sans aucune écriture en base (la ligne d'un article dans le dépôt
+  principal est créée au premier mouvement avec le stock qui n'est dans aucun autre dépôt).
+- **Choix du dépôt** (seulement si le réglage est actif) : validation d'un bon de réception, validation d'un bon de
+  livraison, mouvement manuel sur la fiche article, inventaire (le théorique devient le stock du dépôt et les
+  ajustements portent sur lui). Les annulations de réception et de livraison reprennent le dépôt d'origine. Une sortie
+  est refusée si le dépôt n'a pas assez, même si le stock total suffit. Factures directes et retours d'avoirs : dépôt
+  principal. Chaque mouvement de stock porte son dépôt. La fiche article affiche la répartition par dépôt.
+- **Transferts** entre dépôts (n° `TR-AAAA-NNNNN`, plusieurs articles, commentaire, auteur, journal) : le stock total ne
+  change pas. Deux opérations simultanées sur le même dépôt sont détectées (version de ligne) et l'utilisateur voit le
+  message habituel « le stock a changé ».
+- **Conditionnement au carton** : champ « Pièces par carton » sur l'article ; réglage « Saisir les quantités en cartons ».
+  Sur les commandes clients, devis et commandes fournisseurs, une petite case « Cartons » apparaît sous la quantité pour
+  les articles concernés : 2 cartons de 12 → 24 pièces, et la quantité saisie s'affiche « soit 2 cartons + 3 pièces ».
+  Le stock, les prix et les documents restent **à la pièce** (votre réponse : « plutôt à la pièce »).
+- **Migration `S37Depots`** : tables `Depots` (+ le dépôt principal), `StocksDepot`, `TransfertsStock`, `LignesTransfert`,
+  colonnes `Articles.PiecesParCarton`, `MouvementsStock.DepotId`, `BonsReception.DepotId`, `BonsLivraison.DepotId`,
+  2 réglages. Aucune donnée existante modifiée. Script relu : `docs/migrations/S37-depots.sql`. **Base déjà remplie : à
+  appliquer à la main AVANT de déployer** (après S34, S35, S36). Jamais sans accord.
+- **Supposé, à confirmer** : facture directe (sans BL) et retour d'avoir → dépôt principal ; prix toujours à la pièce
+  (pas de prix au carton) ; un transfert est immédiat (pas d'état « en transit ») ; les lots et dates de péremption ne
+  sont **pas** gérés (non demandé : à confirmer si certains clients en ont besoin, alimentaire ou pharmacie par exemple).
+- **Vérifié** : 11 tests (stock d'avant les dépôts, sortie refusée par dépôt, transfert, inventaire par dépôt,
+  annulation de réception, désactivation, affichage en cartons, réglage), 1 test PostgreSQL (dépôt principal de la
+  migration, transfert, unicité rendue en conflit), 1 test de droits, 1091 tests SQLite, 97 PostgreSQL (dont le test de
+  concurrence S6c, qui a révélé puis confirmé la correction du conflit simultané) ; parcours navigateur réel (réglages →
+  dépôt « Entrepôt Sfax » → transfert TR-2026-00001 de 5 pièces → transfert trop grand refusé avec le stock du dépôt →
+  12 pièces par carton → commande : 2 cartons = 24, 27 = « 2 cartons + 3 pièces » → inventaire de Sfax : théorique 5 →
+  BL validé depuis Sfax : Sfax 4, principal 25, total 29 vérifiés en base) ; robots sans problème.
+
+### S38 – Préparation, tournées et livreurs (2026-12-23, branche `s38-livraisons` créée depuis `s37-depots`)
+- **Bon de préparation** (bouton sur chaque BL) : articles à prélever triés par **emplacement** (nouveau champ article,
+  ex. « A-03-2 »), avec cases à cocher, quantités en pièces et en cartons, visas « préparé par / contrôlé par ».
+- **Tournées** (réglage « Organiser les livraisons en tournées », désactivé par défaut ; menu « Livraisons », rôles
+  Admin, Vente et Stock) : les BL validés à livrer se regroupent en tournée (n° `TOU-AAAA-NNNNN`, date, livreur,
+  véhicule repris du livreur, commentaire). Ordre de passage modifiable, ajout / retrait de BL, **feuille de chargement**
+  (total par article pour le camion) et **feuille de route** (arrêts, adresse, téléphone, pièces, montant, case
+  signature) en PDF. Départ, puis pour chaque BL « Livré » (réceptionnaire, somme remise au livreur et mode) ou
+  « Non livré » (motif obligatoire). Au retour, la tournée ne se termine que si chaque BL a un résultat ; le total à
+  remettre par mode (espèces, chèques, traites) est affiché. Un BL non livré redevient « à livrer » pour une prochaine
+  tournée. Un BL dans une tournée ouverte, ou déjà livré, ne peut pas être annulé.
+- **Livreurs** et **rôle « Livreur »** : un livreur peut être relié à un compte utilisateur du nouveau rôle. Ce compte
+  arrive directement sur « Mes livraisons » (page faite pour le téléphone : appeler, itinéraire, articles, Livré / Non
+  livré) et ne voit **que ses tournées**, aucune autre page. Tout est noté au journal.
+- **Les BL validés avant S38 ne sont pas « à livrer »** (suivi vide, aucune écriture en base) ; tout BL validé depuis
+  commence à « À livrer ». Les livraisons ne touchent ni au stock (sorti à la validation du BL) ni à la comptabilité.
+- **Migration `S38Livraisons`** : tables `Livreurs`, `Tournees`, colonnes de suivi sur `BonsLivraison`,
+  `Articles.Emplacement`, 1 réglage. Aucune donnée existante modifiée. Script : `docs/migrations/S38-livraisons.sql`.
+  **Base remplie : à appliquer à la main AVANT de déployer** (après S34 → S37). Jamais sans accord.
+- **Supposé, à confirmer** : l'argent remis au livreur est noté pour contrôler la caisse au retour, mais le règlement
+  reste à saisir sur la facture (pas de règlement automatique, car un BL n'est pas toujours facturé) ; les tournées sont
+  organisées par Admin, Vente et Stock ; pas de géolocalisation ni de photo de signature (le lien « Itinéraire » ouvre
+  Google Maps sur l'adresse du client).
+- **Vérifié** : 7 tests (bons à livrer, BL validé, tournée complète, double affectation, droits du livreur, annulation
+  refusée, PDF et chargement), 2 tests de droits HTTP (redirection du livreur, refus partout ailleurs), 1 test
+  PostgreSQL, 1100 tests SQLite, 98 PostgreSQL ; parcours navigateur réel (compte livreur → fiche livreur → 2 BL
+  validés → bon de préparation → tournée TOU-2026-00001, ordre inversé, chargement et feuille de route en PDF → départ →
+  le livreur sur iPhone : Livré avec 20,5 DT espèces, Non livré « Magasin fermé », /Factures refusé → retour → le BL non
+  livré revient à livrer) ; robots sans problème.
+
+### S39 – Pilotage : marges, commissions, produits dormants (2026-12-23, branche `s39-pilotage` créée depuis `s38-livraisons`)
+- **Coût figé à la validation** : chaque ligne de facture garde le coût moyen pondéré de l'article au moment de la
+  validation (`LignesFacture.CoutUnitaire`), et la facture garde le commercial du client (`Factures.CommercialId`).
+- **Marges** (« Pilotage > Marges », administrateur seulement) : sur une période, par article, client, catégorie ou
+  commercial : quantité, CA HT net (remise globale déduite, avoirs validés déduits), coût des ventes (un avoir avec
+  retour en stock rend son coût), marge et taux ; export Excel. Factures d'avant S39 : coût moyen actuel de l'article,
+  marqué « * estimé ».
+- **Commerciaux et commissions** (administrateur) : fiche commercial (nom, téléphone, taux de commission), attribution
+  sur la fiche client, tableau de la période : facturé HT, avoirs, encaissé HT, taux, commission. Réglage : commission sur
+  le **facturé** (avoirs déduits, par défaut) ou sur l'**encaissé** (règlements non annulés ni impayés, retenue comprise,
+  ramenés au HT).
+- **Produits dormants** (« Stock > Produits dormants », rôles Stock et Admin) : articles en stock sans aucune vente (facture
+  directe ou BL) depuis N jours (réglage, 90 par défaut), triés par valeur immobilisée au coût.
+- **Migration `S39Pilotage`** : table `Commerciaux`, colonnes `Clients.CommercialId`, `Factures.CommercialId`,
+  `LignesFacture.CoutUnitaire`, 2 réglages (le délai « dormant » vaut 90 pour la société déjà enregistrée). Aucune donnée
+  existante modifiée. Script : `docs/migrations/S39-pilotage.sql`. **Base remplie : à la main AVANT de déployer** (après
+  S34 → S38). Jamais sans accord.
+- **Supposé, à confirmer** : la marge se calcule au coût moyen pondéré (pas au dernier prix d'achat) ; pour une facture
+  issue d'un BL, le coût est celui du jour de la facture (pas du BL) ; les factures d'avant S39 sont attribuées au
+  commercial **actuel** du client ; la commission est un pourcentage unique par commercial (pas de barème par article ni
+  d'objectif) ; marges et commissions sont réservées à l'administrateur.
+- **Vérifié** : 5 tests (coût et commercial figés, marge avec avoir et retour, coût estimé, commission facturé puis
+  encaissé, dormants), 1 test de droits, 1106 tests SQLite, 98 PostgreSQL ; parcours navigateur réel (commercial Karim à
+  2,5 % → attribué au client → marges par article et par client, export Excel → commission 1,575 DT sur 63,000 DT net) ;
+  robots 117, 61 et 47 écrans sans problème. Correction au passage : un test S35 dépendait de l'ordre d'exécution
+  (licence QuestPDF), il passe désormais seul.
+
+### S40 – Application terrain des commerciaux et portail des clients revendeurs (2026-12-23, branche `s40-terrain-portail` créée depuis `s39-pilotage`)
+- **Deux nouveaux rôles** : « Commercial » (commercial sur le terrain) et « Client » (revendeur). **Sécurité renforcée** :
+  toute page sans règle propre (accueil, recherche, rapports…) est désormais réservée aux rôles internes (Admin, Vente,
+  Stock) ; un livreur, un commercial ou un client n'ouvre que son espace. Après connexion, chacun arrive sur son espace ;
+  la page « Accès refusé » le renvoie au bon endroit.
+- **Terrain** (« Mes clients », pensé pour le téléphone) : le commercial relié à sa fiche (Pilotage > Commerciaux, champ
+  « Compte ») ne voit **que ses clients** (encours, commandes en attente, bouton d'appel). Fiche client : reste à payer,
+  échu, crédit disponible, factures à payer, dernières commandes, et **prise de commande** (recherche, +/−, « +1 carton »,
+  total estimé). Admin et ventes voient tous les clients.
+- **Portail client** (réglage « Ouvrir le portail aux clients », fermé par défaut) : l'administrateur relie un compte
+  « Client » à sa fiche (Utilisateurs > Accès au portail). Le client voit son solde, ses factures à payer et réglées
+  (PDF), ses commandes, et **commande en ligne** à ses prix. Il ne voit jamais les autres clients (404).
+- **Mêmes règles qu'au bureau** : prix recalculés par le serveur (tarif, grille, prix dégressifs, remise du client ; le prix
+  envoyé par le téléphone est ignoré), stock contrôlé sans réservation, plafond de crédit (en mode blocage : refus, seul un
+  administrateur passe outre depuis le bureau). La commande arrive **« En attente »** avec une étiquette « Commercial
+  terrain » ou « Portail client » ; le bureau la confirme comme d'habitude. Chaque commande est notée au journal.
+- **Migration `S40TerrainPortail`** : colonnes `Clients.UtilisateurPortailId` (unique), `CommandesClient.Origine` (0 =
+  bureau pour l'existant), réglage `PortailClientsActif` (faux). Aucune donnée existante modifiée. Script :
+  `docs/migrations/S40-terrain-portail.sql`. **Base remplie : à la main AVANT de déployer** (après S34 → S39). Jamais
+  sans accord.
+- **Supposé, à confirmer** : le commercial ne voit pas les prix d'achat ni les marges ; il ne peut ni modifier la remise ni
+  passer outre le plafond ; la disponibilité montrée au client est indicative (« En stock », « Stock limité », « Sur
+  commande ») sans quantité exacte ; un compte client = une seule fiche client ; pas d'application à installer (site web
+  adapté au téléphone, utilisable hors bureau avec une connexion internet ; pas de mode hors ligne).
+- **Vérifié** : 4 tests de service (prix serveur + remise, regroupement des lignes, stock, article inactif, plafond
+  bloquant, catalogue), 3 tests HTTP de cloisonnement (commercial limité à ses clients y compris en envoi forgé, client
+  limité à ses factures, portail fermé, pages internes refusées, lien admin), 1 test PostgreSQL (marge au millime,
+  commande portail, compte unique), 1113 tests SQLite et 99 PostgreSQL ; parcours réel sur iPhone simulé (commercial :
+  liste → fiche → filtre « hdmi » → +1 carton → CC-2026-00010 ; client : solde, PDF de facture, facture d'un autre client
+  refusée, commande CC-2026-00011 ; plafond bloquant vérifié) ; robots 124, 67 et 47 écrans sans problème. Corrigés au
+  passage : lien PDF mal formé dans la liste des factures, libellés des indicateurs collés à la valeur sur téléphone.

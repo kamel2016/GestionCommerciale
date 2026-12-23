@@ -10,7 +10,25 @@ namespace GestionCommerciale.Securite
         public const string Admin = "Admin";
         public const string Vente = "Vente";
         public const string Stock = "Stock";
-        public static readonly string[] Tous = { Admin, Vente, Stock };
+        /// <summary>S38 : chauffeur-livreur, ne voit que ses tournées (dossier /Chauffeur).</summary>
+        public const string Livreur = "Livreur";
+        /// <summary>S40 : commercial terrain, ne voit que ses clients (dossier /Terrain).</summary>
+        public const string Commercial = "Commercial";
+        /// <summary>S40 : client revendeur, ne voit que son propre compte (dossier /Portail).</summary>
+        public const string Client = "Client";
+        public static readonly string[] Tous = { Admin, Vente, Stock, Livreur, Commercial, Client };
+
+        /// <summary>Politique par défaut des pages internes : les rôles de l'entreprise (ni livreur, ni commercial terrain, ni client).</summary>
+        public const string Interne = "Interne";
+        /// <summary>Toute personne connectée (déconnexion, page de refus, logo).</summary>
+        public const string Connecte = "Connecte";
+        public const string Terrain = "Terrain";
+        public const string Portail = "Portail";
+
+        /// <summary>Politique d'organisation des livraisons (dossier /Livraisons) : administration, ventes et stock.</summary>
+        public const string Livraisons = "Livraisons";
+        /// <summary>Politique de la page du livreur (dossier /Chauffeur).</summary>
+        public const string Chauffeur = "Chauffeur";
     }
 
     /// <summary>Handlers POST d'une page réservés à l'administrateur (ex. « Valider »), quel que soit le rôle qui peut voir la page.</summary>
@@ -68,17 +86,31 @@ namespace GestionCommerciale.Securite
 
             services.AddAuthorization(o =>
             {
-                o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+                // S40 : des personnes extérieures (clients du portail) et des rôles restreints (livreur, commercial terrain) peuvent se
+                // connecter. Toute page SANS règle propre (accueil, recherche, rapports…) est donc réservée aux rôles internes.
+                o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireRole(Roles.Admin, Roles.Vente, Roles.Stock).Build();
+                o.AddPolicy(Roles.Interne, p => p.RequireRole(Roles.Admin, Roles.Vente, Roles.Stock));
+                o.AddPolicy(Roles.Connecte, p => p.RequireAuthenticatedUser());
+                o.AddPolicy(Roles.Terrain, p => p.RequireRole(Roles.Admin, Roles.Vente, Roles.Commercial));
+                o.AddPolicy(Roles.Portail, p => p.RequireRole(Roles.Client));
                 o.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
                 o.AddPolicy(Roles.Vente, p => p.RequireRole(Roles.Admin, Roles.Vente));
                 o.AddPolicy(Roles.Stock, p => p.RequireRole(Roles.Admin, Roles.Stock));
+                o.AddPolicy(Roles.Livraisons, p => p.RequireRole(Roles.Admin, Roles.Vente, Roles.Stock));   // S38
+                o.AddPolicy(Roles.Chauffeur, p => p.RequireRole(Roles.Admin, Roles.Stock, Roles.Livreur));
             });
 
             services.AddRazorPages(o =>
                 {
-                    foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal", "/Import" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
+                    foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal", "/Import", "/Tarifs", "/Pilotage" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
                     foreach (var dossier in new[] { "/Clients", "/Devis", "/Courriel", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
-                    foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
+                    foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock", "/Achats" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
+                    o.Conventions.AuthorizeFolder("/Livraisons", Roles.Livraisons);   // S38
+                    o.Conventions.AuthorizeFolder("/Chauffeur", Roles.Chauffeur);
+                    o.Conventions.AuthorizeFolder("/Terrain", Roles.Terrain);     // S40
+                    o.Conventions.AuthorizeFolder("/Portail", Roles.Portail);
+                    o.Conventions.AuthorizeFolder("/Compte", Roles.Connecte);
+                    o.Conventions.AuthorizePage("/Privacy", Roles.Connecte);
                     o.Conventions.AllowAnonymousToPage("/Compte/Connexion");
                     o.Conventions.AllowAnonymousToPage("/Compte/AccesRefuse");
                     o.Conventions.AllowAnonymousToPage("/Installation");

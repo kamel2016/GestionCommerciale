@@ -19,7 +19,7 @@
     <div>
         <div class="doc-type">Commande client</div>
         <div class="doc-numero">
-            <h1>@cmd.NumeroCommande</h1>
+            <h1>@cmd.NumeroCommande @if (cmd.Origine != GestionCommerciale.Models.OrigineCommande.Bureau) { <span class="statut statut-info align-middle">@cmd.Origine.Libelle()</span> }</h1>
             <span class="@cachet">@cmd.Statut.Libelle()</span>
         </div>
     </div>
@@ -111,7 +111,12 @@
     </div>
     <div class="panel-body">
         <table class="totaux">
-            <tr><td>Total HT</td><td>@FormatMontants.Dinars(cmd.MontantHT) DT</td></tr>
+            @if (cmd.MontantRemiseGlobale > 0)
+            {
+                <tr><td>Total HT brut</td><td>@FormatMontants.Dinars(cmd.MontantHTBrut) DT</td></tr>
+                <tr><td>Remise @cmd.TauxRemiseGlobale.ToString("0.##", new System.Globalization.CultureInfo("fr-FR")) %</td><td>− @FormatMontants.Dinars(cmd.MontantRemiseGlobale) DT</td></tr>
+            }
+            <tr><td>Total HT@(cmd.MontantRemiseGlobale > 0 ? " net" : "")</td><td>@FormatMontants.Dinars(cmd.MontantHT) DT</td></tr>
             <tr><td>TVA</td><td>@FormatMontants.Dinars(cmd.MontantTVA) DT</td></tr>
             <tr class="total-final"><td>Total TTC</td><td>@FormatMontants.Dinars(cmd.MontantTTC) DT</td></tr>
         </table>

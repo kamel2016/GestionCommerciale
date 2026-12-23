@@ -77,7 +77,10 @@ namespace GestionCommerciale.Models
         public string? Commentaire { get; set; }
 
         [StringLength(50)]
-        public string? Reference { get; set; }   // ex: "BR-2026-0012", "BL-2026-0034"
+        public string? Reference { get; set; }
+
+        /// <summary>S37 : dépôt concerné (null : mouvement antérieur aux dépôts, dépôt principal).</summary>
+        public int? DepotId { get; set; }   // ex: "BR-2026-0012", "BL-2026-0034"
 
         // ============================================
         // CONCURRENCE OPTIMISTE — Lot 1

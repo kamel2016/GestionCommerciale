@@ -1,11 +1,16 @@
 ﻿@page
 @{
     ViewData["Title"] = "Accès refusé";
+    // S40 : chaque rôle repart vers SON espace (un client ou un commercial n'a pas d'accueil interne).
+    var (cible, libelle) = User.IsInRole("Admin") || User.IsInRole("Vente") || User.IsInRole("Stock") ? ("/Index", "Retour à l'accueil")
+        : User.IsInRole("Livreur") ? ("/Chauffeur/Index", "Mes livraisons")
+        : User.IsInRole("Commercial") ? ("/Terrain/Index", "Mes clients")
+        : User.IsInRole("Client") ? ("/Portail/Index", "Mon compte") : ("/Index", "Retour à l'accueil");
 }
 
 <div class="vide panel">
     <i class="fa-solid fa-lock" aria-hidden="true"></i>
     <h1 class="h3 vide-titre">Accès refusé</h1>
-    <p class="mb-0">Votre compte n'a pas le droit de faire cette action. Voyez l'administrateur.</p>
-    <a asp-page="/Index" class="btn btn-secondary">Retour à l'accueil</a>
+    <p class="mb-0">Votre compte n'a pas le droit d'ouvrir cette page. Voyez l'administrateur si vous en avez besoin.</p>
+    <a asp-page="@cible" class="btn btn-secondary">@libelle</a>
 </div>

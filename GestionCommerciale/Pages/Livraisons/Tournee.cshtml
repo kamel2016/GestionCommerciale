@@ -1,0 +1,134 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Livraisons.TourneeModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@using GestionCommerciale.Models.Enums
+@{
+    var t = Model.Tournee;
+    ViewData["Title"] = "Tournée " + t.Numero;
+    var (classe, texte) = GestionCommerciale.Pages.Livraisons.IndexModel.Statut(t.Statut);
+    var ouverte = t.Statut is StatutTournee.Planifiee or StatutTournee.EnCours;
+    var bons = t.Bons.OrderBy(b => b.OrdreTournee).ToList();
+    var encaisse = bons.Where(b => b.MontantEncaisse != null).GroupBy(b => b.ModeEncaissement!.Value).ToList();
+}
+
+<header class="page-head">
+    <div>
+        <h1>Tournée <span class="numero-doc">@t.Numero</span> <span class="statut @classe">@texte</span></h1>
+        <p class="page-sous-titre">@t.Date.ToString("dddd d MMMM yyyy") – @t.Livreur.Nom @(t.Livreur.Telephone != null ? "(" + t.Livreur.Telephone + ")" : "") @(t.Vehicule != null ? "– " + t.Vehicule : "")</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page-handler="Chargement" asp-route-id="@t.Id" class="btn btn-secondary" target="_blank"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Feuille de chargement</a>
+        <a asp-page-handler="FeuilleDeRoute" asp-route-id="@t.Id" class="btn btn-secondary" target="_blank"><i class="fa-solid fa-route" aria-hidden="true"></i>Feuille de route</a>
+        @if (t.Statut == StatutTournee.Planifiee)
+        {
+            <form method="post" asp-page-handler="Demarrer" asp-route-id="@t.Id" class="m-0"><button class="btn btn-primary"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>Départ</button></form>
+            <form method="post" asp-page-handler="Annuler" asp-route-id="@t.Id" class="m-0"><button class="btn btn-outline-danger" onclick="return confirm('Annuler cette tournée ? Ses bons redeviennent à livrer.');">Annuler la tournée</button></form>
+        }
+        @if (t.Statut == StatutTournee.EnCours)
+        {
+            <form method="post" asp-page-handler="Terminer" asp-route-id="@t.Id" class="m-0"><button class="btn btn-primary"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>Retour : terminer la tournée</button></form>
+        }
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Arrêts</span><span class="kpi-valeur">@bons.Count</span></div>
+    <div class="kpi"><span class="kpi-libelle">Livrés</span><span class="kpi-valeur">@bons.Count(b => b.StatutLivraison == StatutLivraison.Livree)</span></div>
+    <div class="kpi"><span class="kpi-libelle">Non livrés</span><span class="kpi-valeur">@bons.Count(b => b.StatutLivraison == StatutLivraison.Echec)</span></div>
+    <div class="kpi"><span class="kpi-libelle">Encaissé par le livreur</span><span class="kpi-valeur">@FormatMontants.Dinars(bons.Sum(b => b.MontantEncaisse ?? 0)) DT</span></div>
+</div>
+@if (encaisse.Any())
+{
+    <p class="text-muted">À remettre au retour : @string.Join(" ; ", encaisse.Select(g => $"{g.Key.Libelle()} {FormatMontants.Dinars(g.Sum(b => b.MontantEncaisse!.Value))} DT ({g.Count()})")). Les règlements se saisissent ensuite sur les factures.</p>
+}
+@if (t.Commentaire != null) { <p><strong>Commentaire :</strong> @t.Commentaire</p> }
+
+<section class="tableau mb-4">
+    @if (!bons.Any())
+    {
+        <div class="vide"><p class="vide-titre">Aucun arrêt</p><p>Ajoutez des bons de livraison ci-dessous.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>N°</th><th>BL</th><th>Client</th><th class="text-end">Pièces</th><th class="text-end">Montant HT</th><th>Résultat</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var b in bons)
+                    {
+                        <tr>
+                            <td><strong>@b.OrdreTournee</strong></td>
+                            <td>@if (User.IsInRole("Admin") || User.IsInRole("Vente")) { <a asp-page="/BonsLivraison/Details" asp-route-id="@b.ID" class="numero-doc">@b.Numero</a> } else { <span class="numero-doc">@b.Numero</span> }</td>
+                            <td>@b.Client?.NomComplet<div class="form-text mt-0">@string.Join(", ", new[] { b.Client?.Adresse, b.Client?.Ville }.Where(x => !string.IsNullOrWhiteSpace(x))) @if (b.Client?.Telephone != null) { <a href="tel:@b.Client.Telephone">@b.Client.Telephone</a> }</div></td>
+                            <td class="text-end">@FormatMontants.Entier(b.Lignes.Sum(l => l.Quantite))</td>
+                            <td class="text-end montant">@FormatMontants.Dinars(b.TotalHT)</td>
+                            <td>
+                                @switch (b.StatutLivraison)
+                                {
+                                    case StatutLivraison.Livree:
+                                        <span class="statut statut-ok">Livré</span>
+                                        <div class="form-text mt-0">@b.DateLivraisonEffective?.ToString("HH:mm") @(b.Receptionnaire != null ? "– reçu par " + b.Receptionnaire : "") @(b.MontantEncaisse != null ? $"– {FormatMontants.Dinars(b.MontantEncaisse.Value)} DT ({b.ModeEncaissement!.Value.Libelle()})" : "")</div>
+                                        break;
+                                    case StatutLivraison.Echec:
+                                        <span class="statut statut-annule">Non livré</span><div class="form-text mt-0">@b.MotifEchec</div>
+                                        break;
+                                    default:
+                                        <span class="statut statut-neutre">À livrer</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (ouverte)
+                                {
+                                    @if (t.Statut == StatutTournee.Planifiee)
+                                    {
+                                        <form method="post" asp-page-handler="Deplacer" asp-route-id="@t.Id" class="d-inline"><input type="hidden" name="bon" value="@b.ID" /><input type="hidden" name="sens" value="-1" /><button class="btn btn-sm btn-secondary" aria-label="Monter @b.Numero">↑</button></form>
+                                        <form method="post" asp-page-handler="Deplacer" asp-route-id="@t.Id" class="d-inline"><input type="hidden" name="bon" value="@b.ID" /><input type="hidden" name="sens" value="1" /><button class="btn btn-sm btn-secondary" aria-label="Descendre @b.Numero">↓</button></form>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#resultat-@b.ID" aria-expanded="false">Résultat</button>
+                                    @if (b.StatutLivraison != StatutLivraison.Livree)
+                                    {
+                                        <form method="post" asp-page-handler="Retirer" asp-route-id="@t.Id" class="d-inline"><input type="hidden" name="bon" value="@b.ID" /><button class="btn btn-sm btn-outline-danger" aria-label="Retirer @b.Numero">×</button></form>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                        @if (ouverte)
+                        {
+                            <tr class="collapse" id="resultat-@b.ID">
+                                <td colspan="7">
+                                    <partial name="_ResultatLivraison" model="b" />
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (ouverte && Model.ALivrer.Any())
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Ajouter des bons à livrer</h2></div>
+        <form method="post" asp-page-handler="Ajouter" asp-route-id="@t.Id" class="panel-body">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th></th><th>BL</th><th>Client</th><th>Ville</th><th class="text-end">Montant HT</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.ALivrer)
+                        {
+                            <tr><td><input type="checkbox" name="bons" value="@b.ID" class="form-check-input" aria-label="Ajouter @b.Numero" /></td><td class="numero-doc">@b.Numero</td><td>@b.Client?.NomComplet</td><td>@b.Client?.Ville</td><td class="text-end montant">@FormatMontants.Dinars(b.TotalHT)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-secondary">Ajouter à la tournée</button>
+        </form>
+    </section>
+}

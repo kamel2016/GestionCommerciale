@@ -35,6 +35,15 @@ namespace GestionCommerciale.Models
         [Display(Name = "Nom / Raison sociale")]
         public string Nom { get; set; } = string.Empty;
 
+        /// <summary>S39 : commercial qui suit ce client (facultatif).</summary>
+        [Display(Name = "Commercial")]
+        public int? CommercialId { get; set; }
+        public Commercial? Commercial { get; set; }
+
+        /// <summary>S40 : compte du portail client (AspNetUsers.Id, rôle Client), facultatif.</summary>
+        [StringLength(450)]
+        public string? UtilisateurPortailId { get; set; }
+
         [StringLength(100)]
         [Display(Name = "Prénom")]
         public string? Prenom { get; set; }
@@ -93,6 +102,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Remise par défaut (%)")]
         [Range(0, 100)]
         public decimal RemiseDefaut { get; set; } = 0;
+
+        /// <summary>S34 : grille tarifaire du client (utilisée seulement si les grilles sont activées dans les paramètres).</summary>
+        [Display(Name = "Grille tarifaire")]
+        public int? GrilleTarifaireId { get; set; }
+        public GrilleTarifaire? GrilleTarifaire { get; set; }
 
         // ============================================
         // STATUT ET AUDIT

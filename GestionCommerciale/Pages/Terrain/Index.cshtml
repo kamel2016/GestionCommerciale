@@ -1,0 +1,49 @@
+﻿@page
+@model GestionCommerciale.Pages.Terrain.IndexModel
+@{
+    ViewData["Title"] = "Mes clients";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Mes clients</h1>
+        <p class="page-sous-titre">@(Model.NomCommercial != null ? Model.NomCommercial + " · " : "")@Model.Total client(s). Touchez un client pour voir son compte et prendre une commande.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+
+@if (Model.SansFiche)
+{
+    <div class="vide panel"><p class="vide-titre">Compte non relié</p><p>Votre compte n'est relié à aucune fiche commercial active. Demandez à l'administrateur de le relier (Pilotage &gt; Commerciaux).</p></div>
+}
+else
+{
+    <form method="get" class="mb-3">
+        <input type="search" name="Q" value="@Model.Q" class="form-control form-control-lg" placeholder="Chercher un client (nom, code, ville)" aria-label="Chercher un client" />
+    </form>
+    @if (!Model.Clients.Any())
+    {
+        <div class="vide panel"><p class="vide-titre">Aucun client</p><p>@(string.IsNullOrWhiteSpace(Model.Q) ? "Aucun client ne vous est encore attribué." : "Aucun client ne correspond à la recherche.")</p></div>
+    }
+    <ul class="terrain-clients">
+        @foreach (var c in Model.Clients)
+        {
+            var depasse = c.Plafond > 0 && c.Encours > c.Plafond;
+            <li class="panel">
+                <a asp-page="/Terrain/Client" asp-route-id="@c.Id" class="terrain-client">
+                    <span class="terrain-client-nom">@c.Nom</span>
+                    <span class="text-muted small">@c.Code@(c.Ville != null ? " · " + c.Ville : "")</span>
+                    <span class="terrain-client-chiffres">
+                        <span>Encours <strong class="@(depasse ? "text-danger" : "")">@FormatMontants.Dinars(c.Encours) DT</strong>@(c.Plafond > 0 ? " / " + FormatMontants.Dinars(c.Plafond) : "")</span>
+                        @if (c.CommandesEnAttente > 0) { <span class="statut statut-attente">@c.CommandesEnAttente en attente</span> }
+                    </span>
+                </a>
+                @if (!string.IsNullOrWhiteSpace(c.Telephone))
+                {
+                    <a href="tel:@c.Telephone.Replace(" ", "")" class="btn btn-secondary terrain-appel" aria-label="Appeler @c.Nom"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
+                }
+            </li>
+        }
+    </ul>
+}

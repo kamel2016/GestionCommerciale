@@ -155,6 +155,12 @@
                             <input asp-for="Nouveau.Banque" class="form-control" />
                         </div>
 
+                        <div class="mb-3" id="bloc-echeance">
+                            <label asp-for="Nouveau.DateEcheance" class="form-label">Échéance (chèque daté ou traite)</label>
+                            <input asp-for="Nouveau.DateEcheance" type="date" class="form-control" />
+                            <div class="form-text">Vide : la date du règlement. L'effet entre dans le portefeuille des <a asp-page="Portefeuille">chèques et traites</a>.</div>
+                        </div>
+
                         <div class="mb-3">
                             <label asp-for="Nouveau.Note" class="form-label">Note</label>
                             <textarea asp-for="Nouveau.Note" class="form-control" rows="2"></textarea>
@@ -194,6 +200,7 @@
                             <th>Mode</th>
                             <th>Référence</th>
                             <th>Banque</th>
+                            <th>Suivi</th>
                             <th class="text-end">Encaissé</th>
                             <th class="text-end">Retenue</th>
                             <th>Certificat</th>
@@ -203,7 +210,7 @@
                     <tbody>
                         @if (!Model.Reglements.Any())
                         {
-                            <tr><td colspan="8" class="text-center text-muted py-3">Aucun règlement.</td></tr>
+                            <tr><td colspan="9" class="text-center text-muted py-3">Aucun règlement.</td></tr>
                         }
                         @foreach (var r in Model.Reglements)
                         {
@@ -212,6 +219,14 @@
                                 <td>@r.Mode.Libelle()</td>
                                 <td>@r.Reference</td>
                                 <td>@r.Banque</td>
+                                <td class="small">
+                                    @if (r.Etat != null && !r.Annule)
+                                    {
+                                        @r.Etat.Value.Libelle()
+                                        @if (r.Etat == EtatEffet.EnPortefeuille && r.DateEcheance != null) { <text> – échéance @r.DateEcheance.Value.ToString("dd/MM/yyyy")</text> }
+                                        @if (r.NumeroRemise != null) { <text> – @r.NumeroRemise</text> }
+                                    }
+                                </td>
                                 <td class="text-end">@r.Montant.ToString("N3")</td>
                                 <td class="text-end">@r.MontantRetenueSource.ToString("N3")</td>
                                 <td>@r.ReferenceCertificat</td>
@@ -255,4 +270,12 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+    (function () {   // S35 : l'échéance ne concerne que les chèques et les traites
+        const mode = document.getElementById('Nouveau_Mode'), bloc = document.getElementById('bloc-echeance');
+        if (!mode || !bloc) return;
+        const maj = () => bloc.hidden = !['@((int)ModeReglement.Cheque)', '@((int)ModeReglement.Traite)'].includes(mode.value);
+        mode.addEventListener('change', maj); maj();
+    })();
+    </script>
 }

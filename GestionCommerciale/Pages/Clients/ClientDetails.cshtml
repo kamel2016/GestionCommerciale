@@ -78,9 +78,23 @@
                 </dd>
                 <dt>Matricule fiscal</dt><dd>@Texte(c.MatriculeFiscale)</dd>
                 <dt>Retenue à la source</dt><dd>@(c.SoumisRetenueSource ? $"Oui, taux {c.TauxRetenueSource.ToString("0.##", fr)} %" : "Non")</dd>
-                <dt>Plafond de crédit</dt><dd class="montant">@Montant(c.PlafondCredit)</dd>
+                <dt>Plafond de crédit</dt><dd class="montant">@(c.PlafondCredit > 0 ? Montant(c.PlafondCredit) : "Aucun")</dd>
+                @if (Model.Encours is { } e)
+                {
+                    <dt>Encours</dt>
+                    <dd class="montant">
+                        <span class="@(e.Depasse ? "text-danger fw-semibold" : "")">@Montant(e.Total)</span>
+                        @if (e.Depasse) { <span class="statut statut-annule ms-1">Plafond dépassé</span> }
+                        else if (e.Disponible is { } dispo) { <span class="form-text d-block mt-0">Disponible : @Montant(dispo)</span> }
+                        <span class="form-text d-block mt-0">Factures non soldées @Montant(e.FacturesNonSoldees) · BL non facturés @Montant(e.LivraisonsNonFacturees)@(e.EffetsNonEncaisses > 0 ? " · effets non encaissés " + Montant(e.EffetsNonEncaisses) : "")@(e.CommandesEnCours > 0 ? " · commandes à livrer " + Montant(e.CommandesEnCours) : "")</span>
+                    </dd>
+                }
                 <dt>Délai de paiement</dt><dd>@c.DelaiPaiement jours</dd>
                 <dt>Remise par défaut</dt><dd>@c.RemiseDefaut.ToString("0.##", fr) %</dd>
+                @if (Model.Fiche.Grille != null)
+                {
+                    <dt>Grille tarifaire</dt><dd>@Model.Fiche.Grille</dd>
+                }
             </dl>
         </div>
     </section>

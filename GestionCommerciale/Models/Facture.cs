@@ -14,6 +14,10 @@ namespace GestionCommerciale.Models
         public int? ClientId { get; set; }
         public Client Client { get; set; } = null!;
         public int? BonLivraisonId { get; set; }
+
+        /// <summary>S39 : commercial du client au moment de la validation (vide si aucun).</summary>
+        public int? CommercialId { get; set; }
+        public Commercial? Commercial { get; set; }
         public StatutFacture Statut { get; set; }
 
         /// <summary>

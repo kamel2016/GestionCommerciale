@@ -23,7 +23,7 @@ namespace GestionCommerciale.Pages.Devis
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var devis = ModelState.IsValid ? await Saisie.ConstruireAsync(_db, ModelState) : null;
+            var devis = ModelState.IsValid ? await Saisie.ConstruireAsync(_db, ModelState, User.IsInRole(Securite.Roles.Admin)) : null;
             if (devis == null)
             {
                 Listes = await DevisListes.ChargerAsync(_db, Saisie.ClientId);

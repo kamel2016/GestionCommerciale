@@ -1,4 +1,4 @@
-using GestionCommerciale.Data;
+﻿using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -39,7 +39,15 @@ namespace GestionCommerciale.Pages.Fournisseurs
             TotalReceptionsValidees = (await _db.BonsReception.AsNoTracking()
                 .Where(b => b.FournisseurId == f.Id && (b.Statut == StatutBonReception.Valide || b.Statut == StatutBonReception.Liquide))
                 .Select(b => b.MontantTTC).ToListAsync()).Sum();
+            // S36 : dette envers le fournisseur
+            ResteAPayer = (await _db.FacturesAchat.AsNoTracking()
+                .Where(x => x.FournisseurId == f.Id && x.Statut == Models.StatutFactureAchat.Enregistree)
+                .Select(x => new { x.NetAPayer, x.MontantPaye }).ToListAsync()).Sum(x => Math.Max(0, x.NetAPayer - x.MontantPaye));
+            BonsAFacturer = await _db.BonsReception.CountAsync(b => b.FournisseurId == f.Id && b.Statut == StatutBonReception.Valide && b.FactureAchatId == null);
             return Page();
         }
+
+        public decimal ResteAPayer { get; private set; }
+        public int BonsAFacturer { get; private set; }
     }
 }
