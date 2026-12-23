@@ -45,6 +45,7 @@
         <div class="form-text">Si un client existant est choisi ci-dessus, ces champs sont ignorés. Le code client est généré automatiquement.</div>
     </details>
 
+    <partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "#lignes", ["Ajouter"] = "#ajouter" }' />
     <table class="table" id="lignes">
         <thead>
             <tr><th>Article</th><th style="width:140px">Quantité</th><th style="width:60px"></th></tr>

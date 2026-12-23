@@ -32,3 +32,14 @@
         });
     });
 })();
+
+// S32 : touche « / » = aller au champ de recherche du menu (sauf pendant une saisie).
+document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    var champ = document.getElementById('recherche-globale');
+    if (!champ || champ.offsetParent === null) return;
+    e.preventDefault();
+    champ.focus();
+});

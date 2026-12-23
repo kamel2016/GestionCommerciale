@@ -656,3 +656,14 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   ventes), avec infobulle par mois et tableau des chiffres.
 - **Corrigé** : la page d'envoi par e-mail montrait à un vendeur un lien vers les Paramètres (accès refusé) : réservé à l'administrateur.
 - **Vérifié** : 1048 tests SQLite, robots de navigation (86 écrans administrateur, 51 vente, 31 stock : aucune erreur), 50 captures relues.
+
+### S32 – Recherche globale et saisie rapide (2026-12-23, branche `s32-recherche` créée depuis `s31-design`)
+- **Recherche globale** : champ en haut du menu (touche « / » pour y aller) et page Recherche : clients, devis, commandes,
+  BL, factures, avoirs pour les profils Admin et Vente ; articles, fournisseurs, commandes fournisseur, réceptions pour Admin et
+  Stock. Un numéro de document, un code-barres, une référence ou un code client trouvé tel quel ouvre directement sa fiche.
+- **Saisie rapide des lignes** (devis, facture directe, brouillon de facture, commande fournisseur) : code-barres, référence ou
+  début de désignation puis Entrée ; un article déjà présent voit sa quantité augmenter de 1 ; les scans enchaînés d'une
+  douchette sont traités dans l'ordre. Les commandes clients (fenêtre d'ajout existante) ne sont pas concernées.
+- **Limite connue** : la recherche distingue les accents (« zephyr » ne trouve pas « Zéphyr »).
+- **Vérifié** : 3 tests HTTP (droits par profil, ouverture directe, liste des articles actifs), parcours navigateur sur les
+  trois formulaires (3 scans d'affilée = quantité 3, code inconnu signalé), 1051 tests SQLite, 94 PostgreSQL.

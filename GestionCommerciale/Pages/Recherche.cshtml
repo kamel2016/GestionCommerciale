@@ -1,0 +1,61 @@
+﻿@page
+@model GestionCommerciale.Pages.RechercheModel
+@{
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Q) ? "Recherche" : "Recherche : " + Model.Q;
+}
+
+<header class="page-head">
+    <div>
+        <h1>Recherche</h1>
+        <p class="page-sous-titre">Clients, documents, articles et fournisseurs que votre profil peut consulter. Astuce : touche « / » pour chercher depuis n'importe quelle page.</p>
+    </div>
+</header>
+
+<form method="get" class="mb-3" role="search">
+    <div class="champ-recherche recherche-page">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input asp-for="Q" name="q" class="form-control form-control-lg" placeholder="Nom, numéro de document, référence, code-barres…" aria-label="Rechercher" autofocus />
+    </div>
+</form>
+
+@if ((Model.Q ?? "").Trim().Length is > 0 and < 2)
+{
+    <p class="text-muted">Saisissez au moins deux caractères.</p>
+}
+else if (!string.IsNullOrWhiteSpace(Model.Q) && Model.Total == 0)
+{
+    <div class="vide panel">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <div class="vide-titre">Aucun résultat pour « @Model.Q »</div>
+        <p class="mb-0">Vérifiez l'orthographe ou essayez une partie du nom ou du numéro.</p>
+    </div>
+}
+else
+{
+    <div class="resultats-recherche">
+        @foreach (var g in Model.Groupes)
+        {
+            <section class="panel">
+                <div class="panel-head"><h2 class="h6 mb-0"><i class="fa-solid @g.Icone me-2 text-muted" aria-hidden="true"></i>@g.Nom</h2></div>
+                <ul class="liste-resultats">
+                    @foreach (var r in g.Resultats)
+                    {
+                        <li>
+                            <a href="@r.Lien">
+                                <span class="fw-medium">@r.Titre</span>
+                                @if (!string.IsNullOrWhiteSpace(r.Detail))
+                                {
+                                    <span class="text-muted small">@r.Detail</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+                @if (g.Tronque)
+                {
+                    <p class="small text-muted px-3 pb-2 mb-0">Seuls les @GestionCommerciale.Pages.RechercheModel.ParGroupe premiers sont affichés : précisez la recherche.</p>
+                }
+            </section>
+        }
+    </div>
+}
