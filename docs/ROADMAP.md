@@ -1052,3 +1052,23 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 6 tests (cartons traduits en pièces, bon palier, règle en cartons ignorée sans pièces par carton, catégorie
   prioritaire, prix propre prioritaire, désactivé, appliqué au prix de grille, droits et remplacement) ; 1169 tests SQLite,
   100 PostgreSQL ; navigateur : règle « 2 cartons −5 % » créée, prix proposé 0,800 DT à 6 pièces puis 0,760 DT à 12.
+
+### S48 – Trésorerie prévisionnelle (2026-12-23, branche `s48-tresorerie-previsionnelle` créée depuis `s47-remises-quantite`)
+- **Pilotage > Trésorerie** (administrateur) : semaine par semaine (lundi → dimanche, 4, 8, 12 ou 26 semaines), ce qui
+  doit rentrer et sortir, d'après ce que l'application connaît :
+  - entrées : reste dû des factures clients validées (à l'échéance), chèques et traites reçus pas encore encaissés (à leur
+    échéance ; tout de suite s'ils sont échus ou sans échéance) ;
+  - sorties : reste à payer des factures fournisseurs (à l'échéance), chèques et traites remis aux fournisseurs dont
+    l'échéance n'est pas passée.
+- **Solde de départ** (banque + caisse) saisi sur la page : l'application ne connaît pas les comptes bancaires. Graphique du
+  solde en fin de semaine (rouge sous zéro), alerte « le solde passe sous zéro la semaine du… », tableau, et détail d'une
+  semaine au clic (documents cliquables).
+- **Retards** (factures échues non payées) montrés à part ; comptés dans la semaine en cours seulement si on coche
+  « Compter les retards » (prudence : un retard n'est pas une rentrée sûre).
+- Lecture seule, **sans migration**.
+- **Supposé, à confirmer** : une facture client sans échéance est attendue à sa date ; un effet remis à un fournisseur et
+  dont l'échéance est passée est considéré comme débité ; les charges hors application (salaires, loyer, impôts) ne sont pas
+  comptées : à ajouter si utile (saisie de dépenses prévues).
+- **Vérifié** : 4 tests (semaines du lundi, cumul du solde et retards, sources : factures, effets, achats, annulations et
+  effets déjà débités exclus, droits et montant saisi « 1 500,250 ») ; 1173 tests SQLite, 100 PostgreSQL ; navigateur :
+  solde 50 + 59,228 attendus = 109,228, retard de 1,000 compté sur demande, détail de la semaine.

@@ -185,6 +185,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Marges"><i class="fa-solid fa-scale-balanced"></i>Marges</a>
                         a = Actif(new[] { "/pilotage/commissions" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Commissions"><i class="fa-solid fa-user-tie"></i>Commerciaux</a>
+                        a = Actif(new[] { "/pilotage/tresorerie" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Tresorerie"><i class="fa-solid fa-chart-column"></i>Trésorerie</a>
                     }
                     @if (stock)
                     {
