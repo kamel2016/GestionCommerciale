@@ -1096,3 +1096,18 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   jeton obligatoire) ; 1177 tests SQLite, 100 PostgreSQL ; navigateur iPhone réseau coupé : fiche rouverte, commande
   gardée (rien en base), refus « stock » affiché au retour du réseau, commande CC-2026-00005 reçue au retour du réseau,
   envoi direct avec réseau ; 3 robots : 274 écrans sans problème.
+
+### S50 – Tableau de bord « À faire aujourd'hui » (2026-12-23, branche `s50-tableau-de-bord` créée depuis `main`)
+- **Accueil** : une liste d'actions concrètes, chacune avec son nombre, son montant et le lien qui mène à la page où la
+  traiter. Les urgences d'abord (en rouge). Rien n'apparaît s'il n'y a rien à faire (« Rien d'urgent »).
+- **Ventes** : commandes clients à confirmer (urgent s'il y en a des commerciaux ou du portail), clients à relancer
+  (urgent au-delà de 30 jours de retard), devis dont la validité se termine d'ici 3 jours, retours en brouillon,
+  chèques et traites à remettre en banque (échéance d'ici 2 jours ou déjà passée).
+- **Livraisons** : bons validés à livrer (dont sans tournée), livraisons en échec à replanifier (urgent).
+- **Achats et stock** : articles manquants pour les commandes clients en cours (urgent), articles à réapprovisionner,
+  commandes fournisseurs attendues avant aujourd'hui, factures fournisseurs à payer d'ici 7 jours.
+- Chaque profil ne voit que ce qu'il peut ouvrir (ventes, stock, livraisons). Lecture seule, **sans migration**.
+- **Supposé, à confirmer** : les délais (2 jours avant remise, 3 jours pour les devis, 7 jours pour les fournisseurs,
+  30 jours pour l'urgence des relances) sont fixes dans le code ; à passer en paramètres si vous voulez les régler.
+- **Vérifié** : 3 tests (base vide, chaque situation et son ordre, filtre par profil) ; 1180 tests SQLite, 100 PostgreSQL ;
+  navigateur : administrateur, ventes et stock voient chacun leurs lignes, liens valides, page mobile.
