@@ -72,6 +72,7 @@
                                 @(b.MontantEncaisse != null ? $" – {FormatMontants.Dinars(b.MontantEncaisse.Value)} {Lg.DT} ({Lg.T(b.ModeEncaissement!.Value.Libelle())})" : "")
                             }
                             else { @b.MotifEchec }
+                            @if (Model.BonsAvecPreuve.Contains(b.ID)) { <span class="statut statut-ok ms-1">@Lg.T("preuve enregistrée")</span> }
                         </div>
                         <button type="button" class="btn btn-sm btn-link p-0" data-bs-toggle="collapse" data-bs-target="#corriger-@b.ID" aria-expanded="false">@Lg.T("Corriger")</button>
                         <div class="collapse mt-2" id="corriger-@b.ID"><partial name="_ResultatLivraison" model="b" /></div>
@@ -81,3 +82,4 @@
         </div>
     </section>
 }
+<script src="~/js/preuve-livraison.js" asp-append-version="true" defer></script>

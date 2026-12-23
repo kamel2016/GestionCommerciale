@@ -91,6 +91,69 @@
     }
 </section>
 
+<section class="panel mt-4" id="remises-quantite">
+    <div class="panel-head"><h2 class="h6 mb-0">Remises par quantité</h2></div>
+    <div class="panel-body">
+        @if (!p.PrixDegressifsActifs)
+        {
+            <p class="form-text mt-0">Désactivées avec les prix dégressifs : elles sont conservées mais ne changent aucun prix. Activez-les dans les <a asp-page="/Parametres/Index" asp-fragment="tarifs">réglages</a>.</p>
+        }
+        <p class="form-text mt-0">Un pourcentage pour toute une catégorie, sans saisir de prix article par article. Le seuil peut se compter en cartons
+            (articles qui ont un nombre de pièces par carton). Les règles d'une catégorie remplacent celles de « tous les articles » ; un article
+            qui a ses propres prix dégressifs (plus bas) garde ceux-là.</p>
+        <form method="post" asp-page-handler="RemiseQuantite" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="champ" style="min-width:16rem">
+                <label for="RqCategorieId" class="form-label">Catégorie</label>
+                <select asp-for="RqCategorieId" asp-items="Model.Categories" class="form-select"><option value="0">Tous les articles</option></select>
+                <span asp-validation-for="RqCategorieId" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label for="RqSeuil" class="form-label">À partir de</label>
+                <div class="input-group" style="max-width:15rem">
+                    <input asp-for="RqSeuil" class="form-control" type="number" min="1" step="1" />
+                    <select name="RqEnCartons" class="form-select" aria-label="Unité du seuil">
+                        <option value="false" selected="@(!Model.RqEnCartons)">pièces</option>
+                        <option value="true" selected="@Model.RqEnCartons">cartons</option>
+                    </select>
+                </div>
+                <span asp-validation-for="RqSeuil" class="text-danger"></span>
+            </div>
+            <div class="champ">
+                <label for="RqRemise" class="form-label">Remise (%)</label>
+                <input asp-for="RqRemise" class="form-control" type="number" min="0.01" max="99.99" step="0.01" style="max-width:8rem" />
+                <span asp-validation-for="RqRemise" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter la remise</button>
+        </form>
+    </div>
+    @if (Model.RemisesQuantite.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucune remise par quantité</p><p>Exemple : Boissons, −3 % dès 5 cartons, −5 % dès 10 cartons.</p></div>
+    }
+    else
+    {
+        <table class="table align-middle cartes-mobile mb-0">
+            <thead><tr><th scope="col">Catégorie</th><th scope="col" class="text-end">À partir de</th><th scope="col" class="text-end">Remise</th><th scope="col" class="text-end">Articles concernés</th><th scope="col"><span class="visually-hidden">Supprimer</span></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.RemisesQuantite)
+                {
+                    <tr>
+                        <td data-label="Catégorie">@r.Categorie</td>
+                        <td data-label="À partir de" class="text-end">@r.Seuil @(r.EnCartons ? (r.Seuil > 1 ? "cartons" : "carton") : "pièces")</td>
+                        <td data-label="Remise" class="text-end fw-semibold">−@r.Remise.ToString("0.##", fr) %</td>
+                        <td data-label="Articles concernés" class="text-end">@r.NbArticles</td>
+                        <td class="text-end">
+                            <form method="post" asp-page-handler="SupprimerRemiseQuantite" asp-route-id="@r.Id" class="d-inline">
+                                <button type="submit" class="btn btn-secondary btn-icone" title="Supprimer cette remise" aria-label="Supprimer la remise @r.Categorie dès @r.Seuil"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
 <section class="panel mt-4" id="degressifs">
     <div class="panel-head"><h2 class="h6 mb-0">Prix dégressifs</h2></div>
     <div class="panel-body">

@@ -36,6 +36,7 @@
         @if (f.Statut == StatutFacture.Validee && f.RegleCalcul >= 2)
         {
             <a asp-page="/Avoirs/Create" asp-route-factureId="@f.Id" class="btn btn-secondary">Créer un avoir</a>
+            <a asp-page="/Retours/Create" asp-route-factureId="@f.Id" class="btn btn-secondary"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Retour de marchandise</a>
         }
         @if (f.Statut != StatutFacture.Annulee)
         {

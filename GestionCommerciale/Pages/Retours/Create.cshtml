@@ -1,0 +1,74 @@
+﻿@page "{factureId:int}"
+@model GestionCommerciale.Pages.Retours.CreateModel
+@using GestionCommerciale.Models
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Retour de marchandise – " + Model.Facture.Numero;
+    var motifs = Enum.GetValues<MotifRetour>();
+}
+<header class="page-head">
+    <div>
+        <a asp-page="/Factures/Details" asp-route-id="@Model.Facture.Id" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Facture @Model.Facture.Numero</a>
+        <h1>Retour de marchandise</h1>
+        <p class="page-sous-titre">@Model.Facture.Client?.Nom – facture <span class="numero-doc">@Model.Facture.Numero</span> du @Model.Facture.Date.ToString("dd/MM/yyyy"). Indiquez ce que le client rend, pourquoi, et ce que devient la marchandise.</p>
+    </div>
+</header>
+
+@if (Model.Erreur != null) { <div class="alert alert-danger" role="alert">@Model.Erreur</div> }
+
+<form method="post">
+    <div class="panel">
+        <table class="table align-middle cartes-mobile mb-0">
+            <thead><tr><th>Article</th><th class="text-end">Facturé</th><th class="text-end">Peut revenir</th><th class="text-end">Rendu</th><th>Motif</th><th>Destination</th><th class="text-end">Valeur HT</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lignes.Count; i++)
+                {
+                    var r = Model.Retournables.First(x => x.LigneFactureId == Model.Lignes[i].LigneFactureId);
+                    var bloque = r.Reste == 0;
+                    <tr data-ligne-retour data-prix="@r.PrixNetHt.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="@(bloque ? "text-muted" : "")">
+                        <td data-label="Article">@r.Designation<input type="hidden" name="Lignes[@i].LigneFactureId" value="@r.LigneFactureId" /></td>
+                        <td data-label="Facturé" class="text-end">@r.Facturee.ToString("0.###")</td>
+                        <td data-label="Peut revenir" class="text-end">@r.Reste</td>
+                        <td data-label="Rendu" class="text-end"><input name="Lignes[@i].Quantite" value="@Model.Lignes[i].Quantite" type="number" min="0" max="@r.Reste" step="1" inputmode="numeric" class="form-control form-control-sm text-end ms-auto retour-quantite" disabled="@bloque" aria-label="Quantité rendue : @r.Designation" /></td>
+                        <td data-label="Motif"><select name="Lignes[@i].Motif" class="form-select form-select-sm" disabled="@bloque" aria-label="Motif : @r.Designation">
+                            @foreach (var m in motifs) { <option value="@m" selected="@(Model.Lignes[i].Motif == m)">@m.Libelle()</option> }</select></td>
+                        <td data-label="Destination"><select name="Lignes[@i].Destination" class="form-select form-select-sm" disabled="@bloque" aria-label="Destination : @r.Designation">
+                            <option value="@DestinationRetour.RemiseEnStock" selected="@(Model.Lignes[i].Destination == DestinationRetour.RemiseEnStock)">Remise en stock</option>
+                            <option value="@DestinationRetour.Rebut" selected="@(Model.Lignes[i].Destination == DestinationRetour.Rebut)">Mise au rebut</option></select></td>
+                        <td data-label="Valeur HT" class="text-end" data-valeur>—</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="panel-body border-top">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6"><label asp-for="Commentaire" class="form-label">Commentaire</label><input asp-for="Commentaire" maxlength="250" class="form-control" placeholder="Ex. : repris par le livreur le 12/03" /></div>
+                <div class="col-md-6 text-md-end">
+                    <div class="mb-2">Total rendu : <strong data-total>0,000</strong> DT HT</div>
+                    <button class="btn btn-secondary" name="ValiderTout" value="false">Enregistrer le brouillon</button>
+                    <button class="btn btn-primary" name="ValiderTout" value="true" data-confirmer="Valider le retour ? L'avoir sera créé et la marchandise « remise en stock » rentrera en stock.">Valider le retour</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    (function () {
+        const fmt = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        const lignes = Array.from(document.querySelectorAll('[data-ligne-retour]'));
+        function maj() {
+            let total = 0;
+            lignes.forEach(tr => {
+                const q = parseInt(tr.querySelector('input[type=number]').value, 10) || 0, v = q * Number(tr.dataset.prix);
+                tr.querySelector('[data-valeur]').textContent = q ? fmt.format(v) : '—';
+                total += v;
+            });
+            document.querySelector('[data-total]').textContent = fmt.format(total);
+        }
+        document.addEventListener('input', maj); maj();
+        document.querySelectorAll('[data-confirmer]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirmer)) e.preventDefault(); }));
+    })();
+</script>
+}

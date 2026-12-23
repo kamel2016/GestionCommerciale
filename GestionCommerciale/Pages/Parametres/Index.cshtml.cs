@@ -85,6 +85,9 @@ namespace GestionCommerciale.Pages.Parametres
             existant.MultiDepotsActif = Parametres.MultiDepotsActif;                               // S37
             existant.VenteAuCartonActive = Parametres.VenteAuCartonActive;
             existant.TourneesActives = Parametres.TourneesActives;                                 // S38
+            existant.SignatureLivraisonObligatoire = Parametres.SignatureLivraisonObligatoire;     // S45
+            existant.PhotoLivraisonObligatoire = Parametres.PhotoLivraisonObligatoire;             // S45
+            existant.RetourAvoirAutoValide = Parametres.RetourAvoirAutoValide;                     // S46
             existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
             existant.JoursProduitDormant = Parametres.JoursProduitDormant;
             existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40

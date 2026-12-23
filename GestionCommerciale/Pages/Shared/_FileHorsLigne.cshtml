@@ -1,0 +1,26 @@
+﻿@inject GestionCommerciale.Services.LangueInterface Lg
+@*
+    S49 : commandes prises sans réseau et gardées sur le téléphone, en attente d'envoi (voir wwwroot/js/hors-ligne.js).
+*@
+@Html.AntiForgeryToken()
+<section class="panel file-hors-ligne mb-3" id="file-hors-ligne" hidden aria-live="polite"
+         data-utilisateur="@User.Identity?.Name"
+         data-article="@Lg.T("article")" data-articles="@Lg.T("articles")" data-ttc="@Lg.T("DT TTC")"
+         data-attente="@Lg.T("En attente du réseau : elle partira toute seule.")"
+         data-refusee="@Lg.T("Refusée par le bureau :")"
+         data-libelle-supprimer="@Lg.T("Supprimer")"
+         data-confirmer-suppression="@Lg.T("Supprimer cette commande du téléphone ? Elle ne sera pas envoyée.")"
+         data-sans-reseau="@Lg.T("Pas de réseau pour le moment.")"
+         data-session="@Lg.T("Session expirée : reconnectez-vous pour envoyer les commandes.")"
+         data-gardee="@Lg.T("Pas de réseau : la commande de {0} est gardée sur le téléphone et partira au retour du réseau.")">
+    <div class="panel-head d-flex justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> @Lg.T("Commandes à envoyer") (<span data-compte>0</span>)</h2>
+        <button type="button" class="btn btn-primary btn-sm" data-envoyer>@Lg.T("Envoyer maintenant")</button>
+    </div>
+    <div class="panel-body">
+        <p class="small text-muted mb-2" data-hors-ligne-etat></p>
+        <p class="alert alert-success mb-2" data-envoyees hidden></p>
+        <ul class="file-liste" data-liste></ul>
+    </div>
+</section>
+<script src="~/js/hors-ligne.js" asp-append-version="true" defer></script>

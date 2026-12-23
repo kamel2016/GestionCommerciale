@@ -1,0 +1,57 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Retours.DetailsModel
+@using GestionCommerciale.Models
+@using GestionCommerciale.Helpers
+@{
+    var r = Model.Retour;
+    ViewData["Title"] = "Retour " + (r.Numero ?? "(brouillon)");
+}
+<header class="page-head">
+    <div>
+        <a asp-page="Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Retours</a>
+        <h1>Retour @(r.Numero ?? "(brouillon)") <span class="statut @(r.Statut == StatutRetour.Valide ? "statut-ok" : r.Statut == StatutRetour.Annule ? "statut-annule" : "statut-attente")">@r.Statut.Libelle()</span></h1>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (r.Statut == StatutRetour.Brouillon)
+        {
+            <form method="post" asp-page-handler="Annuler" asp-route-id="@r.Id" class="m-0"><button class="btn btn-outline-danger" data-confirmer="Annuler ce retour ?">Annuler</button></form>
+            <form method="post" asp-page-handler="Valider" asp-route-id="@r.Id" class="m-0"><button class="btn btn-primary" data-confirmer="Valider le retour ? L'avoir sera créé.">Valider le retour</button></form>
+        }
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string s) { <div class="alert alert-success" role="status">@s</div> }
+@if (TempData["Erreur"] is string e) { <div class="alert alert-danger" role="alert">@e</div> }
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Client</span><span class="kpi-valeur">@r.Client?.Nom</span></div>
+    <div class="kpi"><span class="kpi-libelle">Facture</span><span class="kpi-valeur"><a asp-page="/Factures/Details" asp-route-id="@r.FactureId" class="numero-doc">@r.Facture.Numero</a></span></div>
+    <div class="kpi"><span class="kpi-libelle">Avoir</span><span class="kpi-valeur">@if (r.Avoir != null) { <a asp-page="/Avoirs/Details" asp-route-id="@r.Avoir.Id" class="numero-doc">@(r.Avoir.Numero ?? "brouillon")</a> <small>@FormatMontants.Dinars(r.Avoir.TotalTtc) DT TTC</small> } else { <span>—</span> }</span></div>
+    <div class="kpi"><span class="kpi-libelle">Date</span><span class="kpi-valeur">@r.Date.ToString("dd/MM/yyyy")</span></div>
+</div>
+
+<div class="panel">
+    <table class="table align-middle cartes-mobile mb-0">
+        <thead><tr><th>Article</th><th class="text-end">Quantité</th><th>Motif</th><th>Destination</th><th class="text-end">Valeur HT</th></tr></thead>
+        <tbody>
+            @foreach (var l in r.Lignes)
+            {
+                <tr>
+                    <td data-label="Article">@l.Designation</td>
+                    <td data-label="Quantité" class="text-end">@l.Quantite</td>
+                    <td data-label="Motif">@l.Motif.Libelle()</td>
+                    <td data-label="Destination"><span class="statut @(l.Destination == DestinationRetour.Rebut ? "statut-annule" : "statut-ok")">@l.Destination.Libelle()</span></td>
+                    <td data-label="Valeur HT" class="text-end">@FormatMontants.Dinars(l.ValeurHt)</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot><tr><th colspan="4" class="text-end">Total HT</th><th class="text-end">@FormatMontants.Dinars(r.Lignes.Sum(l => l.ValeurHt))</th></tr></tfoot>
+    </table>
+</div>
+@if (r.Commentaire != null) { <p class="mt-3"><strong>Commentaire :</strong> @r.Commentaire</p> }
+<p class="text-muted small mt-2">Saisi par @r.Utilisateur. La marchandise « remise en stock » rentre en stock à la validation de l'avoir ; celle « mise au rebut » n'y rentre pas.</p>
+
+@section Scripts {
+<script>document.querySelectorAll('[data-confirmer]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirmer)) e.preventDefault(); }));</script>
+}

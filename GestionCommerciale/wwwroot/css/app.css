@@ -787,3 +787,38 @@ body.scanner-ouvert { overflow: hidden; }
     .planche-etiquettes { border: 0; width: 210mm; }
     .etiquette { border-color: transparent; }
 }
+
+/* ---------- S45 : preuve de livraison ---------- */
+.preuve { display: grid; gap: .5rem; }
+.signature-zone { display: block; width: 100%; height: 140px; background: #fff; border: 1px dashed var(--trait); border-radius: var(--rayon-petit); touch-action: none; cursor: crosshair; }
+.signature-zone.signee { border-style: solid; border-color: var(--faience); }
+.preuve-photo { display: flex; gap: .6rem; align-items: center; }
+.preuve-non-livre { border-top: 1px solid var(--trait-leger); padding-top: .9rem; margin-top: .5rem !important; }
+@media (min-width: 992px) { .preuve-non-livre { border-top: 0; padding-top: 0; margin-top: 0 !important; } }
+.preuve-apercu { width: 56px; height: 56px; object-fit: cover; border-radius: var(--rayon-petit); border: 1px solid var(--trait); }
+.preuve-images { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.preuve-images figure { margin: 0; }
+.retour-quantite { max-width: 6rem; }
+.preuve-images img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: #fff; }
+.preuve-images figcaption { font-size: .8125rem; color: var(--gris); margin-bottom: .35rem; }
+
+/* ===== S48 : trésorerie prévisionnelle ===== */
+.treso-graphe { display: flex; gap: 2px; align-items: stretch; height: 200px; }
+.treso-graphe .treso-colonne { flex: 1 1 0; display: flex; flex-direction: column; text-decoration: none; min-width: 0; border-radius: var(--rayon-petit); }
+.treso-graphe .treso-colonne:hover, .treso-graphe .treso-colonne:focus-visible { background: var(--faience-pale); }
+.treso-haut, .treso-bas { flex: 1 1 0; display: flex; padding: 0 18%; }
+.treso-haut { align-items: flex-end; }
+.treso-bas { align-items: flex-start; border-top: 1px solid var(--gris-clair); }
+.treso-graphe:not(.treso-mixte):not(.treso-negatif) .treso-bas { flex: 0 0 0; }
+.treso-negatif .treso-haut { flex: 0 0 0; }
+.treso-barre { display: block; width: 100%; min-height: 2px; background: var(--faience); border-radius: 4px 4px 0 0; }
+.treso-barre-negative { background: var(--grenade); border-radius: 0 0 4px 4px; }
+.treso-date { font-size: .7rem; color: var(--gris); text-align: center; padding-top: .25rem; white-space: nowrap; overflow: hidden; }
+.treso-table td, .treso-table th { white-space: nowrap; }
+
+/* ===== S49 : commandes gardées sur le téléphone ===== */
+.file-hors-ligne { border-color: var(--ambre); }
+.file-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.file-commande { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem .75rem; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: var(--ambre-pale); }
+.file-commande.file-refusee { background: var(--grenade-pale); }
+.file-refusee .file-etat { color: var(--grenade); }

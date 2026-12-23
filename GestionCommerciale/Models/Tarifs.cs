@@ -40,6 +40,23 @@ namespace GestionCommerciale.Models
     }
 
     /// <summary>S34 : prix dégressif d'un article : à partir de <see cref="QuantiteMin"/> pièces, le prix HT devient <see cref="PrixHT"/>.</summary>
+    /// <summary>
+    /// S47 : remise par quantité en pourcentage, pour une catégorie d'articles (ou tous les articles si <see cref="CategoryId"/> est nul).
+    /// Le seuil se compte en pièces, ou en cartons (articles qui ont un nombre de pièces par carton). Évite de saisir un prix dégressif
+    /// article par article ; un article qui a ses propres prix dégressifs garde ceux-là.
+    /// </summary>
+    public class RemiseQuantite
+    {
+        public int Id { get; set; }
+        public int? CategoryId { get; set; }
+        public Category? Category { get; set; }
+        public int Seuil { get; set; }
+        public bool EnCartons { get; set; }
+
+        [Column(TypeName = "decimal(5,2)")]
+        public decimal RemisePourcent { get; set; }
+    }
+
     public class PrixDegressif
     {
         public int Id { get; set; }

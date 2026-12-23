@@ -29,6 +29,9 @@ namespace GestionCommerciale.Data
         public DbSet<MouvementStock> MouvementsStock => Set<MouvementStock>();
         public DbSet<LigneCommandeFournisseur> LignesCommandeFournisseur { get; set; }
         public DbSet<BonLivraison> BonsLivraison { get; set; }
+        public DbSet<PreuveLivraison> PreuvesLivraison => Set<PreuveLivraison>();   // S45
+        public DbSet<RetourClient> RetoursClients => Set<RetourClient>();           // S46
+        public DbSet<LigneRetourClient> LignesRetourClient => Set<LigneRetourClient>();
         public DbSet<LigneBonLivraison> LignesBonLivraison { get; set; }
 
         public DbSet<Devis> Devis { get; set; }
@@ -53,6 +56,7 @@ namespace GestionCommerciale.Data
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
         public DbSet<PrixGrille> PrixGrilles => Set<PrixGrille>();
         public DbSet<PrixDegressif> PrixDegressifs => Set<PrixDegressif>();
+        public DbSet<RemiseQuantite> RemisesQuantite => Set<RemiseQuantite>();     // S47
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -109,6 +113,29 @@ namespace GestionCommerciale.Data
                       .WithMany(c => c.SubCategories)
                       .HasForeignKey(c => c.ParentCategoryId)
                       .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── S45 : preuve de livraison (une par bon) ──
+            modelBuilder.Entity<PreuveLivraison>(entity =>
+            {
+                entity.HasIndex(e => e.BonLivraisonId).IsUnique();
+                entity.HasOne(e => e.BonLivraison).WithMany().HasForeignKey(e => e.BonLivraisonId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ── S46 : retours clients ──
+            modelBuilder.Entity<RetourClient>(entity =>
+            {
+                entity.HasIndex(e => e.Numero).IsUnique().HasFilter("\"Numero\" IS NOT NULL");
+                entity.HasOne(e => e.Facture).WithMany().HasForeignKey(e => e.FactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.Client).WithMany().HasForeignKey(e => e.ClientId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.Avoir).WithMany().HasForeignKey(e => e.AvoirId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<LigneRetourClient>(entity =>
+            {
+                entity.Property(e => e.ValeurHt).HasPrecision(18, 3);
+                entity.HasOne(e => e.RetourClient).WithMany(r => r.Lignes).HasForeignKey(e => e.RetourClientId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.LigneFacture).WithMany().HasForeignKey(e => e.LigneFactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.Article).WithMany().HasForeignKey(e => e.ArticleId).OnDelete(DeleteBehavior.Restrict);
             });
 
             // ── Article ──────────────────────────────────────
@@ -291,6 +318,7 @@ namespace GestionCommerciale.Data
             // ── S40 : terrain et portail ─────────────────────
             modelBuilder.Entity<Client>().HasIndex(c => c.UtilisateurPortailId).IsUnique();
             modelBuilder.Entity<CommandeClient>().HasIndex(c => new { c.Origine, c.Statut });
+            modelBuilder.Entity<CommandeClient>().HasIndex(c => c.CleHorsLigne).IsUnique().HasFilter("\"CleHorsLigne\" IS NOT NULL");   // S49
 
             // ── S36 : achats ─────────────────────────────────
             modelBuilder.Entity<FactureAchat>(e =>
@@ -331,6 +359,12 @@ namespace GestionCommerciale.Data
                 e.ToTable("PrixDegressifs");
                 e.HasIndex(p => new { p.ArticleId, p.QuantiteMin }).IsUnique();
                 e.HasOne(p => p.Article).WithMany().HasForeignKey(p => p.ArticleId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<RemiseQuantite>(e =>
+            {
+                e.ToTable("RemisesQuantite");
+                e.HasIndex(r => new { r.CategoryId, r.Seuil, r.EnCartons }).IsUnique();
+                e.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // ===== Client =====

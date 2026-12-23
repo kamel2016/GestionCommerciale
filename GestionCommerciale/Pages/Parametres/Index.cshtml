@@ -199,6 +199,15 @@
                 <label asp-for="Parametres.TourneesActives" class="form-check-label"></label>
                 <div class="form-text mt-0">Livreurs, tournées (feuille de chargement, feuille de route), suivi « livré / non livré » ; les livreurs peuvent avoir un compte (rôle Livreur) pour noter leurs livraisons sur téléphone.</div>
             </div>
+            <div class="form-check mt-2 ms-4">
+                <input asp-for="Parametres.SignatureLivraisonObligatoire" class="form-check-input" />
+                <label asp-for="Parametres.SignatureLivraisonObligatoire" class="form-check-label"></label>
+            </div>
+            <div class="form-check ms-4">
+                <input asp-for="Parametres.PhotoLivraisonObligatoire" class="form-check-input" />
+                <label asp-for="Parametres.PhotoLivraisonObligatoire" class="form-check-label"></label>
+                <div class="form-text mt-0">Sans ces réglages, la signature et la photo restent proposées au livreur, sans être exigées.</div>
+            </div>
         </div>
     </section>
 
@@ -209,6 +218,17 @@
                 <input asp-for="Parametres.DocumentsBilingues" class="form-check-input" />
                 <label asp-for="Parametres.DocumentsBilingues" class="form-check-label"></label>
                 <div class="form-text mt-0">Sinon, seulement pour les clients dont la langue est « Arabe » (fiche client). Ces clients reçoivent aussi leurs messages WhatsApp en arabe et voient leur espace en arabe ; les commerciaux et les chauffeurs choisissent leur langue avec le bouton « العربية ».</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" id="retours">
+        <div class="panel-head"><h2 class="h6 mb-0">Retours clients</h2></div>
+        <div class="panel-body">
+            <div class="form-check">
+                <input asp-for="Parametres.RetourAvoirAutoValide" class="form-check-input" />
+                <label asp-for="Parametres.RetourAvoirAutoValide" class="form-check-label"></label>
+                <div class="form-text mt-0">Sinon l'avoir créé par le retour reste en brouillon, à valider depuis la page Avoirs.</div>
             </div>
         </div>
     </section>

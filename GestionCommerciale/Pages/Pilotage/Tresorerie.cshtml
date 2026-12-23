@@ -1,0 +1,141 @@
+﻿@page
+@model GestionCommerciale.Pages.Pilotage.TresorerieModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = "Trésorerie prévisionnelle";
+    var p = Model.Prevision;
+    var neg = p.PremiereSemaineNegative;
+    var max = p.Semaines.Count == 0 ? 1m : Math.Max(1m, p.Semaines.Max(s => Math.Abs(s.Solde)));
+    var aMoins = p.Semaines.Any(s => s.Solde < 0);
+    var aPlus = p.Semaines.Any(s => s.Solde > 0) || !aMoins;
+    var selection = Model.Semaine == null ? (DateTime?)null : TresorerieService.Lundi(Model.Semaine.Value);
+    string S(DateTime d) => d.ToString("dd/MM");
+}
+<header class="page-head">
+    <div>
+        <h1>Trésorerie prévisionnelle</h1>
+        <p class="page-sous-titre">Ce qui doit rentrer (factures clients, chèques et traites reçus) et sortir (factures fournisseurs, chèques et traites remis), semaine par semaine, d'après les échéances enregistrées.</p>
+    </div>
+</header>
+
+<form method="get" class="d-flex flex-wrap gap-3 align-items-end mb-3 panel panel-body">
+    <div>
+        <label asp-for="Solde" class="form-label small mb-1">Solde de départ (banque + caisse, DT)</label>
+        <input asp-for="Solde" class="form-control" inputmode="decimal" placeholder="0,000" style="max-width:12rem" />
+    </div>
+    <div>
+        <label asp-for="Semaines" class="form-label small mb-1">Horizon</label>
+        <select asp-for="Semaines" class="form-select">
+            <option value="4">4 semaines</option><option value="8">8 semaines</option><option value="12">12 semaines</option><option value="26">26 semaines</option>
+        </select>
+    </div>
+    <div class="form-check mb-2">
+        <input asp-for="Retards" class="form-check-input" />
+        <label asp-for="Retards" class="form-check-label">Compter les retards cette semaine</label>
+    </div>
+    <button class="btn btn-primary">Calculer</button>
+</form>
+
+@if (neg != null)
+{
+    <div class="alert alert-danger d-flex gap-2 align-items-start" role="alert"><i class="fa-solid fa-triangle-exclamation mt-1" aria-hidden="true"></i>
+        <div>Le solde passe sous zéro la semaine du <strong>@neg.Debut.ToString("dd/MM/yyyy")</strong> (@FormatMontants.Dinars(neg.Solde) DT). Relancez les clients en retard ou décalez des paiements fournisseurs.</div></div>
+}
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Solde de départ</span><span class="kpi-valeur">@FormatMontants.Dinars(p.SoldeDepart) <small>DT</small></span></div>
+    <div class="kpi"><span class="kpi-libelle">Entrées prévues</span><span class="kpi-valeur">@FormatMontants.Dinars(p.Semaines.Sum(s => s.Entrees)) <small>DT</small></span></div>
+    <div class="kpi"><span class="kpi-libelle">Sorties prévues</span><span class="kpi-valeur">@FormatMontants.Dinars(p.Semaines.Sum(s => s.Sorties)) <small>DT</small></span></div>
+    <div class="kpi"><span class="kpi-libelle">Solde dans @p.Semaines.Count semaines</span><span class="kpi-valeur @(p.SoldeFinal < 0 ? "text-danger" : "")">@FormatMontants.Dinars(p.SoldeFinal) <small>DT</small></span></div>
+</div>
+
+@if (p.RetardsClients > 0 || p.RetardsFournisseurs > 0)
+{
+    <p class="small text-muted">
+        Déjà en retard : <strong>@FormatMontants.Dinars(p.RetardsClients) DT</strong> à recevoir des clients et <strong>@FormatMontants.Dinars(p.RetardsFournisseurs) DT</strong> à payer aux fournisseurs,
+        @(p.RetardsComptes ? "comptés dans la semaine en cours." : "non comptés (cochez « Compter les retards » pour les inclure).")
+        <a asp-page="/Factures/Echeancier">Voir l'échéancier clients</a>
+    </p>
+}
+
+<section class="panel mb-3">
+    <div class="panel-head"><h2 class="h6 mb-0">Solde prévu en fin de semaine</h2></div>
+    <div class="panel-body">
+        <div class="treso-graphe @(aMoins && aPlus ? "treso-mixte" : aMoins ? "treso-negatif" : "")" role="img" aria-label="Solde prévu en fin de chaque semaine ; le détail chiffré est dans le tableau ci-dessous.">
+            @foreach (var s in p.Semaines)
+            {
+                var h = (double)(Math.Abs(s.Solde) / max * 100m);
+                <a class="treso-colonne" asp-route-semaine="@s.Debut.ToString("yyyy-MM-dd")" asp-route-solde="@Model.Solde" asp-route-semaines="@Model.Semaines" asp-route-retards="@Model.Retards" asp-fragment="detail"
+                   title="Semaine du @s.Debut.ToString("dd/MM") : entrées @FormatMontants.Dinars(s.Entrees), sorties @FormatMontants.Dinars(s.Sorties), solde @FormatMontants.Dinars(s.Solde) DT">
+                    <span class="treso-haut">@if (s.Solde >= 0) { <span class="treso-barre" style="height:@h.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span> }</span>
+                    <span class="treso-bas">@if (s.Solde < 0) { <span class="treso-barre treso-barre-negative" style="height:@h.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span> }</span>
+                    <span class="treso-date">@S(s.Debut)</span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="panel mb-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 treso-table">
+            <thead>
+                <tr><th scope="col">Semaine du</th><th scope="col" class="text-end">Factures clients</th><th scope="col" class="text-end">Chèques / traites reçus</th>
+                    <th scope="col" class="text-end">Factures fournisseurs</th><th scope="col" class="text-end">Chèques / traites remis</th><th scope="col" class="text-end">Net</th><th scope="col" class="text-end">Solde</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in p.Semaines)
+                {
+                    <tr class="@(selection == s.Debut ? "table-active" : "")">
+                        <td><a asp-route-semaine="@s.Debut.ToString("yyyy-MM-dd")" asp-route-solde="@Model.Solde" asp-route-semaines="@Model.Semaines" asp-route-retards="@Model.Retards" asp-fragment="detail">@s.Debut.ToString("dd/MM/yyyy")</a></td>
+                        <td class="text-end">@(s.FacturesClients == 0 ? "—" : FormatMontants.Dinars(s.FacturesClients))</td>
+                        <td class="text-end">@(s.EffetsClients == 0 ? "—" : FormatMontants.Dinars(s.EffetsClients))</td>
+                        <td class="text-end">@(s.FacturesFournisseurs == 0 ? "—" : "−" + FormatMontants.Dinars(s.FacturesFournisseurs))</td>
+                        <td class="text-end">@(s.EffetsFournisseurs == 0 ? "—" : "−" + FormatMontants.Dinars(s.EffetsFournisseurs))</td>
+                        <td class="text-end">@FormatMontants.Dinars(s.Net)</td>
+                        <td class="text-end fw-semibold @(s.Solde < 0 ? "text-danger" : "")">@FormatMontants.Dinars(s.Solde)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (p.EntreesApres > 0 || p.SortiesApres > 0)
+    {
+        <div class="panel-body border-top small text-muted">Après l'horizon : @FormatMontants.Dinars(p.EntreesApres) DT à recevoir et @FormatMontants.Dinars(p.SortiesApres) DT à payer.</div>
+    }
+</section>
+
+@if (selection != null)
+{
+    var flux = Model.FluxDe(selection.Value, selection == p.Debut).ToList();
+    <section class="panel" id="detail">
+        <div class="panel-head"><h2 class="h6 mb-0">Détail de la semaine du @selection.Value.ToString("dd/MM/yyyy")</h2></div>
+        @if (flux.Count == 0)
+        {
+            <div class="vide"><p class="vide-titre">Rien d'attendu cette semaine</p></div>
+        }
+        else
+        {
+            <table class="table align-middle cartes-mobile mb-0">
+                <thead><tr><th>Date</th><th>Tiers</th><th>Document</th><th class="text-end">Entrée</th><th class="text-end">Sortie</th></tr></thead>
+                <tbody>
+                    @foreach (var f in flux)
+                    {
+                        <tr>
+                            <td data-label="Date">@f.Date.ToString("dd/MM/yyyy") @if (f.EnRetard) { <span class="statut statut-annule">en retard</span> }</td>
+                            <td data-label="Tiers">@f.Tiers</td>
+                            <td data-label="Document">@if (f.Lien != null) { <a href="@f.Lien">@f.Libelle</a> } else { @f.Libelle }</td>
+                            <td data-label="Entrée" class="text-end">@(f.Sens == SensFlux.Entree ? FormatMontants.Dinars(f.Montant) : "")</td>
+                            <td data-label="Sortie" class="text-end">@(f.Sens == SensFlux.Sortie ? FormatMontants.Dinars(f.Montant) : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+else
+{
+    <p class="small text-muted">Cliquez sur une semaine pour voir le détail.</p>
+}

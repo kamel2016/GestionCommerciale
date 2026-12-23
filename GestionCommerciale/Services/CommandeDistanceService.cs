@@ -12,7 +12,7 @@ namespace GestionCommerciale.Services
     /// <summary>Article proposé à la commande à distance, au prix du client.</summary>
     public sealed record ArticleCatalogue(int Id, string Reference, string Libelle, string? Categorie, decimal PrixHT, decimal TauxTVA, int? PiecesParCarton, string Disponibilite, string? CodeBarre = null, string? CodeBarreCarton = null);
 
-    public sealed record ResultatDistance(CommandeClient? Commande, string? Erreur, string? Avertissement);
+    public sealed record ResultatDistance(CommandeClient? Commande, string? Erreur, string? Avertissement, bool DejaRecue = false);
 
     /// <summary>
     /// S40 : commandes prises à distance (commercial sur le terrain, client sur le portail). Mêmes règles que la saisie au
@@ -43,8 +43,22 @@ namespace GestionCommerciale.Services
                     a.Quantite <= 0 ? "Sur commande" : a.Quantite <= a.StockMin ? "Stock limité" : "En stock", a.CodeBarre, a.CodeBarreCarton)).ToList();
         }
 
-        public async Task<ResultatDistance> CreerAsync(int clientId, IReadOnlyList<LigneDistance> saisies, string? commentaire, OrigineCommande origine)
+        /// <summary>
+        /// S49 : <paramref name="cleHorsLigne"/> (GUID tiré par le téléphone) rend l'envoi rejouable : si une commande porte déjà
+        /// cette clé, elle est rendue telle quelle (<see cref="ResultatDistance.DejaRecue"/>) sans en créer une seconde. Les prix,
+        /// le stock et le plafond sont ceux du jour de la réception, pas du jour de la saisie.
+        /// </summary>
+        public async Task<ResultatDistance> CreerAsync(int clientId, IReadOnlyList<LigneDistance> saisies, string? commentaire, OrigineCommande origine,
+            string? cleHorsLigne = null, DateTime? saisieLe = null)
         {
+            if (cleHorsLigne != null)
+            {
+                if (!Guid.TryParse(cleHorsLigne, out var g)) return new(null, "Clé de commande invalide.", null);
+                cleHorsLigne = g.ToString("D");
+                var deja = await _db.CommandesClient.AsNoTracking().FirstOrDefaultAsync(c => c.CleHorsLigne == cleHorsLigne);
+                if (deja != null) return deja.ClientId == clientId ? new(deja, null, null, true) : new(null, "Clé de commande invalide.", null);
+                if (saisieLe is DateTime s && (s > DateTime.Now.AddDays(1) || s < DateTime.Now.AddDays(-60))) saisieLe = null;
+            }
             var lignes = saisies.Where(l => l.ArticleId > 0 && l.Quantite != 0).GroupBy(l => l.ArticleId)
                 .Select(g => new LigneDistance(g.Key, g.Sum(l => l.Quantite))).ToList();
             if (lignes.Count == 0) return new(null, "Ajoutez au moins un article avec sa quantité.", null);
@@ -68,8 +82,10 @@ namespace GestionCommerciale.Services
             var commande = new CommandeClient
             {
                 ClientId = clientId, TauxRemiseGlobale = tarif.Remise, DateCommande = DateTime.Today, Statut = StatutCommande.EnAttente,
-                DateCreation = DateTime.Now, Origine = origine,
-                Commentaire = (origine == OrigineCommande.Portail ? "Commande du portail client" : "Commande du commercial") + (commentaire != null ? " : " + commentaire : "")
+                DateCreation = DateTime.Now, Origine = origine, CleHorsLigne = cleHorsLigne, DateSaisieHorsLigne = cleHorsLigne != null ? saisieLe : null,
+                Commentaire = (origine == OrigineCommande.Portail ? "Commande du portail client" : "Commande du commercial")
+                    + (cleHorsLigne != null && saisieLe is DateTime prise ? $" (prise sans réseau le {prise:dd/MM à HH:mm})" : "")
+                    + (commentaire != null ? " : " + commentaire : "")
             };
             foreach (var l in lignes)
                 commande.LignesCommande.Add(new LigneCommandeClient
@@ -85,13 +101,28 @@ namespace GestionCommerciale.Services
                     ? "Votre encours dépasse le plafond accordé : la commande ne peut pas être enregistrée en ligne. Contactez-nous."
                     : credit.Message + " Seul un administrateur peut passer outre, depuis le bureau.", null);
 
-            await using var tx = await _db.Database.BeginTransactionAsync();
-            commande.NumeroCommande = await _numerotation.ProchainNumeroAsync("CC", DateTime.Today);
-            _db.CommandesClient.Add(commande);
-            await _db.SaveChangesAsync();
-            await tx.CommitAsync();
+            await using (var tx = await _db.Database.BeginTransactionAsync())
+            {
+                commande.NumeroCommande = await _numerotation.ProchainNumeroAsync("CC", DateTime.Today);
+                _db.CommandesClient.Add(commande);
+                try
+                {
+                    await _db.SaveChangesAsync();
+                    await tx.CommitAsync();
+                }
+                catch (DbUpdateException) when (cleHorsLigne != null)
+                {
+                    // Deux envois simultanés de la même commande : l'autre l'a enregistrée, on la rend.
+                    await tx.RollbackAsync();
+                    _db.ChangeTracker.Clear();
+                    var deja = await _db.CommandesClient.AsNoTracking().FirstOrDefaultAsync(c => c.CleHorsLigne == cleHorsLigne);
+                    if (deja == null) throw;
+                    return new(deja, null, null, true);
+                }
+            }
             await _journal.NoterAsync(origine == OrigineCommande.Portail ? "Commande portail" : "Commande terrain",
-                $"{commande.NumeroCommande} : {client.Nom}, {FormatMontants.Dinars(commande.MontantTTC)} DT TTC" + (credit.Depasse ? " (plafond dépassé, mode alerte)" : ""));
+                $"{commande.NumeroCommande} : {client.Nom}, {FormatMontants.Dinars(commande.MontantTTC)} DT TTC" + (credit.Depasse ? " (plafond dépassé, mode alerte)" : "")
+                + (cleHorsLigne != null ? " (prise sans réseau)" : ""));
             return new(commande, null, credit.Depasse && origine != OrigineCommande.Portail ? credit.Message : null);
         }
 

@@ -139,6 +139,18 @@ namespace GestionCommerciale.Models
         [Display(Name = "Organiser les livraisons en tournées")]
         public bool TourneesActives { get; set; }
 
+        /// <summary>S45 : le livreur ne peut noter « livré » qu'avec la signature du client.</summary>
+        [Display(Name = "Signature du client obligatoire à la livraison")]
+        public bool SignatureLivraisonObligatoire { get; set; }
+
+        /// <summary>S45 : le livreur ne peut noter « livré » qu'avec une photo de la marchandise déposée.</summary>
+        [Display(Name = "Photo obligatoire à la livraison")]
+        public bool PhotoLivraisonObligatoire { get; set; }
+
+        /// <summary>S46 : à la validation d'un retour client, l'avoir créé est validé aussitôt (sinon il reste en brouillon).</summary>
+        [Display(Name = "Valider l'avoir dès la validation d'un retour")]
+        public bool RetourAvoirAutoValide { get; set; } = true;
+
         // ============================================
         // S39 : PILOTAGE
         // ============================================

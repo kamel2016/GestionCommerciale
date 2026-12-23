@@ -987,3 +987,112 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   le dessin imprimé**, douchette simulée (pièce +1, carton +6 deux fois → 12, inventaire, recherche, catalogue terrain,
   contrôle de préparation conforme noté), caméra simulée sur iPhone (article ajouté une seule fois) ; robots sans
   problème.
+
+### S45 – Preuve de livraison (2026-12-23, branche `s45-preuve-livraison` créée depuis `main`)
+- **Sur le téléphone du livreur** (page Chauffeur, et page de la tournée au bureau) : le client **signe au doigt**, le
+  livreur prend une **photo** de la marchandise déposée et peut écrire une **remarque** (« carton abîmé »). La position du
+  téléphone est jointe si le livreur l'autorise. Pour un passage sans livraison (« magasin fermé »), une photo et la
+  remarque peuvent aussi être jointes.
+- La photo est réduite par le téléphone (1280 px, JPEG) avant l'envoi : quelques centaines de Ko au plus. Le serveur
+  vérifie que la signature est bien un PNG et la photo un JPEG (contenu, pas seulement le nom) et leur taille.
+- **Consultation** : bon de livraison > « Preuve de livraison », ou lien dans la tournée : signature, photo, remarque,
+  heure, position (lien Google Maps) ; **bon de livraison signé en PDF** (articles, réceptionnaire, somme encaissée,
+  signature, photo). Page réservée à l'administration, aux ventes et au stock.
+- **Réglages** (Société > Livraisons, sous « Organiser les livraisons en tournées ») : « Signature du client obligatoire »
+  et « Photo obligatoire » (non par défaut : proposées sans être exigées).
+- Une preuve par bon : une nouvelle saisie la remplace ; une saisie sans signature ni photo retire l'ancienne.
+- **Migration `S45PreuveLivraison`** : table `PreuvesLivraison` et les deux réglages (non). Script
+  `docs/migrations/S45-preuve-livraison.sql`, appliqué automatiquement au démarrage (S41).
+- **Supposé, à confirmer** :
+  - images gardées **dans la base de données** (simple, sauvegardée avec le reste) ; environ 25 Ko par signature et
+    100 à 400 Ko par photo : à surveiller avec l'offre gratuite de Neon (0,5 Go) si les livraisons sont nombreuses ;
+  - la signature au doigt vaut accusé de réception, sans valeur de signature électronique certifiée ;
+  - pas de preuve visible par le client dans son espace (à ajouter si utile).
+- **Vérifié** : 6 tests (contrôle des images, preuve complète, remplacement et retrait, non-livré avec photo,
+  obligations, position impossible ignorée, PDF, envoi par un compte livreur, droits d'accès aux images) ; 1157 tests
+  SQLite, 100 PostgreSQL ; navigateur iPhone : signature tracée, photo choisie, position simulée, preuve affichée et PDF
+  produit ; page livreur vérifiée en arabe.
+
+### S46 – Retours clients (2026-12-23, branche `s46-retours-clients` créée depuis `s45-preuve-livraison`)
+- **Fiche facture > « Retour de marchandise »** : pour chaque article, la quantité rendue, le **motif** (abîmé / cassé,
+  erreur de livraison, non conforme, invendu repris, autre) et la **destination** (remise en stock ou mise au rebut). La
+  valeur HT se calcule à la saisie. On ne peut jamais rendre plus que le facturé (retours en brouillon et avoirs compris).
+- **Validation** : numéro « RET-2026-00001 », création de l'**avoir** (prix, remises et TVA de la facture, sans timbre,
+  règles S13) ; la marchandise « remise en stock » rentre en stock, celle « au rebut » n'y rentre pas. Le retour est noté
+  au journal.
+- **Réglage** (Société > Retours clients) : « Valider l'avoir dès la validation d'un retour » (oui par défaut). Sinon,
+  ou si l'avoir ne peut pas être validé (facture déjà réglée : remboursement non géré, voir S13), l'avoir reste en
+  brouillon et le message le dit.
+- **Page Retours** (menu Ventes) : retours de la période, valeur remise en stock et valeur au rebut, classement par
+  motif. Réservée aux ventes et à l'administration.
+- **Migration `S46RetoursClients`** : tables `RetoursClients` et `LignesRetourClient`, réglage (oui). Script
+  `docs/migrations/S46-retours-clients.sql`.
+- **Supposé, à confirmer** : la série « RET » est un document interne (le document fiscal reste l'avoir « AV ») ; le
+  rebut n'a pas d'écriture de perte séparée (sa valeur s'affiche dans la page Retours) ; un retour porte sur une seule
+  facture.
+- **Vérifié** : 6 tests (validation complète avec stock et rebut, plafond des quantités, saisies refusées, avoir laissé en
+  brouillon, facture déjà réglée, droits) ; 1163 tests SQLite, 100 PostgreSQL ; navigateur : retour saisi, quantité trop
+  grande refusée, retour validé (avoir AV créé, stock 10 → 12), page mobile.
+
+### S47 – Remises par quantité (2026-12-23, branche `s47-remises-quantite` créée depuis `s46-retours-clients`)
+- **Tarifs et remises > « Remises par quantité »** : un pourcentage pour toute une **catégorie** d'articles (ou pour tous les
+  articles), à partir d'un seuil compté **en pièces ou en cartons**. Exemple : Boissons, −3 % dès 5 cartons, −5 % dès 10.
+  Complète les prix dégressifs de S34 sans saisir un prix article par article.
+- **Règle de prix** (`TarifService`, la même partout : commandes, factures, devis, terrain, portail) : un article qui a ses
+  propres prix dégressifs garde ceux-là ; sinon les remises de sa catégorie, ou à défaut celles de « tous les articles »,
+  deviennent des paliers : seuil en pièces (cartons × pièces par carton), prix = prix du client (vente ou grille) moins la
+  remise. Une règle en cartons ne s'applique pas à un article sans nombre de pièces par carton. Le palier ne joue que s'il
+  baisse le prix ; la remise du client s'ajoute ensuite comme avant.
+- **Réglage** : suit l'interrupteur existant « Utiliser des prix dégressifs selon la quantité » (désactivé : aucun prix ne
+  change, les règles sont conservées). Création, remplacement et suppression notés au journal ; page réservée à
+  l'administrateur.
+- **Migration `S47RemisesQuantite`** : table `RemisesQuantite`. Script `docs/migrations/S47-remises-quantite.sql`.
+- **Supposé, à confirmer** : la remise par quantité se compte **par ligne** (quantité d'un même article), pas sur le total
+  d'une catégorie dans la commande ; elle n'est pas cumulée avec un prix dégressif propre à l'article.
+- **Vérifié** : 6 tests (cartons traduits en pièces, bon palier, règle en cartons ignorée sans pièces par carton, catégorie
+  prioritaire, prix propre prioritaire, désactivé, appliqué au prix de grille, droits et remplacement) ; 1169 tests SQLite,
+  100 PostgreSQL ; navigateur : règle « 2 cartons −5 % » créée, prix proposé 0,800 DT à 6 pièces puis 0,760 DT à 12.
+
+### S48 – Trésorerie prévisionnelle (2026-12-23, branche `s48-tresorerie-previsionnelle` créée depuis `s47-remises-quantite`)
+- **Pilotage > Trésorerie** (administrateur) : semaine par semaine (lundi → dimanche, 4, 8, 12 ou 26 semaines), ce qui
+  doit rentrer et sortir, d'après ce que l'application connaît :
+  - entrées : reste dû des factures clients validées (à l'échéance), chèques et traites reçus pas encore encaissés (à leur
+    échéance ; tout de suite s'ils sont échus ou sans échéance) ;
+  - sorties : reste à payer des factures fournisseurs (à l'échéance), chèques et traites remis aux fournisseurs dont
+    l'échéance n'est pas passée.
+- **Solde de départ** (banque + caisse) saisi sur la page : l'application ne connaît pas les comptes bancaires. Graphique du
+  solde en fin de semaine (rouge sous zéro), alerte « le solde passe sous zéro la semaine du… », tableau, et détail d'une
+  semaine au clic (documents cliquables).
+- **Retards** (factures échues non payées) montrés à part ; comptés dans la semaine en cours seulement si on coche
+  « Compter les retards » (prudence : un retard n'est pas une rentrée sûre).
+- Lecture seule, **sans migration**.
+- **Supposé, à confirmer** : une facture client sans échéance est attendue à sa date ; un effet remis à un fournisseur et
+  dont l'échéance est passée est considéré comme débité ; les charges hors application (salaires, loyer, impôts) ne sont pas
+  comptées : à ajouter si utile (saisie de dépenses prévues).
+- **Vérifié** : 4 tests (semaines du lundi, cumul du solde et retards, sources : factures, effets, achats, annulations et
+  effets déjà débités exclus, droits et montant saisi « 1 500,250 ») ; 1173 tests SQLite, 100 PostgreSQL ; navigateur :
+  solde 50 + 59,228 attendus = 109,228, retard de 1,000 compté sur demande, détail de la semaine.
+
+### S49 – Commandes du commercial sans réseau (2026-12-23, branche `s49-commandes-hors-ligne` créée depuis `s48-tresorerie-previsionnelle`)
+- **Pages terrain gardées sur le téléphone** (service worker `wwwroot/sw.js`) : la liste des clients et les fiches déjà
+  ouvertes (compte du client, catalogue à son prix) se rouvrent sans réseau. Réseau d'abord quand il y en a (données à
+  jour). Les autres pages de l'application ne sont pas gardées. Cache vidé à la déconnexion.
+- **Commande sans réseau** : sur la fiche client, « Envoyer la commande » part tout de suite s'il y a du réseau ; sinon (ou
+  si l'envoi échoue en route) elle est **gardée sur le téléphone** et part **toute seule au retour du réseau** (ou par
+  « Envoyer maintenant »). Panneau « Commandes à envoyer » sur les pages terrain, avec l'heure de prise et le total estimé.
+- **Jamais de doublon** : chaque commande porte une clé tirée par le téléphone ; un renvoi avec la même clé rend la commande
+  déjà reçue. Le numéro « CC » est attribué à la réception.
+- **Contrôles à la réception** (prix du jour, stock, plafond de crédit) : une commande refusée reste sur le téléphone avec
+  le motif (« Quantité non disponible… ») ; le commercial la supprime et en refait une. La commande porte « prise sans
+  réseau le 23/12 à 22:36 » et le journal le note.
+- Seules les commandes du compte connecté sont envoyées depuis un téléphone partagé.
+- **Migration `S49CommandesHorsLigne`** : colonnes `CleHorsLigne` (index unique) et `DateSaisieHorsLigne` sur
+  `CommandesClient`. Script `docs/migrations/S49-commandes-hors-ligne.sql`.
+- **Supposé, à confirmer** : prix, remise et stock sont ceux du jour de la réception, pas du jour de la prise ; les
+  commandes gardées sont dans le navigateur du téléphone (effacer les données du navigateur les supprime) ; pas de prise de
+  commande pour un client dont la fiche n'a jamais été ouverte sur ce téléphone.
+- **Vérifié** : 4 tests (même clé = même commande, clé invalide ou d'un autre client, heure absurde ignorée, stock contrôlé
+  à la réception, envoi par un commercial, renvoi sans doublon, refus 422 avec motif, client d'un autre commercial 404,
+  jeton obligatoire) ; 1177 tests SQLite, 100 PostgreSQL ; navigateur iPhone réseau coupé : fiche rouverte, commande
+  gardée (rien en base), refus « stock » affiché au retour du réseau, commande CC-2026-00005 reçue au retour du réseau,
+  envoi direct avec réseau ; 3 robots : 274 écrans sans problème.

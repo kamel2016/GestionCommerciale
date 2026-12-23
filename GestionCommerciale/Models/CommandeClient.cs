@@ -80,6 +80,13 @@ namespace GestionCommerciale.Models
         /// <summary>S40 : d'où vient la commande (bureau, commercial sur le terrain, client sur le portail).</summary>
         public OrigineCommande Origine { get; set; } = OrigineCommande.Bureau;
 
+        /// <summary>S49 : clé tirée par le téléphone pour une commande prise sans réseau ; un renvoi avec la même clé ne crée pas de doublon.</summary>
+        [StringLength(36)]
+        public string? CleHorsLigne { get; set; }
+
+        /// <summary>S49 : moment où la commande a été prise hors ligne (heure du téléphone).</summary>
+        public DateTime? DateSaisieHorsLigne { get; set; }
+
         public DateTime? DateModification { get; set; }
 
         // ===== Navigation =====

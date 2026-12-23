@@ -13,6 +13,7 @@
 </header>
 
 @if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+<partial name="_FileHorsLigne" />
 
 @if (Model.SansFiche)
 {
