@@ -1,5 +1,6 @@
 ﻿@page "{id:int}"
 @model GestionCommerciale.Pages.Terrain.ClientModel
+@inject GestionCommerciale.Services.LangueInterface Lg
 @{
     ViewData["Title"] = Model.Client.Nom;
     var tel = Model.Client.Mobile ?? Model.Client.Telephone;
@@ -7,22 +8,28 @@
 
 <header class="page-head">
     <div>
-        <a asp-page="/Terrain/Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Mes clients</a>
+        <a asp-page="/Terrain/Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@Lg.T("Mes clients")</a>
         <h1>@Model.Client.Nom</h1>
-        <p class="page-sous-titre">@Model.Client.Code@(Model.Client.Ville != null ? " · " + Model.Client.Ville : "")@(Model.Client.RemiseDefaut > 0 ? $" · remise {Model.Client.RemiseDefaut:0.##} %" : "")</p>
+        <p class="page-sous-titre">@Model.Client.Code@(Model.Client.Ville != null ? " · " + Model.Client.Ville : "")@(Model.Client.RemiseDefaut > 0 ? " · " + Lg.T("remise {0} %", Model.Client.RemiseDefaut.ToString("0.##")) : "")</p>
     </div>
-    @if (!string.IsNullOrWhiteSpace(tel))
-    {
-        <div class="page-actions"><a href="tel:@tel.Replace(" ", "")" class="btn btn-secondary"><i class="fa-solid fa-phone" aria-hidden="true"></i>Appeler</a></div>
-    }
+    <div class="page-actions">
+        @if (!string.IsNullOrWhiteSpace(tel))
+        {
+            <a href="tel:@tel.Replace(" ", "")" class="btn btn-secondary"><i class="fa-solid fa-phone" aria-hidden="true"></i>@Lg.T("Appeler")</a>
+        }
+        @if (Model.WhatsApp != null)
+        {
+            <a href="https://wa.me/@Model.WhatsApp" target="_blank" rel="noopener" class="btn btn-secondary btn-whatsapp-contour"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a>
+        }
+    </div>
 </header>
 
 <partial name="_SituationClient" model="Model.Situation" />
 
 <form method="post" class="commande-distance">
-    <h2 class="h5 mt-4 mb-2">Nouvelle commande</h2>
+    <h2 class="h5 mt-4 mb-2">@Lg.T("Nouvelle commande")</h2>
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
     <partial name="_CommandeCatalogue" model="Model.Catalogue" />
-    <label for="Commentaire" class="form-label mt-3">Commentaire (facultatif)</label>
-    <textarea asp-for="Commentaire" maxlength="500" rows="2" class="form-control mb-5" placeholder="Ex. : livrer avant jeudi"></textarea>
+    <label for="Commentaire" class="form-label mt-3">@Lg.T("Commentaire (facultatif)")</label>
+    <textarea asp-for="Commentaire" maxlength="500" rows="2" class="form-control mb-5" placeholder="@Lg.T("Ex. : livrer avant jeudi")"></textarea>
 </form>

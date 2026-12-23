@@ -134,6 +134,7 @@ namespace GestionCommerciale.Services
             existant.Prenom = saisie.TypeClient == TypeClient.Societe ? null : saisie.Prenom;
             existant.MatriculeFiscale = saisie.MatriculeFiscale;
             existant.Email = saisie.Email;
+            existant.Langue = saisie.Langue;                 // S43
             existant.Telephone = saisie.Telephone;
             existant.CommercialId = saisie.CommercialId;   // S39
             existant.Mobile = saisie.Mobile;

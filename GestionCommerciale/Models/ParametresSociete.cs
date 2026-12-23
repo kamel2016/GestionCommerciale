@@ -152,6 +152,29 @@ namespace GestionCommerciale.Models
         [Display(Name = "Produit dormant après (jours sans vente)")]
         public int JoursProduitDormant { get; set; } = 90;
 
+        /// <summary>S43 : libellés des factures, avoirs et devis en français ET en arabe, pour tous les clients
+        /// (sans ce réglage : seulement pour les clients dont la langue est l'arabe).</summary>
+        [Display(Name = "Documents bilingues (français et arabe) pour tous les clients")]
+        public bool DocumentsBilingues { get; set; }
+
+        /// <summary>S42 : boutons « WhatsApp » (factures, avoirs, devis, relances, commandes).</summary>
+        [Display(Name = "Proposer l'envoi par WhatsApp")]
+        public bool WhatsAppActif { get; set; } = true;
+
+        /// <summary>S42 : le message contient un lien qui ouvre le PDF du document, sans connexion, pendant une durée limitée.</summary>
+        [Display(Name = "Joindre un lien vers le PDF")]
+        public bool WhatsAppLienDocument { get; set; } = true;
+
+        [Display(Name = "Durée de validité du lien (jours)")]
+        [Range(1, 365, ErrorMessage = "Entre 1 et 365 jours.")]
+        public int WhatsAppDureeLienJours { get; set; } = 30;
+
+        /// <summary>S42 : indicatif ajouté aux numéros locaux (8 chiffres en Tunisie).</summary>
+        [Display(Name = "Indicatif téléphonique du pays")]
+        [RegularExpression(@"^\d{1,4}$", ErrorMessage = "Chiffres seulement, sans + (ex. : 216).")]
+        [StringLength(4)]
+        public string IndicatifPays { get; set; } = "216";
+
         /// <summary>S40 : portail des clients revendeurs (compte, factures, commandes en ligne).</summary>
         [Display(Name = "Ouvrir le portail aux clients")]
         public bool PortailClientsActif { get; set; }

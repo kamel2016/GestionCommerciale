@@ -69,6 +69,10 @@ namespace GestionCommerciale.Models
         [Display(Name = "Mobile")]
         public string? Mobile { get; set; }
 
+        /// <summary>S43 : langue du client : documents bilingues, messages WhatsApp et espace client en arabe.</summary>
+        [Display(Name = "Langue du client")]
+        public GestionCommerciale.Enums.LangueClient Langue { get; set; } = GestionCommerciale.Enums.LangueClient.Francais;
+
         // ============================================
         // ADRESSE TUNISIE
         // ============================================

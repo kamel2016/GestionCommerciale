@@ -13,13 +13,43 @@ namespace GestionCommerciale.Services
         private static string M(decimal v) => v.ToString("N3", Fr);
         private static string D(DateTime d) => d.ToString("dd/MM/yyyy", Fr);
 
-        public static Document Composer(DocumentImprimable d, byte[]? logo) => Document.Create(container =>
+        /// <summary>S43 : police arabe (IBM Plex Sans Arabic, embarquée), en secours de la police par défaut.</summary>
+        public const string PoliceArabe = "IBM Plex Sans Arabic";
+        private static readonly Lazy<bool> Polices = new(() =>
+        {
+            var assembly = typeof(DocumentPdf).Assembly;
+            foreach (var nom in assembly.GetManifestResourceNames().Where(n => n.StartsWith("GestionCommerciale.Polices.") && n.EndsWith(".ttf")))
+            {
+                using var flux = assembly.GetManifestResourceStream(nom)!;
+                QuestPDF.Drawing.FontManager.RegisterFont(flux);
+            }
+            return true;
+        });
+
+        public static Document Composer(DocumentImprimable d, byte[]? logo)
+        {
+            _ = Polices.Value;
+            var bi = d.Bilingue;
+            // Libellé « français / عربي » sur une ligne, ou en deux lignes pour les en-têtes de colonnes.
+            // U+200E (marque gauche-à-droite) : la valeur qui suit (date, matricule) reste dans l'ordre de lecture français.
+            string L(string fr) => bi && Traductions.Existe(fr) ? $"{fr} / {Traductions.Arabe(fr)}\u200E" : fr;
+            void Entete2(IContainer c, string fr, bool droite = false)
+            {
+                c = c.Element(Entete);
+                if (droite) c = c.AlignRight();
+                c.Column(x =>
+                {
+                    x.Item().Text(fr);
+                    if (bi) { var it = x.Item(); (droite ? it.AlignRight() : it).Text(Traductions.Arabe(fr)).FontSize(8); }
+                });
+            }
+            return Document.Create(container =>
         {
             container.Page(page =>
             {
                 page.Size(PageSizes.A4);
                 page.Margin(30);
-                page.DefaultTextStyle(t => t.FontSize(10));
+                page.DefaultTextStyle(t => t.FontSize(10).FontFamily(Fonts.Lato, PoliceArabe));
 
                 page.Header().Row(row =>
                 {
@@ -30,7 +60,7 @@ namespace GestionCommerciale.Services
                         foreach (var texte in new[]
                         {
                             d.Societe.Adresse,
-                            Etiquette("MF", d.Societe.MatriculeFiscale),
+                            Etiquette(L("MF"), d.Societe.MatriculeFiscale),
                             Etiquette("RC", d.Societe.RegistreCommerce),
                             Etiquette("Tél", d.Societe.Telephone),
                             d.Societe.Email
@@ -41,9 +71,10 @@ namespace GestionCommerciale.Services
                     row.RelativeItem().AlignRight().Column(c =>
                     {
                         c.Item().AlignRight().Text(d.Titre).Bold().FontSize(20);
-                        c.Item().AlignRight().Text($"N° : {d.Numero}").Bold();
-                        c.Item().AlignRight().Text($"Date : {D(d.Date)}");
-                        if (d.Echeance != null) c.Item().AlignRight().Text($"{d.LibelleEcheance} : {D(d.Echeance.Value)}");
+                        if (bi) c.Item().AlignRight().Text(Traductions.Arabe(d.Titre)).Bold().FontSize(16);
+                        c.Item().AlignRight().Text($"{L("N°")} : {d.Numero}").Bold();
+                        c.Item().AlignRight().Text($"{L("Date")} : {D(d.Date)}");
+                        if (d.Echeance != null) c.Item().AlignRight().Text($"{L(d.LibelleEcheance)} : {D(d.Echeance.Value)}");
                         if (d.Filigrane != null) c.Item().AlignRight().Text(d.Filigrane).Bold().FontSize(22).FontColor(Colors.Red.Medium);
                     });
                 });
@@ -52,14 +83,14 @@ namespace GestionCommerciale.Services
                 {
                     col.Item().Border(1).Padding(8).Column(c =>
                     {
-                        c.Item().Text("Client").Bold();
+                        c.Item().Text(L("Client")).Bold();
                         c.Item().Text(d.ClientNom);
                         if (!string.IsNullOrWhiteSpace(d.ClientAdresse)) c.Item().Text(d.ClientAdresse);
-                        if (!string.IsNullOrWhiteSpace(d.ClientMatricule)) c.Item().Text($"MF : {d.ClientMatricule}");
+                        if (!string.IsNullOrWhiteSpace(d.ClientMatricule)) c.Item().Text($"{L("MF")} : {d.ClientMatricule}");
                     });
 
                     if (d.Reference != null) col.Item().PaddingTop(8).Text(d.Reference).Bold();
-                    if (d.Motif != null) col.Item().Text($"Motif : {d.Motif}");
+                    if (d.Motif != null) col.Item().Text($"{L("Motif")} : {d.Motif}");
 
                     col.Item().PaddingTop(15).Table(table =>
                     {
@@ -74,12 +105,12 @@ namespace GestionCommerciale.Services
                         });
                         table.Header(h =>
                         {
-                            h.Cell().Element(Entete).Text("Désignation");
-                            h.Cell().Element(Entete).AlignRight().Text("Qté");
-                            h.Cell().Element(Entete).AlignRight().Text("PU HT");
-                            h.Cell().Element(Entete).AlignRight().Text("Remise %");
-                            h.Cell().Element(Entete).AlignRight().Text("TVA %");
-                            h.Cell().Element(Entete).AlignRight().Text("Total HT");
+                            Entete2(h.Cell(), "Désignation");
+                            Entete2(h.Cell(), "Qté", true);
+                            Entete2(h.Cell(), "PU HT", true);
+                            Entete2(h.Cell(), "Remise %", true);
+                            Entete2(h.Cell(), "TVA %", true);
+                            Entete2(h.Cell(), "Total HT", true);
                         });
                         foreach (var l in d.Lignes)
                         {
@@ -102,9 +133,9 @@ namespace GestionCommerciale.Services
                                 t.ColumnsDefinition(x => { x.RelativeColumn(); x.RelativeColumn(1.5f); x.RelativeColumn(1.5f); });
                                 t.Header(h =>
                                 {
-                                    h.Cell().Element(Entete).Text("TVA %");
-                                    h.Cell().Element(Entete).AlignRight().Text("Base HT");
-                                    h.Cell().Element(Entete).AlignRight().Text("Montant TVA");
+                                    Entete2(h.Cell(), "TVA %");
+                                    Entete2(h.Cell(), "Base HT", true);
+                                    Entete2(h.Cell(), "Montant TVA", true);
                                 });
                                 foreach (var r in d.RecapTva)
                                 {
@@ -115,40 +146,42 @@ namespace GestionCommerciale.Services
                             });
                         });
 
-                        row.ConstantItem(220).Column(c =>
+                        row.ConstantItem(bi ? 280 : 220).Column(c =>
                         {
-                            if (d.RemiseGlobalePourcent > 0) Montant(c, "Remise globale", d.RemiseGlobalePourcent.ToString("0.##", Fr) + " %");
-                            Montant(c, "Total HT", M(d.TotalHt));
-                            if (d.Fodec > 0) Montant(c, "FODEC", M(d.Fodec));
-                            Montant(c, "Total TVA", M(d.TotalTva));
-                            if (d.Timbre > 0) Montant(c, "Timbre fiscal", M(d.Timbre));
+                            if (d.RemiseGlobalePourcent > 0) Montant(c, L("Remise globale"), d.RemiseGlobalePourcent.ToString("0.##", Fr) + " %");
+                            Montant(c, L("Total HT"), M(d.TotalHt));
+                            if (d.Fodec > 0) Montant(c, L("FODEC"), M(d.Fodec));
+                            Montant(c, L("Total TVA"), M(d.TotalTva));
+                            if (d.Timbre > 0) Montant(c, L("Timbre fiscal"), M(d.Timbre));
                             c.Item().PaddingTop(4).BorderTop(1).Row(r =>
                             {
-                                r.RelativeItem().Text(d.LibelleTotalFinal).Bold();
+                                r.RelativeItem().Text(L(d.LibelleTotalFinal)).Bold();
                                 r.RelativeItem().AlignRight().Text(M(d.NetAPayer) + " DT").Bold();
                             });
                             if (d.Retenue > 0)
                             {
-                                c.Item().PaddingTop(6).Text("Pour information :").Italic();
+                                c.Item().PaddingTop(6).Text(L("Pour information :")).Italic();
                                 Montant(c, $"Retenue à la source prévue ({d.TauxRetenue.ToString("0.##", Fr)} %)", M(d.Retenue));
-                                Montant(c, "Montant à encaisser", M(d.AEncaisser));
+                                Montant(c, L("Montant à encaisser"), M(d.AEncaisser));
                             }
                         });
                     });
 
                     col.Item().PaddingTop(15).Text($"{d.Arrete} à la somme de : {d.MontantEnLettres}.");
+                    if (bi) col.Item().AlignRight().Text(string.Format(Traductions.Arabe("Arrêté à la somme de {0} dinars."), M(d.NetAPayer)));
                     foreach (var mention in d.Mentions) col.Item().PaddingTop(6).Text(mention).FontSize(9);
                 });
 
                 page.Footer().AlignCenter().Text(t =>
                 {
-                    t.Span("Page ");
+                    t.Span(L("Page") + " ");
                     t.CurrentPageNumber();
                     t.Span(" / ");
                     t.TotalPages();
                 });
             });
         });
+        }
 
         private static string? Etiquette(string nom, string? valeur) => string.IsNullOrWhiteSpace(valeur) ? null : $"{nom} : {valeur}";
 

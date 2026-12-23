@@ -47,6 +47,12 @@
                             class="form-select"></select>
                     <span asp-validation-for="Client.ModeFacturation" class="text-danger"></span>
                 </div>
+
+                <div class="champ">
+                    <label class="form-label" asp-for="Client.Langue"></label>
+                    <select asp-for="Client.Langue" asp-items="Html.GetEnumSelectList<LangueClient>()" class="form-select"></select>
+                    <div class="form-text">Arabe : factures, avoirs et devis en français et en arabe, messages WhatsApp et espace client en arabe.</div>
+                </div>
             </div>
             <div class="grille">
                 <div class="champ">

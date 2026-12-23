@@ -1,4 +1,5 @@
 ﻿@model List<GestionCommerciale.Services.ArticleCatalogue>
+@inject GestionCommerciale.Services.LangueInterface Lg
 @*
     S40 : saisie d'une commande sur téléphone (terrain et portail). Le prix affiché est celui du client, mais le serveur le
     recalcule : il ignore tout prix envoyé par le navigateur. Les quantités sont des pièces ; « +1 carton » ajoute un carton.
@@ -6,45 +7,46 @@
 <div class="catalogue" id="catalogue">
     <div class="catalogue-recherche">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input type="search" id="filtre-catalogue" class="form-control" placeholder="Chercher un article (nom, référence)" autocomplete="off" aria-label="Chercher un article" />
+        <input type="search" id="filtre-catalogue" class="form-control" placeholder="@Lg.T("Chercher un article (nom, référence)")" autocomplete="off" aria-label="@Lg.T("Chercher un article")" />
     </div>
-    <ul class="catalogue-liste" aria-label="Articles">
+    <ul class="catalogue-liste" aria-label="@Lg.T("Articles")">
         @{ var i = 0; }
         @foreach (var a in Model)
         {
             <li class="catalogue-article" data-texte="@($"{a.Reference} {a.Libelle} {a.Categorie}".ToLowerInvariant())" data-prix="@a.PrixHT.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-tva="@a.TauxTVA.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                 <div class="catalogue-info">
                     <span class="catalogue-nom">@a.Libelle</span>
-                    <span class="catalogue-detail"><span class="numero-doc">@a.Reference</span> @FormatMontants.Dinars(a.PrixHT) DT HT
-                        @if (a.PiecesParCarton is int ppc) { <span>· carton de @ppc</span> }
+                    <span class="catalogue-detail"><span class="numero-doc">@a.Reference</span> <bdi dir="ltr">@FormatMontants.Dinars(a.PrixHT)</bdi> @Lg.T("DT HT")
+                        @if (a.PiecesParCarton is int ppc) { <span>· @Lg.T("carton de {0}", ppc)</span> }
                     </span>
-                    <span class="statut @(a.Disponibilite == "En stock" ? "statut-ok" : a.Disponibilite == "Stock limité" ? "statut-attente" : "statut-neutre")">@a.Disponibilite</span>
+                    <span class="statut @(a.Disponibilite == "En stock" ? "statut-ok" : a.Disponibilite == "Stock limité" ? "statut-attente" : "statut-neutre")">@Lg.T(a.Disponibilite)</span>
                 </div>
                 <div class="catalogue-qte">
                     <input type="hidden" name="Lignes[@i].ArticleId" value="@a.Id" />
-                    <button type="button" class="btn btn-secondary" data-pas="-1" aria-label="Retirer une pièce de @a.Libelle">−</button>
-                    <input type="number" name="Lignes[@i].Quantite" min="0" step="1" inputmode="numeric" class="form-control" value="" placeholder="0" aria-label="Quantité de @a.Libelle" />
-                    <button type="button" class="btn btn-secondary" data-pas="1" aria-label="Ajouter une pièce de @a.Libelle">+</button>
+                    <button type="button" class="btn btn-secondary" data-pas="-1" aria-label="@Lg.T("Retirer une pièce de {0}", a.Libelle)">−</button>
+                    <input type="number" name="Lignes[@i].Quantite" min="0" step="1" inputmode="numeric" class="form-control" value="" placeholder="0" aria-label="@Lg.T("Quantité de {0}", a.Libelle)" />
+                    <button type="button" class="btn btn-secondary" data-pas="1" aria-label="@Lg.T("Ajouter une pièce de {0}", a.Libelle)">+</button>
                     @if (a.PiecesParCarton is int carton)
                     {
-                        <button type="button" class="btn btn-secondary btn-carton" data-pas="@carton">+1 carton</button>
+                        <button type="button" class="btn btn-secondary btn-carton" data-pas="@carton">@Lg.T("+1 carton")</button>
                     }
                 </div>
             </li>
             i++;
         }
     </ul>
-    <p class="vide-titre text-center py-4" id="aucun-article" hidden>Aucun article ne correspond.</p>
+    <p class="vide-titre text-center py-4" id="aucun-article" hidden>@Lg.T("Aucun article ne correspond.")</p>
 </div>
 
-<div class="panier-barre" id="panier">
-    <div><span id="panier-articles">0 article</span><strong id="panier-total">0,000 DT TTC</strong><span class="small text-muted">estimation avant remise</span></div>
-    <button class="btn btn-primary" id="panier-envoyer" disabled>Envoyer la commande</button>
+<div class="panier-barre" id="panier" data-article="@Lg.T("article")" data-articles="@Lg.T("articles")" data-ttc="@Lg.T("DT TTC")" data-confirmer="@Lg.T("Envoyer cette commande ? Elle sera confirmée par le bureau.")">
+    <div><span id="panier-articles">0 @Lg.T("article")</span><strong id="panier-total">0,000 @Lg.T("DT TTC")</strong><span class="small text-muted">@Lg.T("estimation avant remise")</span></div>
+    <button class="btn btn-primary" id="panier-envoyer" disabled>@Lg.T("Envoyer la commande")</button>
 </div>
 
 <script>
 (function () {
     const liste = document.getElementById('catalogue'); if (!liste) return;
+    const mots = document.getElementById('panier').dataset;
     const fmt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     function total() {
         let n = 0, ttc = 0;
@@ -53,8 +55,8 @@
             li.classList.toggle('choisi', q > 0);
             if (q > 0) { n++; ttc += q * parseFloat(li.dataset.prix) * (1 + parseFloat(li.dataset.tva) / 100); }
         });
-        document.getElementById('panier-articles').textContent = n + (n > 1 ? ' articles' : ' article');
-        document.getElementById('panier-total').textContent = fmt(Math.round(ttc * 1000) / 1000) + ' DT TTC';
+        document.getElementById('panier-articles').textContent = n + ' ' + (n > 1 ? mots.articles : mots.article);
+        document.getElementById('panier-total').textContent = fmt(Math.round(ttc * 1000) / 1000) + ' ' + mots.ttc;
         document.getElementById('panier-envoyer').disabled = n === 0;
     }
     liste.addEventListener('click', e => {
@@ -73,7 +75,7 @@
         document.getElementById('aucun-article').hidden = vus > 0;
     });
     document.getElementById('panier-envoyer').closest('form')?.addEventListener('submit', e => {
-        if (!confirm('Envoyer cette commande ? Elle sera confirmée par le bureau.')) { e.preventDefault(); return; }
+        if (!confirm(mots.confirmer)) { e.preventDefault(); return; }
         document.getElementById('panier-envoyer').disabled = true;
     });
     total();

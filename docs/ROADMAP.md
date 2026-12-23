@@ -905,3 +905,49 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   migration en attente, second démarrage sans effet) ; image Docker finale lancée sur une base d'avant S34 **sans** la
   nouvelle variable (comme Render si render.yaml n'est pas relu) : « 7 script(s) appliqué(s) », puis « déjà à jour » au
   redémarrage ; parcours complets 35 étapes sans échec, robots 208 écrans sans problème ; 1114 tests SQLite, 100 PostgreSQL.
+
+### S42 – Envoi par WhatsApp (2026-12-23, branche `s42-whatsapp` créée depuis `main`)
+- Bouton **WhatsApp** sur les factures et avoirs validés, les devis, les commandes (confirmation), la page de relance et la
+  fiche client du commercial terrain. Une page montre le numéro (mobile du client d'abord, mis au format +216) et le
+  message, **modifiables** ; « Ouvrir WhatsApp » ouvre la conversation avec le message prêt (lien wa.me) : c'est
+  l'utilisateur qui envoie, depuis son téléphone ou WhatsApp Web. **Aucun abonnement, aucun compte WhatsApp Business**.
+- Le message contient un **lien vers le PDF** du document, ouvrable **sans mot de passe**, signé par l'application, limité
+  à ce document et valable N jours ; un document annulé ou remplacé n'est plus servi (page « lien plus valable »).
+- La relance WhatsApp liste les factures en retard (un lien par facture) et compte comme une relance (date de dernière
+  relance). Chaque envoi est noté au journal.
+- **Réglages** (Société > WhatsApp) : activer, joindre le lien PDF, durée du lien (30 jours), indicatif pays (216).
+- **Migration `S42WhatsApp`** : 4 réglages (valeurs ci-dessus pour la société existante). Script :
+  `docs/migrations/S42-whatsapp.sql`, appliqué **automatiquement** au démarrage là où `Base__MigrationAuto` est actif (S41).
+- **Supposé, à confirmer** : un lien PDF sans mot de passe est acceptable (qui a le lien voit le document, comme une pièce
+  jointe transférée) ; messages en français (l'arabe arrive en S43).
+- **Vérifié** : 15 tests (numéros tunisiens et étrangers, mobile avant fixe, encodage du lien, jeton modifié / expiré /
+  d'une autre installation refusés, textes facture et relance, brouillon refusé, réglages), 1 test HTTP (droits, redirection
+  wa.me, numéro invalide, PDF sans connexion, faux lien 404) ; 1130 tests SQLite, 100 PostgreSQL ; parcours navigateur
+  (facture → WhatsApp → adresse wa.me identique au message, PDF ouvert sans connexion, lien modifié refusé, commande,
+  relance, journal) ; robots sans problème. Corrigé au passage : lien de retour de la commande (adresse « ?id= »).
+
+### S43 – Langue arabe (2026-12-23, branche `s43-arabe` créée depuis `s42-whatsapp`)
+- **Fiche client** : « Langue du client » (Français / Arabe). Pour un client de langue arabe : factures, avoirs et devis
+  **bilingues**, messages **WhatsApp en arabe**, **espace client en arabe**. Réglage Société > Langue arabe : documents
+  bilingues pour **tous** les clients.
+- **PDF bilingues** : chaque libellé en français et en arabe (titre, en-têtes de colonnes, totaux, pied de page), plus une
+  ligne arabe « حُدّد المبلغ بـ … دينار » sous le montant en lettres français. Police arabe embarquée (IBM Plex Sans Arabic).
+- **Espaces portail, terrain et chauffeur en arabe**, de droite à gauche (Bootstrap RTL, menu à droite, flèches
+  retournées) ; bouton « العربية / Français » en haut (choix gardé un an). Le **bureau reste en français**.
+- Toutes les traductions sont dans **un seul fichier** : `GestionCommerciale/Services/Langue.cs` ; un test vérifie que
+  chaque texte des pages traduites y figure.
+- **Migration `S43Arabe`** : `Clients.Langue` (0 = français) et `ParametresSociete.DocumentsBilingues` (non) : rien ne change
+  pour l'existant. Script `docs/migrations/S43-arabe.sql`, appliqué automatiquement au démarrage (S41).
+- **Supposé, à confirmer** :
+  - **traductions écrites par moi, à faire relire par un arabophone** (termes tunisiens : « حريف » pour client, « أداء »
+    pour TVA, « فاتورة تعديلية » pour avoir) ;
+  - le montant en lettres reste en français (l'écriture en lettres arabe n'est pas faite) ; chiffres occidentaux (0-9) ;
+  - les bons de livraison, relevés et lettres de relance PDF restent en français ; les messages d'erreur rares
+    (ex. quantité non disponible) aussi ;
+  - police : fichiers WOFF du paquet npm officiel `@ibm/plex-sans-arabic` (licence SIL OFL 1.1), décompressés en TTF
+    sans modification pour les PDF (`GestionCommerciale/Polices/`).
+- **Vérifié** : PDF bilingue rendu et regardé (lettres liées, sens de lecture, valeurs latines dans le bon ordre) ;
+  8 tests (PDF, bilingue selon client ou réglage, WhatsApp arabe, dictionnaire complet, portail arabe → bouton
+  Français, retour vers un autre site refusé, bureau toujours en français) ; 1138 tests SQLite, 100 PostgreSQL ; parcours
+  iPhone (client de langue arabe : portail en arabe d'office, commande CC-2026-00004 envoyée en arabe, PDF ; terrain,
+  chauffeur, menu à droite) ; robots sans problème.

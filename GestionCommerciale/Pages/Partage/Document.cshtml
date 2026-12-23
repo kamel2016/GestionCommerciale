@@ -1,0 +1,10 @@
+﻿@page
+@model GestionCommerciale.Pages.Partage.DocumentModel
+@{
+    ViewData["Title"] = "Lien expiré";
+}
+<div class="vide panel">
+    <i class="fa-solid fa-link-slash" aria-hidden="true"></i>
+    <h1 class="h4 vide-titre">Ce lien n'est plus valable</h1>
+    <p class="mb-0">Il a expiré, ou le document a été annulé. Demandez un nouveau lien@(string.IsNullOrWhiteSpace(Model.Societe) ? "" : " à " + Model.Societe).</p>
+</div>

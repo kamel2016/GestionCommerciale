@@ -1,5 +1,6 @@
 ﻿@model GestionCommerciale.Services.SituationClient
 @using GestionCommerciale.Services
+@inject GestionCommerciale.Services.LangueInterface Lg
 @*
     S40 : situation d'un client, sur téléphone (terrain et portail) : encours, plafond, factures avec un reste à payer,
     dernières commandes. ViewData["LienFacture"] : page qui ouvre le PDF d'une facture (null : pas de lien).
@@ -10,19 +11,19 @@
     var lien = ViewData["LienFacture"] as string;
 }
 <div class="kpis">
-    <div class="kpi"><span class="kpi-libelle">Reste à payer</span><span class="kpi-valeur">@FormatMontants.Dinars(Model.TotalDu) DT</span></div>
-    <div class="kpi"><span class="kpi-libelle">Dont échu</span><span class="kpi-valeur @(Model.Echu > 0 ? "text-danger" : "")">@FormatMontants.Dinars(Model.Echu) DT</span></div>
+    <div class="kpi"><span class="kpi-libelle">@Lg.T("Reste à payer")</span><span class="kpi-valeur">@FormatMontants.Dinars(Model.TotalDu) @Lg.DT</span></div>
+    <div class="kpi"><span class="kpi-libelle">@Lg.T("Dont échu")</span><span class="kpi-valeur @(Model.Echu > 0 ? "text-danger" : "")">@FormatMontants.Dinars(Model.Echu) @Lg.DT</span></div>
     @if (e.Plafond > 0)
     {
-        <div class="kpi"><span class="kpi-libelle">Crédit disponible</span><span class="kpi-valeur @(e.Depasse ? "text-danger" : "")">@FormatMontants.Dinars(e.Disponible ?? 0) DT</span><span class="kpi-detail">plafond @FormatMontants.Dinars(e.Plafond) DT, encours @FormatMontants.Dinars(e.Total) DT</span></div>
+        <div class="kpi"><span class="kpi-libelle">@Lg.T("Crédit disponible")</span><span class="kpi-valeur @(e.Depasse ? "text-danger" : "")">@FormatMontants.Dinars(e.Disponible ?? 0) @Lg.DT</span><span class="kpi-detail">@Lg.T("plafond {0} DT, encours {1} DT", FormatMontants.Dinars(e.Plafond), FormatMontants.Dinars(e.Total))</span></div>
     }
 </div>
 
 <details class="panel mb-3" @(dues.Any() ? "open" : "")>
-    <summary class="panel-head"><h2>Factures à payer (@dues.Count)</h2></summary>
+    <summary class="panel-head"><h2>@Lg.T("Factures à payer ({0})", dues.Count)</h2></summary>
     @if (!dues.Any())
     {
-        <p class="panel-body text-muted mb-0">Aucune facture en attente de paiement.</p>
+        <p class="panel-body text-muted mb-0">@Lg.T("Aucune facture en attente de paiement.")</p>
     }
     else
     {
@@ -33,9 +34,9 @@
                 <li>
                     <span>
                         @if (lien != null) { <a href="@(lien + (lien.Contains('?') ? "&" : "?") + "id=" + f.Id)" class="numero-doc" target="_blank" rel="noopener">@f.Numero</a> } else { <span class="numero-doc">@f.Numero</span> }
-                        <span class="text-muted small">du @f.Date.ToString("dd/MM/yyyy")@(f.DateEcheance != null ? ", échéance " + f.DateEcheance.Value.ToString("dd/MM/yyyy") : "")</span>
+                        <span class="text-muted small">@Lg.T("du {0}", f.Date.ToString("dd/MM/yyyy"))@(f.DateEcheance != null ? Lg.T(", échéance {0}", f.DateEcheance.Value.ToString("dd/MM/yyyy")) : "")</span>
                     </span>
-                    <span class="text-end"><strong class="@(echue ? "text-danger" : "")">@FormatMontants.Dinars(SituationClient.Reste(f)) DT</strong><span class="d-block small text-muted">sur @FormatMontants.Dinars(f.TotalTtc)</span></span>
+                    <span class="text-end"><strong class="@(echue ? "text-danger" : "")"><bdi dir="ltr">@FormatMontants.Dinars(SituationClient.Reste(f))</bdi> @Lg.DT</strong><span class="d-block small text-muted">@Lg.T("sur {0}", FormatMontants.Dinars(f.TotalTtc))</span></span>
                 </li>
             }
         </ul>
@@ -43,10 +44,10 @@
 </details>
 
 <details class="panel mb-3">
-    <summary class="panel-head"><h2>Dernières commandes (@Model.Commandes.Count)</h2></summary>
+    <summary class="panel-head"><h2>@Lg.T("Dernières commandes ({0})", Model.Commandes.Count)</h2></summary>
     @if (!Model.Commandes.Any())
     {
-        <p class="panel-body text-muted mb-0">Aucune commande.</p>
+        <p class="panel-body text-muted mb-0">@Lg.T("Aucune commande.")</p>
     }
     else
     {
@@ -55,7 +56,7 @@
             {
                 <li>
                     <span><span class="numero-doc">@c.NumeroCommande</span> <span class="text-muted small">@c.DateCommande.ToString("dd/MM/yyyy")</span></span>
-                    <span class="text-end">@FormatMontants.Dinars(c.MontantTTC) DT <span class="statut @(c.Statut == GestionCommerciale.Enums.StatutCommande.Annulee ? "statut-annule" : c.Statut == GestionCommerciale.Enums.StatutCommande.EnAttente ? "statut-attente" : "statut-ok") ms-1">@c.Statut.Libelle()</span></span>
+                    <span class="text-end"><bdi dir="ltr">@FormatMontants.Dinars(c.MontantTTC)</bdi> @Lg.DT <span class="statut @(c.Statut == GestionCommerciale.Enums.StatutCommande.Annulee ? "statut-annule" : c.Statut == GestionCommerciale.Enums.StatutCommande.EnAttente ? "statut-attente" : "statut-ok") ms-1">@Lg.T(c.Statut.Libelle())</span></span>
                 </li>
             }
         </ul>

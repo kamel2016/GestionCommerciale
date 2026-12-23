@@ -1,18 +1,19 @@
 ﻿@page
 @model GestionCommerciale.Pages.Portail.IndexModel
+@inject GestionCommerciale.Services.LangueInterface Lg
 @{
-    ViewData["Title"] = "Mon compte";
+    ViewData["Title"] = Lg.T("Mon compte");
     ViewData["LienFacture"] = Url.Page("/Portail/Index", "Facture");
 }
 
 <header class="page-head">
     <div>
-        <h1>@(Model.Client?.Nom ?? "Mon compte")</h1>
-        <p class="page-sous-titre">Votre compte chez @Model.Societe@(Model.TelephoneSociete != null ? " · " + Model.TelephoneSociete : "").</p>
+        <h1>@(Model.Client?.Nom ?? Lg.T("Mon compte"))</h1>
+        <p class="page-sous-titre">@Lg.T("Votre compte chez {0}", Model.Societe)@if (Model.TelephoneSociete != null) {<text> · <bdi dir="ltr">@Model.TelephoneSociete</bdi></text>}.</p>
     </div>
     @if (Model.Client != null)
     {
-        <div class="page-actions"><a asp-page="/Portail/Commande" class="btn btn-primary"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Commander</a></div>
+        <div class="page-actions"><a asp-page="/Portail/Commande" class="btn btn-primary"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>@Lg.T("Commander")</a></div>
     }
 </header>
 
@@ -20,7 +21,7 @@
 
 @if (Model.Fermeture != null)
 {
-    <div class="vide panel"><p class="vide-titre">Espace indisponible</p><p>@Model.Fermeture</p></div>
+    <div class="vide panel"><p class="vide-titre">@Lg.T("Espace indisponible")</p><p>@Lg.T(Model.Fermeture)</p></div>
 }
 else
 {
@@ -28,11 +29,11 @@ else
     @if (Model.Payees.Any())
     {
         <details class="panel mb-3">
-            <summary class="panel-head"><h2>Factures réglées (@Model.Payees.Count dernières)</h2></summary>
+            <summary class="panel-head"><h2>@Lg.T("Factures réglées ({0} dernières)", Model.Payees.Count)</h2></summary>
             <ul class="liste-simple">
                 @foreach (var f in Model.Payees)
                 {
-                    <li><span><a asp-page-handler="Facture" asp-route-id="@f.Id" class="numero-doc" target="_blank" rel="noopener">@f.Numero</a> <span class="text-muted small">du @f.Date.ToString("dd/MM/yyyy")</span></span><span>@FormatMontants.Dinars(f.TotalTtc) DT <span class="statut statut-ok ms-1">Réglée</span></span></li>
+                    <li><span><a asp-page-handler="Facture" asp-route-id="@f.Id" class="numero-doc" target="_blank" rel="noopener">@f.Numero</a> <span class="text-muted small">@Lg.T("du {0}", f.Date.ToString("dd/MM/yyyy"))</span></span><span><bdi dir="ltr">@FormatMontants.Dinars(f.TotalTtc)</bdi> @Lg.DT <span class="statut statut-ok ms-1">@Lg.T("Réglée")</span></span></li>
                 }
             </ul>
         </details>

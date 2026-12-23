@@ -48,6 +48,8 @@ namespace GestionCommerciale.Services
         public string LibelleTotalFinal { get; init; } = "NET À PAYER";
         /// <summary>Début de la phrase « Arrêté… à la somme de ».</summary>
         public string Arrete { get; init; } = "Arrêtée la présente facture";
+        /// <summary>S43 : libellés en français et en arabe (réglage de la société, ou client de langue arabe).</summary>
+        public bool Bilingue { get; init; }
         /// <summary>Mentions imprimées sous le total (conditions d'un devis…).</summary>
         public List<string> Mentions { get; init; } = new();
     }
@@ -71,6 +73,7 @@ namespace GestionCommerciale.Services
             return new DocumentImprimable
             {
                 Titre = "FACTURE",
+                Bilingue = Bilingue(societe, f.Client),
                 Numero = string.IsNullOrEmpty(f.Numero) ? "BROUILLON" : f.Numero,
                 Date = f.Date,
                 Echeance = f.DateEcheance,
@@ -91,9 +94,11 @@ namespace GestionCommerciale.Services
             var a = await _db.Avoirs.AsNoTracking().Include(x => x.Client).Include(x => x.Facture).Include(x => x.Lignes)
                 .FirstOrDefaultAsync(x => x.Id == id) ?? throw new InvalidOperationException("Avoir introuvable.");
 
+            var societeAvoir = await SocieteAsync();
             return new DocumentImprimable
             {
                 Titre = "AVOIR",
+                Bilingue = Bilingue(societeAvoir, a.Client),
                 LibelleTotalFinal = "TOTAL TTC",
                 Arrete = "Arrêté le présent avoir",
                 Numero = a.Numero ?? "BROUILLON",
@@ -101,7 +106,7 @@ namespace GestionCommerciale.Services
                 Filigrane = a.Statut == StatutAvoir.Brouillon ? "BROUILLON" : a.Statut == StatutAvoir.Annule ? "ANNULÉ" : null,
                 Reference = $"Avoir sur la facture {a.Facture.Numero} du {a.Facture.Date:dd/MM/yyyy}",
                 Motif = a.Motif,
-                Societe = await SocieteAsync(),
+                Societe = societeAvoir,
                 ClientNom = a.Client?.Nom ?? "", ClientAdresse = a.Client?.Adresse, ClientMatricule = a.Client?.MatriculeFiscale,
                 Lignes = a.Lignes.OrderBy(l => l.Id).Select(l => new LigneImprimee(l.Designation, l.Quantite, l.PrixUnitaireHt, l.RemisePourcent, l.TauxTva, l.TotalHt)).ToList(),
                 RecapTva = Recap(a.Lignes.Select(l => (l.TotalHt, l.TauxTva, l.SoumiseFodec)), a.RemiseGlobalePourcent, a.TauxFodec, a.BaseTvaInclutFodec, a.TotalTva),
@@ -119,9 +124,11 @@ namespace GestionCommerciale.Services
             if (!string.IsNullOrWhiteSpace(d.Conditions)) mentions.Add("Conditions : " + d.Conditions.Trim());
             mentions.Add("Montants hors FODEC et timbre fiscal, ajoutés le cas échéant sur la facture.");
 
+            var societeDevis = await SocieteAsync();
             return new DocumentImprimable
             {
                 Titre = "DEVIS",
+                Bilingue = Bilingue(societeDevis, d.Client),
                 Numero = d.NumeroComplet,
                 Date = d.DateDevis,
                 Echeance = d.DateValidite,
@@ -135,7 +142,7 @@ namespace GestionCommerciale.Services
                     StatutDevis.Remplace => "REMPLACÉ",
                     _ => null
                 },
-                Societe = await SocieteAsync(),
+                Societe = societeDevis,
                 ClientNom = d.Client?.Nom ?? d.NomProspect ?? "",
                 ClientAdresse = d.Client != null ? d.Client.Adresse : d.AdresseProspect,
                 ClientMatricule = d.Client != null ? d.Client.MatriculeFiscale : d.MatriculeFiscalProspect,
@@ -145,6 +152,10 @@ namespace GestionCommerciale.Services
                 Mentions = mentions
             };
         }
+
+        /// <summary>S43 : bilingue pour tous (réglage) ou pour un client de langue arabe.</summary>
+        private static bool Bilingue(ParametresSociete societe, Client? client)
+            => societe.DocumentsBilingues || client?.Langue == LangueClient.Arabe;
 
         private async Task<ParametresSociete> SocieteAsync()
             => await _db.ParametresSociete.AsNoTracking().FirstOrDefaultAsync()
