@@ -1012,3 +1012,24 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   obligations, position impossible ignorée, PDF, envoi par un compte livreur, droits d'accès aux images) ; 1157 tests
   SQLite, 100 PostgreSQL ; navigateur iPhone : signature tracée, photo choisie, position simulée, preuve affichée et PDF
   produit ; page livreur vérifiée en arabe.
+
+### S46 – Retours clients (2026-12-23, branche `s46-retours-clients` créée depuis `s45-preuve-livraison`)
+- **Fiche facture > « Retour de marchandise »** : pour chaque article, la quantité rendue, le **motif** (abîmé / cassé,
+  erreur de livraison, non conforme, invendu repris, autre) et la **destination** (remise en stock ou mise au rebut). La
+  valeur HT se calcule à la saisie. On ne peut jamais rendre plus que le facturé (retours en brouillon et avoirs compris).
+- **Validation** : numéro « RET-2026-00001 », création de l'**avoir** (prix, remises et TVA de la facture, sans timbre,
+  règles S13) ; la marchandise « remise en stock » rentre en stock, celle « au rebut » n'y rentre pas. Le retour est noté
+  au journal.
+- **Réglage** (Société > Retours clients) : « Valider l'avoir dès la validation d'un retour » (oui par défaut). Sinon,
+  ou si l'avoir ne peut pas être validé (facture déjà réglée : remboursement non géré, voir S13), l'avoir reste en
+  brouillon et le message le dit.
+- **Page Retours** (menu Ventes) : retours de la période, valeur remise en stock et valeur au rebut, classement par
+  motif. Réservée aux ventes et à l'administration.
+- **Migration `S46RetoursClients`** : tables `RetoursClients` et `LignesRetourClient`, réglage (oui). Script
+  `docs/migrations/S46-retours-clients.sql`.
+- **Supposé, à confirmer** : la série « RET » est un document interne (le document fiscal reste l'avoir « AV ») ; le
+  rebut n'a pas d'écriture de perte séparée (sa valeur s'affiche dans la page Retours) ; un retour porte sur une seule
+  facture.
+- **Vérifié** : 6 tests (validation complète avec stock et rebut, plafond des quantités, saisies refusées, avoir laissé en
+  brouillon, facture déjà réglée, droits) ; 1163 tests SQLite, 100 PostgreSQL ; navigateur : retour saisi, quantité trop
+  grande refusée, retour validé (avoir AV créé, stock 10 → 12), page mobile.

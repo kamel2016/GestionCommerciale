@@ -798,5 +798,6 @@ body.scanner-ouvert { overflow: hidden; }
 .preuve-apercu { width: 56px; height: 56px; object-fit: cover; border-radius: var(--rayon-petit); border: 1px solid var(--trait); }
 .preuve-images { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .preuve-images figure { margin: 0; }
+.retour-quantite { max-width: 6rem; }
 .preuve-images img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: #fff; }
 .preuve-images figcaption { font-size: .8125rem; color: var(--gris); margin-bottom: .35rem; }

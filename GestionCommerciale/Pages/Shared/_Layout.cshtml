@@ -118,6 +118,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Portefeuille"><i class="fa-solid fa-money-check"></i>Chèques et traites</a>
                         @{ a = Actif(new[] { "/avoirs" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Avoirs/Index"><i class="fa-solid fa-file-circle-minus"></i>Avoirs</a>
+                        @{ a = Actif(new[] { "/retours" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Retours/Index"><i class="fa-solid fa-rotate-left"></i>Retours</a>
                         @{ a = Actif(new[] { "/clients" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Clients/Index"><i class="fa-solid fa-users"></i>Clients</a>
                     </div>

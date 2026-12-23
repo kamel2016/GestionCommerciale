@@ -1,0 +1,67 @@
+﻿@page
+@model GestionCommerciale.Pages.Retours.IndexModel
+@using GestionCommerciale.Models
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Retours clients";
+}
+<header class="page-head">
+    <div>
+        <h1>Retours clients</h1>
+        <p class="page-sous-titre">Un retour se crée depuis la fiche d'une facture validée (« Retour de marchandise »). Sa validation crée l'avoir et remet en stock ce qui peut l'être.</p>
+    </div>
+</header>
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <div><label asp-for="Du" class="form-label small mb-1">Du</label><input asp-for="Du" type="date" class="form-control" /></div>
+    <div><label asp-for="Au" class="form-label small mb-1">Au</label><input asp-for="Au" type="date" class="form-control" /></div>
+    <button class="btn btn-secondary">Afficher</button>
+</form>
+
+<div class="kpis">
+    <div class="kpi"><span class="kpi-libelle">Retours validés</span><span class="kpi-valeur">@Model.Retours.Count(r => r.Statut == StatutRetour.Valide)</span></div>
+    <div class="kpi"><span class="kpi-libelle">Remis en stock (HT)</span><span class="kpi-valeur">@FormatMontants.Dinars(Model.ValeurStock) <small>DT</small></span></div>
+    <div class="kpi"><span class="kpi-libelle">Mis au rebut (HT)</span><span class="kpi-valeur">@FormatMontants.Dinars(Model.ValeurRebut) <small>DT</small></span></div>
+    <div class="kpi"><span class="kpi-libelle">Premier motif</span><span class="kpi-valeur">@(Model.Motifs.FirstOrDefault()?.Motif.Libelle() ?? "—")</span></div>
+</div>
+
+<div class="panel">
+    @if (!Model.Retours.Any())
+    {
+        <div class="vide"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><p class="vide-titre">Aucun retour sur la période</p><p>Ouvrez une facture validée puis « Retour de marchandise ».</p></div>
+    }
+    else
+    {
+        <table class="table align-middle cartes-mobile mb-0">
+            <thead><tr><th>Numéro</th><th>Date</th><th>Client</th><th>Facture</th><th class="text-end">Pièces</th><th class="text-end">Valeur HT</th><th>Avoir</th><th>Statut</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Retours)
+                {
+                    <tr>
+                        <td data-label="Numéro"><a asp-page="Details" asp-route-id="@r.Id" class="numero-doc">@(r.Numero ?? "(brouillon)")</a></td>
+                        <td data-label="Date">@r.Date.ToString("dd/MM/yyyy")</td>
+                        <td data-label="Client">@r.Client?.Nom</td>
+                        <td data-label="Facture"><a asp-page="/Factures/Details" asp-route-id="@r.FactureId" class="numero-doc">@r.Facture.Numero</a></td>
+                        <td data-label="Pièces" class="text-end">@r.Lignes.Sum(l => l.Quantite)</td>
+                        <td data-label="Valeur HT" class="text-end">@FormatMontants.Dinars(r.Lignes.Sum(l => l.ValeurHt))</td>
+                        <td data-label="Avoir">@if (r.Avoir != null) { <a asp-page="/Avoirs/Details" asp-route-id="@r.Avoir.Id" class="numero-doc">@(r.Avoir.Numero ?? "(brouillon)")</a> } else { <span class="text-muted">—</span> }</td>
+                        <td data-label="Statut"><span class="statut @(r.Statut == StatutRetour.Valide ? "statut-ok" : r.Statut == StatutRetour.Annule ? "statut-annule" : "statut-attente")">@r.Statut.Libelle()</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@if (Model.Motifs.Any())
+{
+    <section class="panel mt-3">
+        <div class="panel-head"><h2 class="h6 mb-0">Par motif (retours validés de la période)</h2></div>
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Motif</th><th class="text-end">Pièces</th><th class="text-end">Valeur HT</th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.Motifs) { <tr><td>@m.Motif.Libelle()</td><td class="text-end">@m.Pieces</td><td class="text-end">@FormatMontants.Dinars(m.Valeur)</td></tr> }
+            </tbody>
+        </table>
+    </section>
+}

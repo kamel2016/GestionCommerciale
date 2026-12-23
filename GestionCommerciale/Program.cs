@@ -72,6 +72,7 @@ builder.Services.AddScoped<LangueInterface>();          // S43 : arabe dans le p
 builder.Services.AddScoped<IReglementService, ReglementService>();
 builder.Services.AddScoped<EcheancierService>();
 builder.Services.AddScoped<IAvoirService, AvoirService>();
+builder.Services.AddScoped<RetourClientService>();     // S46 : retours clients
 
 builder.Services.AddScoped<IRetenueSourceService, RetenueSourceService>();
 

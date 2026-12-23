@@ -30,6 +30,8 @@ namespace GestionCommerciale.Data
         public DbSet<LigneCommandeFournisseur> LignesCommandeFournisseur { get; set; }
         public DbSet<BonLivraison> BonsLivraison { get; set; }
         public DbSet<PreuveLivraison> PreuvesLivraison => Set<PreuveLivraison>();   // S45
+        public DbSet<RetourClient> RetoursClients => Set<RetourClient>();           // S46
+        public DbSet<LigneRetourClient> LignesRetourClient => Set<LigneRetourClient>();
         public DbSet<LigneBonLivraison> LignesBonLivraison { get; set; }
 
         public DbSet<Devis> Devis { get; set; }
@@ -117,6 +119,22 @@ namespace GestionCommerciale.Data
             {
                 entity.HasIndex(e => e.BonLivraisonId).IsUnique();
                 entity.HasOne(e => e.BonLivraison).WithMany().HasForeignKey(e => e.BonLivraisonId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ── S46 : retours clients ──
+            modelBuilder.Entity<RetourClient>(entity =>
+            {
+                entity.HasIndex(e => e.Numero).IsUnique().HasFilter("\"Numero\" IS NOT NULL");
+                entity.HasOne(e => e.Facture).WithMany().HasForeignKey(e => e.FactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.Client).WithMany().HasForeignKey(e => e.ClientId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.Avoir).WithMany().HasForeignKey(e => e.AvoirId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<LigneRetourClient>(entity =>
+            {
+                entity.Property(e => e.ValeurHt).HasPrecision(18, 3);
+                entity.HasOne(e => e.RetourClient).WithMany(r => r.Lignes).HasForeignKey(e => e.RetourClientId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.LigneFacture).WithMany().HasForeignKey(e => e.LigneFactureId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.Article).WithMany().HasForeignKey(e => e.ArticleId).OnDelete(DeleteBehavior.Restrict);
             });
 
             // ── Article ──────────────────────────────────────
