@@ -253,6 +253,22 @@ namespace GestionCommerciale.Services
             ["Pour information :"] = "للإعلام:",
             ["Page"] = "صفحة",
             ["Arrêté à la somme de {0} dinars."] = "حُدّد المبلغ بـ {0} دينار.",
+            // S57 : aide des espaces commercial, client et livreur
+            ["Aide"] = "مساعدة",
+            ["Touchez un client pour voir son compte : factures, impayés, plafond de crédit."] = "المس اسم الحريف لترى حسابه: الفواتير، المبالغ غير المدفوعة، سقف القرض.",
+            ["« Commander » ouvre le catalogue avec ses prix et le stock. Ajoutez les articles en touchant l'écran ou en scannant le code-barres avec la caméra."] = "«اطلب» يفتح الكتالوج بأسعاره والمخزون. أضف السلع بلمس الشاشة أو بمسح الرمز الشريطي بالكاميرا.",
+            ["Les articles en promotion portent l'étiquette « Promo »."] = "السلع التي عليها تخفيض تحمل علامة «تخفيض».",
+            ["Sans réseau, la commande reste sur le téléphone et part toute seule au retour de la connexion : rouvrez simplement l'application."] = "بدون شبكة، تبقى الطلبية في الهاتف وتُرسَل وحدها عند عودة الاتصال: يكفي أن تفتح التطبيق من جديد.",
+            ["La commande arrive au bureau « En attente » : elle y est confirmée avant la livraison."] = "تصل الطلبية إلى المكتب «في الانتظار» ويتم تأكيدها هناك قبل التسليم.",
+            ["« Mon objectif du mois » montre le réalisé, le reste à faire et l'estimation de fin de mois."] = "«هدفي لهذا الشهر» يبيّن ما تم إنجازه وما بقي وتقدير آخر الشهر.",
+            ["« Mon compte » montre vos factures, ce qu'il reste à payer et vos documents à télécharger en PDF."] = "«حسابي» يبيّن فواتيرك وما بقي للدفع ووثائقك للتحميل بصيغة PDF.",
+            ["« Commander » ouvre le catalogue à vos prix. Choisissez les quantités puis envoyez la commande."] = "«اطلب» يفتح الكتالوج بأسعارك. اختر الكميات ثم أرسل الطلبية.",
+            ["Votre commande est confirmée par nos services avant la livraison."] = "يتم تأكيد طلبيتك من مصالحنا قبل التسليم.",
+            ["Pour toute question, appelez-nous au numéro indiqué en haut de « Mon compte »."] = "لأي سؤال، اتصل بنا على الرقم المذكور أعلى صفحة «حسابي».",
+            ["« Mes livraisons » liste les arrêts de votre tournée du jour, dans l'ordre."] = "«تسليماتي» تعرض محطات جولتك لهذا اليوم بالترتيب.",
+            ["Livré : faites signer le client sur l'écran ; ajoutez une photo ou une remarque si besoin."] = "تم التسليم: اطلب من الحريف الإمضاء على الشاشة، وأضف صورة أو ملاحظة عند الحاجة.",
+            ["Si le client paie, notez le montant encaissé et le mode de paiement."] = "إذا دفع الحريف، سجّل المبلغ المقبوض وطريقة الدفع.",
+            ["Non livré : indiquez le motif, le bureau le voit tout de suite."] = "لم يتم التسليم: اذكر السبب، والمكتب يراه حالاً.",
         };
     }
 }

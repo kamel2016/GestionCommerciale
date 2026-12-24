@@ -1,0 +1,19 @@
+﻿@page
+@model GestionCommerciale.Pages.Chauffeur.AideModel
+@inject GestionCommerciale.Services.LangueInterface Lg
+@{
+    ViewData["Title"] = Lg.T("Aide");
+}
+<header class="page-head">
+    <div><h1>@Lg.T("Aide")</h1></div>
+    <div class="page-actions"><a asp-page="/Chauffeur/Index" class="btn btn-secondary">@Lg.T("Mes livraisons")</a></div>
+</header>
+<section class="panel aide-sujet"><div class="panel-body aide-texte">
+    <ol>
+        <li>@Lg.T("« Mes livraisons » liste les arrêts de votre tournée du jour, dans l'ordre.")</li>
+        <li>@Lg.T("Pour chaque arrêt : appelez le client, ouvrez l'itinéraire, puis notez « Livré » ou « Non livré ».")</li>
+        <li>@Lg.T("Livré : faites signer le client sur l'écran ; ajoutez une photo ou une remarque si besoin.")</li>
+        <li>@Lg.T("Si le client paie, notez le montant encaissé et le mode de paiement.")</li>
+        <li>@Lg.T("Non livré : indiquez le motif, le bureau le voit tout de suite.")</li>
+    </ol>
+</div></section>

@@ -1207,3 +1207,11 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Migration** `S56Demarrage` : 2 colonnes booléennes (défaut faux) dans `ParametresSociete` ; script `docs/migrations/S56-demarrage.sql`.
 - **Supposé** : « comptes de l'équipe » = au moins 2 comptes ; « première vente » = une facture validée.
 - **Vérifié** : 2 tests (avancement selon les données, TVA, masquage, accès refusé aux ventes) ; captures bureau et mobile.
+
+### S57 – Aide intégrée (2026-12-24, branche `s57-aide` créée depuis `s56-demarrage`)
+- Page **Aide** (profils internes) : 17 sujets repris du guide d'utilisation, sommaire, recherche sans accents, sujet
+  ciblé mis en avant. Bouton **« Aide »** dans l'en-tête de chaque page (ordinateur), dans la barre mobile et dans le menu :
+  il ouvre le sujet de la page en cours (`AideService.Lien`, préfixe le plus long).
+- Espaces commercial, client et livreur : aide courte propre à chacun (`/Terrain/Aide`, `/Portail/Aide`, `/Chauffeur/Aide`),
+  traduite en arabe (15 phrases ajoutées).
+- **Vérifié** : 12 tests (correspondance page → sujet, accès, arabe) ; captures bureau et téléphone en arabe.

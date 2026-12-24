@@ -21,6 +21,10 @@
     // S43 : bouton de langue dans les espaces traduits (retour sur la même page).
     var retourLangue = Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString);
     var lienLangue = Lg.EspaceTraduit ? $"/langue/{(Lg.Arabe ? "fr" : "ar")}?retour={retourLangue}" : null;
+    // S57 : aide de la page en cours (sujet de l'aide, ou aide de l'espace commercial / livreur / client).
+    var lienAide = interne || page.StartsWith("/terrain") || page.StartsWith("/portail") || page.StartsWith("/chauffeur")
+        ? GestionCommerciale.Services.AideService.Lien(page)
+        : livreur ? "/Chauffeur/Aide" : commercialTerrain ? "/Terrain/Aide" : clientPortail ? "/Portail/Aide" : null;
 }
 <!DOCTYPE html>
 <html lang="@(Lg.Arabe ? "ar" : "fr")" dir="@(Lg.Arabe ? "rtl" : "ltr")">
@@ -41,7 +45,7 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body data-aide="@lienAide" data-aide-libelle="@Lg.T("Aide")">
 @if (!connecte)
 {
     @* Connexion, installation, erreurs vues sans compte : pas de menu. *@
@@ -229,6 +233,10 @@ else
                 {
                     <a href="@lienLangue" class="btn btn-sm bouton-langue mb-1" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
                 }
+                @if (lienAide != null)
+                {
+                    <a href="@lienAide" class="btn btn-sm mb-1"><i class="fa-solid fa-circle-question"></i>@Lg.T("Aide")</a>
+                }
                 @if (GestionCommerciale.Services.AlerteMatinService.RolesConcernes.Any(User.IsInRole))
                 {
                     <a asp-page="/Compte/AlerteMatin" class="btn btn-sm mb-1"><i class="fa-solid fa-bell"></i>@Lg.T("Alerte du matin")</a>
@@ -246,9 +254,13 @@ else
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <span class="fw-semibold">GestionCommerciale</span>
+                @if (lienAide != null)
+                {
+                    <a href="@lienAide" class="btn btn-sm ms-auto barre-aide" aria-label="@Lg.T("Aide")" title="@Lg.T("Aide")"><i class="fa-solid fa-circle-question"></i></a>
+                }
                 @if (lienLangue != null)
                 {
-                    <a href="@lienLangue" class="btn btn-sm bouton-langue ms-auto" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
+                    <a href="@lienLangue" class="btn btn-sm bouton-langue @(lienAide == null ? "ms-auto" : "")" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
                 }
             </header>
             <main class="app-main" role="main">

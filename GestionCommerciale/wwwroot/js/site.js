@@ -43,3 +43,17 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     champ.focus();
 });
+
+// S57 : bouton « Aide » dans l'en-tête de chaque page (ordinateur) : ouvre le sujet de l'aide de la page en cours.
+(function () {
+    var lien = document.body.dataset.aide;
+    var tete = document.querySelector('.app-main .page-head');
+    if (!lien || !tete || /\/aide$/i.test(location.pathname)) return;
+    var actions = tete.querySelector('.page-actions');
+    if (!actions) { actions = document.createElement('div'); actions.className = 'page-actions'; tete.appendChild(actions); }
+    var a = document.createElement('a');
+    a.href = lien; a.className = 'btn btn-link aide-page-bouton';
+    a.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
+    a.appendChild(document.createTextNode(document.body.dataset.aideLibelle || 'Aide'));
+    actions.appendChild(a);
+})();
