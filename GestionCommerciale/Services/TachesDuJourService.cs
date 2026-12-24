@@ -29,13 +29,6 @@ namespace GestionCommerciale.Services
     /// </summary>
     public class TachesDuJourService
     {
-        /// <summary>Un chèque ou une traite est « à remettre » dans ce nombre de jours avant l'échéance.</summary>
-        public const int JoursAvantRemise = 2;
-        /// <summary>Devis dont la validité expire dans ce nombre de jours.</summary>
-        public const int JoursDevis = 3;
-        /// <summary>Factures fournisseurs à payer dans ce nombre de jours.</summary>
-        public const int JoursPaiementFournisseur = 7;
-
         private readonly ApplicationDbContext _db;
         private readonly ReapprovisionnementService _reappro;
         public TachesDuJourService(ApplicationDbContext db, ReapprovisionnementService reappro) { _db = db; _reappro = reappro; }
@@ -45,6 +38,9 @@ namespace GestionCommerciale.Services
         public async Task<List<TacheDuJour>> ListerAsync(DateTime aujourdhui, ProfilTaches profil)
         {
             var jour = aujourdhui.Date;
+            // S55 : délais réglables dans les paramètres (les constantes restent les valeurs par défaut).
+            var p = await _db.ParametresSociete.AsNoTracking().FirstOrDefaultAsync() ?? new ParametresSociete();
+            int joursRemise = p.TacheJoursRemise, joursDevis = p.TacheJoursDevis, joursFournisseur = p.TacheJoursPaiementFournisseur, joursUrgence = p.TacheJoursRelanceUrgente;
             var taches = new List<TacheDuJour>();
 
             if (profil.Ventes)
@@ -63,30 +59,30 @@ namespace GestionCommerciale.Services
                 var echeancier = await new EcheancierService(_db).ListerAsync(jour);
                 var retards = echeancier.Lignes.Where(l => l.JoursRetard > 0).ToList();
                 if (retards.Count > 0)
-                    taches.Add(new(DomaineTache.Ventes, retards.Any(l => l.JoursRetard > 30) ? UrgenceTache.Urgent : UrgenceTache.AFaire,
+                    taches.Add(new(DomaineTache.Ventes, retards.Any(l => l.JoursRetard > joursUrgence) ? UrgenceTache.Urgent : UrgenceTache.AFaire,
                         $"Relancer {Pluriel(retards.Select(l => l.ClientId).Distinct().Count(), "client", "clients")}",
                         $"{Pluriel(retards.Count, "facture en retard", "factures en retard")}, la plus ancienne de {retards.Max(l => l.JoursRetard)} jours",
                         retards.Count, retards.Sum(l => l.Reste), "/Factures/Relances", "fa-bell"));
 
-                var limite = jour.AddDays(JoursDevis);
+                var limite = jour.AddDays(joursDevis);
                 var devis = await _db.Devis.AsNoTracking().Where(d => d.Statut == StatutDevis.Envoye && d.DateValidite >= jour && d.DateValidite <= limite).CountAsync();
                 if (devis > 0)
                     taches.Add(new(DomaineTache.Ventes, UrgenceTache.AFaire, $"Rappeler pour {Pluriel(devis, "devis", "devis")}",
-                        $"validité qui se termine d'ici {JoursDevis} jours", devis, null, "/Devis?statut=Envoye", "fa-file-signature"));
+                        $"validité qui se termine d'ici {joursDevis} jours", devis, null, "/Devis?statut=Envoye", "fa-file-signature"));
 
                 var retours = await _db.RetoursClients.AsNoTracking().CountAsync(r => r.Statut == StatutRetour.Brouillon);
                 if (retours > 0)
                     taches.Add(new(DomaineTache.Ventes, UrgenceTache.AFaire, $"Valider {Pluriel(retours, "retour client", "retours clients")}",
                         "saisis en brouillon : l'avoir n'est pas encore fait", retours, null, "/Retours", "fa-rotate-left"));
 
-                var finRemise = jour.AddDays(JoursAvantRemise);
+                var finRemise = jour.AddDays(joursRemise);
                 var effets = await _db.Reglements.AsNoTracking()
                     .Where(r => !r.Annule && !r.Impaye && r.Etat == EtatEffet.EnPortefeuille && (r.DateEcheance == null || r.DateEcheance <= finRemise))
                     .Select(r => new { r.Montant, r.DateEcheance }).ToListAsync();
                 if (effets.Count > 0)
                     taches.Add(new(DomaineTache.Encaissements, effets.Any(e => e.DateEcheance < jour) ? UrgenceTache.Urgent : UrgenceTache.AFaire,
                         $"Remettre en banque {Pluriel(effets.Count, "chèque ou traite", "chèques et traites")}",
-                        effets.Any(e => e.DateEcheance < jour) ? "dont certains déjà échus" : $"à l'échéance d'ici {JoursAvantRemise} jours",
+                        effets.Any(e => e.DateEcheance < jour) ? "dont certains déjà échus" : $"à l'échéance d'ici {joursRemise} jours",
                         effets.Count, effets.Sum(e => e.Montant), "/Factures/Portefeuille?AEcheance=true", "fa-money-check"));
             }
 
@@ -130,14 +126,14 @@ namespace GestionCommerciale.Services
                     taches.Add(new(DomaineTache.Achats, UrgenceTache.AFaire, $"Relancer {Pluriel(enRetard, "fournisseur", "fournisseurs")}",
                         $"{Pluriel(enRetard, "commande attendue", "commandes attendues")} avant aujourd'hui", enRetard, null, "/Commande_Fournisseur", "fa-truck-ramp-box"));
 
-                var finPaiement = jour.AddDays(JoursPaiementFournisseur);
+                var finPaiement = jour.AddDays(joursFournisseur);
                 var aPayer = await _db.FacturesAchat.AsNoTracking()
                     .Where(f => f.Statut == StatutFactureAchat.Enregistree && f.NetAPayer - f.MontantPaye > 0 && f.DateEcheance <= finPaiement)
                     .Select(f => new { Reste = f.NetAPayer - f.MontantPaye, f.DateEcheance }).ToListAsync();
                 if (aPayer.Count > 0)
                     taches.Add(new(DomaineTache.Achats, aPayer.Any(f => f.DateEcheance < jour) ? UrgenceTache.Urgent : UrgenceTache.AFaire,
                         $"Payer {Pluriel(aPayer.Count, "facture fournisseur", "factures fournisseurs")}",
-                        aPayer.Any(f => f.DateEcheance < jour) ? "dont certaines déjà échues" : $"échéance d'ici {JoursPaiementFournisseur} jours",
+                        aPayer.Any(f => f.DateEcheance < jour) ? "dont certaines déjà échues" : $"échéance d'ici {joursFournisseur} jours",
                         aPayer.Count, aPayer.Sum(f => f.Reste), "/Achats", "fa-file-invoice-dollar"));
             }
 

@@ -1131,3 +1131,70 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 4 tests (ventes, période, carton et réglage désactivé, règle la plus forte) ; 1184 tests SQLite, 100 PostgreSQL ;
   navigateur : réglages enregistrés, une suggestion « carton de 6 » puis commande brouillon CF créée et article retiré de la liste.
   Défaut trouvé et corrigé pendant l'essai : la saisie par carton refusait la quantité proposée (minimum 1, pas de 6).
+
+### S52 – Promotions datées (2026-12-24, branche `s52-promotions` créée depuis `main`)
+- **Tarifs → Promotions** (administrateur) : nom, période du … au … (inclus), un article, une catégorie ou tous les articles,
+  remise en % ou prix fixe HT (article seulement). Liste « en cours et à venir » avec bouton « Arrêter », et historique.
+- Le prix promotionnel s'applique tout seul partout où le prix est proposé : devis, commandes, factures directes, espace des
+  commerciaux et portail (étiquette « Promo », traduite en arabe).
+- **Règles** : la promotion remplace le prix (de vente ou de grille) seulement si elle est plus basse ; plusieurs promotions
+  pour un article : la plus avantageuse ; **pas de cumul** avec les prix dégressifs / remises par quantité : le plus bas des
+  deux l'emporte. La remise du client (fiche client) s'ajoute ensuite sur le document, comme avant.
+- **Paramètre** « Appliquer les promotions datées en cours » (oui par défaut).
+- **Migration** `S52Promotions` : table `Promotions` + 1 colonne de paramètre ; script `docs/migrations/S52-promotions.sql`.
+- **Supposé, à confirmer** : non-cumul avec les prix dégressifs ; cumul avec la remise du client ; la date qui compte est
+  celle du jour de saisie (pas la date du document) ; une commande déjà saisie garde son prix.
+- **Vérifié** : 5 tests (période, plus avantageuse, désactivation, dégressifs, grille, droits et refus) ; 1189 tests SQLite,
+  100 PostgreSQL ; navigateur : refus d'un prix supérieur au prix de vente, promotion créée, prix 12,500 au lieu de 15,750
+  sur le catalogue terrain avec l'étiquette « Promo » et dans le tarif des devis/commandes.
+
+### S53 – Ristourne de fin d'année (2026-12-24, branche `s53-ristourne` créée depuis `s52-promotions`)
+- **Pilotage → Ristournes** (administrateur) : paliers « dès X DT HT de chiffre d'affaires annuel : Y % », choix de l'année,
+  liste des clients avec CA HT de l'année, palier atteint, ristourne, et « encore N DT pour passer à Z % ».
+- **Accorder** : enregistre la ristourne de l'année pour un client (une seule par client et par année), figée au montant
+  du jour, avec le mode de versement (avoir, chèque, virement, déduite d'une prochaine facture, autre) et une note.
+  Si l'année n'est pas terminée, un avertissement le rappelle.
+- **Aucune écriture comptable automatique** : le document de versement (avoir, chèque…) reste à établir comme d'habitude.
+- **Migration** `S53Ristournes` : tables `PaliersRistourne` et `RistournesAccordees` ; script `docs/migrations/S53-ristournes.sql`.
+- **Information manquante (comptable)** : comment comptabiliser la ristourne (avoir financier avec ou sans TVA, règlement…).
+  Une fois connu, l'avoir pourra être créé automatiquement.
+- **Supposé, à confirmer** : année civile ; CA = factures validées − avoirs validés HT ; le pourcentage du palier atteint
+  s'applique à tout le CA (pas seulement à la tranche au-dessus) ; mêmes paliers pour tous les clients.
+- **Vérifié** : 3 tests (CA net et palier, accord unique et refus, droits) ; 1192 tests SQLite, 100 PostgreSQL ; navigateur :
+  2 paliers ajoutés, 2 clients listés avec « encore … pour 2,5 % », ristourne accordée par chèque.
+  Défaut trouvé et corrigé : tri des paliers impossible sous SQLite (fait en mémoire).
+
+### S54 – Objectifs des commerciaux (2026-12-24, branche `s54-objectifs` créée depuis `s53-ristourne`)
+- **Pilotage → Objectifs** (administrateur) : choix du mois, un objectif HT par commercial, barre d'avancement, réalisé,
+  pourcentage, et pour le mois en cours l'estimation de fin de mois (« il manque N DT » si elle n'atteint pas l'objectif).
+  Bouton « Reprendre les objectifs du mois précédent ». Lien aussi depuis la page Commerciaux.
+- **Espace terrain** : chaque commercial voit « Mon objectif du mois » (réalisé / objectif, reste), en français ou en arabe.
+- **Réalisé** = chiffre d'affaires HT facturé net des avoirs du mois, attribué comme pour les commissions (commercial de la
+  facture, à défaut celui du client). **Estimation** = réalisé ÷ jours écoulés × jours du mois.
+- **Migration** `S54Objectifs` : table `ObjectifsCommerciaux` ; script `docs/migrations/S54-objectifs.sql`.
+- **Supposé, à confirmer** : objectif en chiffre d'affaires facturé (pas encaissé ni en nombre de commandes) ; estimation
+  sur les jours calendaires (pas les jours ouvrés).
+- **Vérifié** : 3 tests (réalisé net, attribution, estimation, enregistrement/suppression/copie, droits et affichage terrain) ;
+  1195 tests SQLite, 100 PostgreSQL ; navigateur : objectif enregistré, estimation affichée, copie vers janvier, carte terrain
+  en français et en arabe. Défaut trouvé et corrigé : la copie du mois précédent visait le mois en cours au lieu du mois affiché.
+
+### S55 – Alerte du matin par e-mail, délais de « À faire aujourd'hui » en paramètres (2026-12-24, branche `s55-alerte-matin` créée depuis `s54-objectifs`)
+- **Alerte du matin** : chaque utilisateur (administrateur, ventes, stock, commercial) choisit de la recevoir depuis
+  « Alerte du matin » (menu, sous son nom), avec un bouton « M'envoyer un essai maintenant ». L'e-mail reprend sa liste
+  « À faire aujourd'hui » (selon ses rôles), avec un lien vers chaque page, et les objectifs du mois (tous pour
+  l'administrateur, le sien pour un commercial). Rien n'est envoyé un jour où il n'y a rien à signaler.
+- **Envoi** : une vérification toutes les 5 minutes ; un seul e-mail par jour et par personne (noté en base, même après un
+  redémarrage), à partir de l'heure réglée, heure de Tunis, du lundi au samedi (dimanche en option).
+- **Paramètres** (section « À faire aujourd'hui et alerte du matin ») : jours avant remise des chèques/traites (2), devis
+  qui expirent (3), factures fournisseurs à payer (7), relance urgente au-delà de (30) jours ; alerte active (oui),
+  heure (7 h), dimanche (non).
+- **Migration** `S55AlerteMatin` : table `AbonnementsAlerte` + 7 colonnes de paramètres avec valeurs par défaut ; script
+  `docs/migrations/S55-alerte-matin.sql`.
+- **Corrigé au passage** : le journal affichait des noms techniques (« Cheque ») pour le mode de versement d'une ristourne
+  (S53) et le mode d'un paiement fournisseur (antérieur) ; il affiche maintenant « Chèque », « Espèces »…
+- **Limites** : il faut un serveur d'e-mails configuré (réglages `Courriel__…`) ; sur l'offre gratuite de Render, le serveur
+  s'endort : l'e-mail part au réveil (premier visiteur), pas forcément à l'heure. Si l'envoi échoue, il n'est pas retenté
+  le même jour. Envoi par WhatsApp automatique **non fait** : il faudrait un compte WhatsApp Business API (payant).
+- **Vérifié** : 2 tests (abonnement, trop tôt, un seul envoi par jour, dimanche, contenu selon le rôle, désabonnement, accès
+  refusé au livreur ; délais lus dans les paramètres) ; 1197 tests SQLite, 100 PostgreSQL ; essai réel avec un faux serveur
+  d'e-mails local : e-mail d'essai reçu, puis envoi automatique reçu une seule fois ; robots : aucun problème après correction.

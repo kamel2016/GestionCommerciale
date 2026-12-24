@@ -57,6 +57,11 @@ namespace GestionCommerciale.Data
         public DbSet<PrixGrille> PrixGrilles => Set<PrixGrille>();
         public DbSet<PrixDegressif> PrixDegressifs => Set<PrixDegressif>();
         public DbSet<RemiseQuantite> RemisesQuantite => Set<RemiseQuantite>();     // S47
+        public DbSet<Promotion> Promotions => Set<Promotion>();                     // S52
+        public DbSet<PalierRistourne> PaliersRistourne => Set<PalierRistourne>();   // S53
+        public DbSet<RistourneAccordee> RistournesAccordees => Set<RistourneAccordee>();
+        public DbSet<ObjectifCommercial> ObjectifsCommerciaux => Set<ObjectifCommercial>();   // S54
+        public DbSet<AbonnementAlerte> AbonnementsAlerte => Set<AbonnementAlerte>();         // S55
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -364,6 +369,23 @@ namespace GestionCommerciale.Data
             {
                 e.ToTable("RemisesQuantite");
                 e.HasIndex(r => new { r.CategoryId, r.Seuil, r.EnCartons }).IsUnique();
+                e.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<PalierRistourne>(e => e.HasIndex(p => p.Seuil).IsUnique());
+            modelBuilder.Entity<ObjectifCommercial>(e =>
+            {
+                e.HasIndex(o => new { o.CommercialId, o.Annee, o.Mois }).IsUnique();
+                e.HasOne(o => o.Commercial).WithMany().HasForeignKey(o => o.CommercialId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<RistourneAccordee>(e =>
+            {
+                e.HasIndex(r => new { r.ClientId, r.Annee }).IsUnique();
+                e.HasOne(r => r.Client).WithMany().HasForeignKey(r => r.ClientId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<Promotion>(e =>
+            {
+                e.HasIndex(r => new { r.DateDebut, r.DateFin });
+                e.HasOne(r => r.Article).WithMany().HasForeignKey(r => r.ArticleId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
             });
 

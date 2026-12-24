@@ -1,0 +1,56 @@
+﻿@page
+@model GestionCommerciale.Pages.Compte.AlerteMatinModel
+@inject GestionCommerciale.Services.LangueInterface Lg
+@{
+    ViewData["Title"] = Lg.T("Alerte du matin");
+    var p = Model.Parametres;
+}
+
+<header class="page-head">
+    <div>
+        <h1>@Lg.T("Alerte du matin")</h1>
+        <p class="page-sous-titre">@Lg.T("Chaque matin, un e-mail avec ce qu'il y a à faire dans la journée et l'avancement des objectifs du mois.")</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+@if (!Model.ServeurConfigure)
+{
+    <div class="alert alert-warning" role="status">@Lg.T("L'envoi d'e-mails n'est pas encore configuré sur ce serveur : aucune alerte ne partira tant que ce n'est pas fait.")</div>
+}
+else if (!p.AlerteMatinActive)
+{
+    <div class="alert alert-warning" role="status">@Lg.T("L'alerte du matin est désactivée dans les paramètres de la société.")</div>
+}
+
+<section class="panel mb-4">
+    <div class="panel-body d-grid gap-3">
+        <p class="mb-0">
+            @if (Model.Abonne)
+            {
+                <span class="statut statut-ok">@Lg.T("Activée")</span>
+            }
+            else
+            {
+                <span class="statut statut-neutre">@Lg.T("Désactivée")</span>
+            }
+            <span class="ms-2">@Lg.T("Envoi à {0}, vers {1} h (heure de Tunis), du lundi au {2}.", Model.Email ?? "—", p.AlerteMatinHeure, p.AlerteMatinDimanche ? Lg.T("dimanche") : Lg.T("samedi"))</span>
+        </p>
+        <p class="small text-muted mb-0">@Lg.T("Aucun e-mail n'est envoyé un jour où il n'y a rien à signaler.")</p>
+        <div class="d-flex flex-wrap gap-2">
+            <form method="post">
+                <input type="hidden" name="recevoir" value="@(Model.Abonne ? "false" : "true")" />
+                <button type="submit" class="btn @(Model.Abonne ? "btn-secondary" : "btn-primary")">
+                    <i class="fa-solid @(Model.Abonne ? "fa-bell-slash" : "fa-bell")" aria-hidden="true"></i>@(Model.Abonne ? Lg.T("Ne plus la recevoir") : Lg.T("Recevoir l'alerte chaque matin"))
+                </button>
+            </form>
+            @if (Model.ServeurConfigure)
+            {
+                <form method="post" asp-page-handler="Essai">
+                    <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>@Lg.T("M'envoyer un essai maintenant")</button>
+                </form>
+            }
+        </div>
+    </div>
+</section>

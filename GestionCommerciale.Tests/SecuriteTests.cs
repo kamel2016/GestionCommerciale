@@ -24,7 +24,7 @@ public sealed partial class SecuriteTests : IDisposable
     public SecuriteTests()
     {
         _connexion.Open();
-        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseEnvironment("Tests").ConfigureTestServices(services =>
+        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseEnvironment("Tests").UseSetting("AlerteMatin:Tache", "non").ConfigureTestServices(services =>
         {
             // Retire TOUTE la configuration SQL Server du contexte, puis branche SQLite : aucune base réelle n'est touchée.
             foreach (var d in services.Where(d => d.ServiceType.IsGenericType && d.ServiceType.GenericTypeArguments.Contains(typeof(ApplicationDbContext))).ToList())

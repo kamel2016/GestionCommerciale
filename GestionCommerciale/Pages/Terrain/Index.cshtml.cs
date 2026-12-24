@@ -16,6 +16,8 @@ public class IndexModel : PageModel
     [Microsoft.AspNetCore.Mvc.BindProperty(SupportsGet = true)] public string? Q { get; set; }
     public List<LigneClient> Clients { get; private set; } = new();
     public string? NomCommercial { get; private set; }
+    /// <summary>S54 : objectif du mois du commercial connecté (null s'il n'en a pas).</summary>
+    public SuiviObjectif? Objectif { get; private set; }
     public bool SansFiche { get; private set; }
     public int Total { get; private set; }
 
@@ -24,6 +26,11 @@ public class IndexModel : PageModel
         var (commercial, toutVoir) = await Perimetre.CommercialAsync(_db, User);
         if (commercial == null && !toutVoir) { SansFiche = true; return; }
         NomCommercial = commercial?.Nom;
+        if (commercial != null)
+        {
+            var j = DateTime.Today;
+            Objectif = (await new ObjectifService(_db, new PilotageService(_db)).SuiviAsync(j.Year, j.Month, j, commercial.Id)).FirstOrDefault(s => s.Objectif != null);
+        }
         var q = _db.Clients.AsNoTracking().Where(c => c.EstActif);
         if (!toutVoir) q = q.Where(c => c.CommercialId == commercial!.Id);
         if (!string.IsNullOrWhiteSpace(Q))

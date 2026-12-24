@@ -100,6 +100,9 @@ namespace GestionCommerciale.Models
         [Display(Name = "Utiliser des prix dégressifs selon la quantité")]
         public bool PrixDegressifsActifs { get; set; }
 
+        /// <summary>S52 : appliquer les promotions datées en cours sur les prix proposés.</summary>
+        public bool PromotionsActives { get; set; } = true;
+
         /// <summary>Remise la plus forte qu'un utilisateur non administrateur peut saisir (sur une ligne, une commande ou une fiche client).</summary>
         [Column(TypeName = "decimal(5,2)")]
         [Range(0, 100, ErrorMessage = "La remise maximale doit être comprise entre 0 et 100 %.")]
@@ -170,6 +173,34 @@ namespace GestionCommerciale.Models
 
         [Display(Name = "Arrondir au carton complet")]
         public bool ReapproArrondiCarton { get; set; } = true;
+
+        // ===== S55 : « À faire aujourd'hui » et alerte du matin =====
+        [Display(Name = "Chèques et traites à remettre (jours avant l'échéance)")]
+        [Range(0, 30, ErrorMessage = "Entre 0 et 30 jours.")]
+        public int TacheJoursRemise { get; set; } = 2;
+
+        [Display(Name = "Devis qui expirent dans (jours)")]
+        [Range(0, 60, ErrorMessage = "Entre 0 et 60 jours.")]
+        public int TacheJoursDevis { get; set; } = 3;
+
+        [Display(Name = "Factures fournisseurs à payer dans (jours)")]
+        [Range(0, 60, ErrorMessage = "Entre 0 et 60 jours.")]
+        public int TacheJoursPaiementFournisseur { get; set; } = 7;
+
+        [Display(Name = "Relance urgente au-delà de (jours de retard)")]
+        [Range(1, 365, ErrorMessage = "Entre 1 et 365 jours.")]
+        public int TacheJoursRelanceUrgente { get; set; } = 30;
+
+        /// <summary>Envoi de l'alerte du matin aux utilisateurs qui l'ont demandée (il faut aussi un serveur d'e-mails configuré).</summary>
+        [Display(Name = "Envoyer l'alerte du matin par e-mail")]
+        public bool AlerteMatinActive { get; set; } = true;
+
+        [Display(Name = "Heure d'envoi (heure de Tunis)")]
+        [Range(0, 23, ErrorMessage = "Entre 0 et 23 h.")]
+        public int AlerteMatinHeure { get; set; } = 7;
+
+        [Display(Name = "Envoyer aussi le dimanche")]
+        public bool AlerteMatinDimanche { get; set; }
 
         // ============================================
         // S39 : PILOTAGE

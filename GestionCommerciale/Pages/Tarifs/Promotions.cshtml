@@ -1,0 +1,167 @@
+﻿@page
+@model GestionCommerciale.Pages.Tarifs.PromotionsModel
+@{
+    ViewData["Title"] = "Promotions";
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="/Tarifs/Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Tarifs et remises</a>
+        <h1>Promotions</h1>
+        <p class="page-sous-titre">Un prix réduit pendant une période. Il s'applique tout seul sur les devis, commandes, factures, l'espace des commerciaux et le portail, du premier au dernier jour inclus.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes)
+{
+    <div class="alert alert-success" role="status">@succes</div>
+}
+@if (!Model.Actives)
+{
+    <div class="alert alert-warning" role="status">Les promotions sont désactivées dans les <a asp-page="/Parametres/Index" asp-fragment="tarifs" class="alert-link">paramètres</a> : elles ne s'appliquent pas aux prix.</div>
+}
+
+<section class="panel mb-4" aria-labelledby="titre-en-cours">
+    <div class="panel-head"><h2 class="h6 mb-0" id="titre-en-cours">En cours et à venir</h2></div>
+    @if (Model.EnCours.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucune promotion en cours</p><p>Créez-en une ci-dessous.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle cartes-mobile mb-0">
+                <thead><tr><th>Promotion</th><th>Période</th><th>Articles</th><th class="text-end">Avantage</th><th>État</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.EnCours)
+                    {
+                        <tr>
+                            <td data-label="Promotion" class="fw-semibold">@l.Nom</td>
+                            <td data-label="Période">du @l.Debut.ToString("dd/MM/yyyy") au @l.Fin.ToString("dd/MM/yyyy")</td>
+                            <td data-label="Articles">@l.Cible</td>
+                            <td data-label="Avantage" class="text-end">@l.Avantage</td>
+                            <td data-label="État"><span class="statut @(l.Etat == "En cours" ? "statut-ok" : "statut-attente")">@l.Etat</span></td>
+                            <td class="text-end">
+                                <form method="post" asp-page-handler="Arreter" asp-route-id="@l.Id" data-confirmer="Arrêter la promotion « @l.Nom » maintenant ?">
+                                    <button type="submit" class="btn btn-sm btn-secondary">Arrêter</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel mb-4" aria-labelledby="titre-nouvelle">
+    <div class="panel-head"><h2 class="h6 mb-0" id="titre-nouvelle">Nouvelle promotion</h2></div>
+    <div class="panel-body">
+        <form method="post" id="form-promotion">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="Nom" class="form-label">Nom</label>
+                    <input id="Nom" name="Nom" value="@Model.Nom" class="form-control" maxlength="100" placeholder="Ex. : Ramadan, rentrée scolaire, déstockage" required />
+                    <span asp-validation-for="Nom" class="text-danger"></span>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label for="DateDebut" class="form-label">Du</label>
+                    <input id="DateDebut" name="DateDebut" type="date" value="@Model.DateDebut?.ToString("yyyy-MM-dd")" class="form-control" required />
+                    <span asp-validation-for="DateDebut" class="text-danger"></span>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label for="DateFin" class="form-label">Au (inclus)</label>
+                    <input id="DateFin" name="DateFin" type="date" value="@Model.DateFin?.ToString("yyyy-MM-dd")" class="form-control" required />
+                    <span asp-validation-for="DateFin" class="text-danger"></span>
+                </div>
+                <fieldset class="col-12">
+                    <legend class="form-label fs-6">Articles concernés</legend>
+                    @foreach (var (val, lib) in new[] { ("article", "Un article"), ("categorie", "Une catégorie"), ("tous", "Tous les articles") })
+                    {
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="Cible" id="cible-@val" value="@val" checked="@(Model.Cible == val)" />
+                            <label class="form-check-label" for="cible-@val">@lib</label>
+                        </div>
+                    }
+                </fieldset>
+                <div class="col-md-6" data-cible="article">
+                    <label for="ArticleId" class="form-label">Article</label>
+                    <select id="ArticleId" name="ArticleId" class="form-select" asp-items="@(new SelectList(Model.Articles, "Value", "Text", Model.ArticleId))">
+                        <option value="">— Choisir —</option>
+                    </select>
+                    <span asp-validation-for="ArticleId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6" data-cible="categorie" hidden>
+                    <label for="CategoryId" class="form-label">Catégorie</label>
+                    <select id="CategoryId" name="CategoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Value", "Text", Model.CategoryId))">
+                        <option value="">— Choisir —</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+                <div class="col-12"></div>
+                <fieldset class="col-md-6">
+                    <legend class="form-label fs-6">Avantage</legend>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="Type" id="type-remise" value="remise" checked="@(Model.Type != "prix")" />
+                        <label class="form-check-label" for="type-remise">Remise en %</label>
+                    </div>
+                    <div class="form-check form-check-inline" data-cible="article">
+                        <input class="form-check-input" type="radio" name="Type" id="type-prix" value="prix" checked="@(Model.Type == "prix")" />
+                        <label class="form-check-label" for="type-prix">Prix fixe HT</label>
+                    </div>
+                    <span asp-validation-for="Type" class="text-danger d-block"></span>
+                </fieldset>
+                <div class="col-sm-6 col-md-3">
+                    <label for="Valeur" class="form-label" id="libelle-valeur">Remise (%)</label>
+                    <input id="Valeur" name="Valeur" value="@Model.Valeur" class="form-control text-end" inputmode="decimal" required />
+                    <span asp-validation-for="Valeur" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-tag" aria-hidden="true"></i>Enregistrer la promotion</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+@if (Model.Passees.Count > 0)
+{
+    <section class="panel mb-4" aria-labelledby="titre-passees">
+        <div class="panel-head"><h2 class="h6 mb-0" id="titre-passees">Terminées</h2></div>
+        <div class="table-responsive">
+            <table class="table align-middle cartes-mobile mb-0">
+                <thead><tr><th>Promotion</th><th>Période</th><th>Articles</th><th class="text-end">Avantage</th><th>État</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Passees)
+                    {
+                        <tr>
+                            <td data-label="Promotion">@l.Nom</td>
+                            <td data-label="Période">du @l.Debut.ToString("dd/MM/yyyy") au @l.Fin.ToString("dd/MM/yyyy")</td>
+                            <td data-label="Articles">@l.Cible</td>
+                            <td data-label="Avantage" class="text-end">@l.Avantage</td>
+                            <td data-label="État"><span class="statut statut-neutre">@l.Etat</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const f = document.getElementById('form-promotion');
+            const maj = () => {
+                const cible = f.querySelector('input[name="Cible"]:checked')?.value;
+                f.querySelectorAll('[data-cible]').forEach(e => e.hidden = e.dataset.cible !== cible);
+                if (cible !== 'article') document.getElementById('type-remise').checked = true;
+                const prix = document.getElementById('type-prix').checked;
+                document.getElementById('libelle-valeur').textContent = prix ? 'Prix promotionnel HT (DT)' : 'Remise (%)';
+            };
+            f.addEventListener('change', maj); maj();
+            document.querySelectorAll('form[data-confirmer]').forEach(x => x.addEventListener('submit', e => { if (!confirm(x.dataset.confirmer)) e.preventDefault(); }));
+        })();
+    </script>
+}

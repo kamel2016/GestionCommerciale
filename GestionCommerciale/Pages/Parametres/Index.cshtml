@@ -167,6 +167,12 @@
                         <label asp-for="Parametres.PrixDegressifsActifs" class="form-check-label">Utiliser des prix dégressifs selon la quantité</label>
                     </div>
                 </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="Parametres.PromotionsActives" class="form-check-input" />
+                        <label asp-for="Parametres.PromotionsActives" class="form-check-label">Appliquer les promotions datées en cours</label>
+                    </div>
+                </div>
                 <div class="col-md-4">
                     <label asp-for="Parametres.RemiseMaximaleVendeur" class="form-label"></label>
                     <div class="input-group">
@@ -218,6 +224,28 @@
                 <input asp-for="Parametres.DocumentsBilingues" class="form-check-input" />
                 <label asp-for="Parametres.DocumentsBilingues" class="form-check-label"></label>
                 <div class="form-text mt-0">Sinon, seulement pour les clients dont la langue est « Arabe » (fiche client). Ces clients reçoivent aussi leurs messages WhatsApp en arabe et voient leur espace en arabe ; les commerciaux et les chauffeurs choisissent leur langue avec le bouton « العربية ».</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" id="taches">
+        <div class="panel-head"><h2 class="h6 mb-0">À faire aujourd'hui et alerte du matin</h2></div>
+        <div class="panel-body">
+            <div class="row g-3">
+                <div class="col-sm-6 col-lg-3"><label asp-for="Parametres.TacheJoursRemise" class="form-label"></label><input asp-for="Parametres.TacheJoursRemise" class="form-control" type="number" min="0" max="30" /><span asp-validation-for="Parametres.TacheJoursRemise" class="text-danger"></span></div>
+                <div class="col-sm-6 col-lg-3"><label asp-for="Parametres.TacheJoursDevis" class="form-label"></label><input asp-for="Parametres.TacheJoursDevis" class="form-control" type="number" min="0" max="60" /><span asp-validation-for="Parametres.TacheJoursDevis" class="text-danger"></span></div>
+                <div class="col-sm-6 col-lg-3"><label asp-for="Parametres.TacheJoursPaiementFournisseur" class="form-label"></label><input asp-for="Parametres.TacheJoursPaiementFournisseur" class="form-control" type="number" min="0" max="60" /><span asp-validation-for="Parametres.TacheJoursPaiementFournisseur" class="text-danger"></span></div>
+                <div class="col-sm-6 col-lg-3"><label asp-for="Parametres.TacheJoursRelanceUrgente" class="form-label"></label><input asp-for="Parametres.TacheJoursRelanceUrgente" class="form-control" type="number" min="1" max="365" /><span asp-validation-for="Parametres.TacheJoursRelanceUrgente" class="text-danger"></span></div>
+            </div>
+            <hr />
+            <div class="form-check mb-2">
+                <input asp-for="Parametres.AlerteMatinActive" class="form-check-input" />
+                <label asp-for="Parametres.AlerteMatinActive" class="form-check-label"></label>
+                <div class="form-text mt-0">Chaque utilisateur choisit de la recevoir depuis « Alerte du matin » (sous son nom, dans le menu). Il faut un serveur d'e-mails configuré.</div>
+            </div>
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-6 col-lg-3"><label asp-for="Parametres.AlerteMatinHeure" class="form-label"></label><input asp-for="Parametres.AlerteMatinHeure" class="form-control" type="number" min="0" max="23" /><span asp-validation-for="Parametres.AlerteMatinHeure" class="text-danger"></span></div>
+                <div class="col-sm-6 col-lg-4"><div class="form-check"><input asp-for="Parametres.AlerteMatinDimanche" class="form-check-input" /><label asp-for="Parametres.AlerteMatinDimanche" class="form-check-label"></label></div></div>
             </div>
         </div>
     </section>

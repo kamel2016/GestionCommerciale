@@ -20,6 +20,7 @@
                     <span class="catalogue-detail"><span class="numero-doc">@a.Reference</span> <bdi dir="ltr">@FormatMontants.Dinars(a.PrixHT)</bdi> @Lg.T("DT HT")
                         @if (a.PiecesParCarton is int ppc) { <span>· @Lg.T("carton de {0}", ppc)</span> }
                     </span>
+                    @if (a.EnPromotion) { <span class="statut statut-promo">@Lg.T("Promo")</span> }
                     <span class="statut @(a.Disponibilite == "En stock" ? "statut-ok" : a.Disponibilite == "Stock limité" ? "statut-attente" : "statut-neutre")">@Lg.T(a.Disponibilite)</span>
                 </div>
                 <div class="catalogue-qte">

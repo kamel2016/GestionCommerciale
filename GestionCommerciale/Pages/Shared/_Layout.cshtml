@@ -185,6 +185,10 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Marges"><i class="fa-solid fa-scale-balanced"></i>Marges</a>
                         a = Actif(new[] { "/pilotage/commissions" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Commissions"><i class="fa-solid fa-user-tie"></i>Commerciaux</a>
+                        a = Actif(new[] { "/pilotage/objectifs" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Objectifs"><i class="fa-solid fa-bullseye"></i>Objectifs</a>
+                        a = Actif(new[] { "/pilotage/ristournes" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Ristournes"><i class="fa-solid fa-gift"></i>Ristournes</a>
                         a = Actif(new[] { "/pilotage/tresorerie" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Tresorerie"><i class="fa-solid fa-chart-column"></i>Trésorerie</a>
                     }
@@ -222,6 +226,10 @@ else
                 @if (lienLangue != null)
                 {
                     <a href="@lienLangue" class="btn btn-sm bouton-langue mb-1" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
+                }
+                @if (GestionCommerciale.Services.AlerteMatinService.RolesConcernes.Any(User.IsInRole))
+                {
+                    <a asp-page="/Compte/AlerteMatin" class="btn btn-sm mb-1"><i class="fa-solid fa-bell"></i>@Lg.T("Alerte du matin")</a>
                 }
                 <form method="post" asp-page="/Compte/Deconnexion" class="m-0" onsubmit="navigator.serviceWorker?.controller?.postMessage('vider')">
                     <button type="submit" class="btn btn-sm"><i class="fa-solid fa-arrow-right-from-bracket"></i>@Lg.T("Déconnexion")</button>
