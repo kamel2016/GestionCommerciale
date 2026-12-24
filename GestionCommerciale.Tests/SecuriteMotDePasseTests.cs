@@ -31,6 +31,7 @@ public sealed partial class SecuriteTests
     {
         await CreerCompteAsync("oubli@test.tn", Roles.Vente);
         var (app, envoi) = AppAvecCourriel();
+        await using var _fermer = app;   // libère l'application de test (limite de surveillances de fichiers)
         var c = Client(app);
 
         Assert.Contains("href=\"/Compte/MotDePasseOublie\"", await c.GetStringAsync("/Compte/Connexion"));
@@ -70,6 +71,7 @@ public sealed partial class SecuriteTests
             await users.SetLockoutEndDateAsync(u!, DateTimeOffset.MaxValue);
         }
         var (app, envoi) = AppAvecCourriel();
+        await using var _fermer = app;   // libère l'application de test (limite de surveillances de fichiers)
         foreach (var email in new[] { "personne@test.tn", "desactive@test.tn" })
         {
             var r = await EnvoyerAsync(Client(app), "/Compte/MotDePasseOublie", new() { ["Email"] = email });

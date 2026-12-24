@@ -17,6 +17,7 @@ public sealed partial class SecuriteTests
     public async Task S55_alerte_du_matin_abonnement_heure_et_un_envoi_par_jour()
     {
         var (app, envoi) = AppAvecCourriel();
+        await using var _fermer = app;   // libère l'application de test (limite de surveillances de fichiers)
         await CreerCompteAsync("alerte-s55@test.tn", Roles.Vente);
         var c = Client(app);
         await EnvoyerAsync(c, "/Compte/Connexion", new() { ["Email"] = "alerte-s55@test.tn", ["MotDePasse"] = MotDePasse });
