@@ -1245,7 +1245,21 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   `/` recherche (S32), **Alt+N** nouveau document de la liste (lien « Create » de l'en-tête), **Alt+L** ajouter une ligne
   (devis, commandes clients et fournisseurs, factures directes et brouillons, transferts entre dépôts),
   **Ctrl+Entrée** enregistre le formulaire où se trouve le curseur, **Échap** ferme la fenêtre, la cloche ou le menu.
-- Sur la liste des factures, Alt+N ouvre la première action (facture mensuelle) : à changer si vous préférez la facture directe.
+- Alt+N ouvre en priorité le bouton principal de la liste (corrigé en S61 : « Nouvelle facture » sur les factures).
 - **Vérifié** : 1 test serveur ; navigateur : `?` ouvre la liste, Échap la ferme, Alt+N sur Clients → nouveau client,
   Alt+L dans un devis ajoute une ligne (4 → 5), Ctrl+Entrée enregistre les notes d'une fiche client.
 - **Non vérifié** : sur Mac, Option+N / Option+L (le code lit la touche physique, cela devrait marcher).
+
+### S61 – Finitions : arabe, mode sombre, accessibilité (2026-12-24, branche `s61-finitions` créée depuis `s60-raccourcis`)
+- **Arabe** : 14 messages d'erreur restés en français pour le livreur, le commercial et le client sont traduits ; un message
+  avec valeurs (« Quantité non disponible pour … ») est traduit par modèle. Un test vérifie désormais que chaque message
+  renvoyé par ces écrans a sa traduction.
+- **Mode sombre** : bouton « Thème » dans le menu (automatique → clair → sombre), gardé dans le navigateur ; « automatique »
+  suit le réglage du téléphone ou de l'ordinateur. Écran uniquement : impression et PDF restent sur fond blanc ; la zone
+  de signature reste blanche.
+- **Accessibilité** : lien « Aller au contenu » (premier arrêt de la touche Tab), texte d'aide des champs plus contrasté,
+  lignes annulées lisibles, menu nommé en arabe ; la barre mobile ne dépasse plus l'écran (défaut apparu avec la cloche).
+- **Vérifié** : 4 tests ; navigateur : accueil, fiche client, devis, factures et espace livreur arabe en sombre ;
+  bascule du thème et mémorisation ; Tab puis Entrée amène au contenu ; barre mobile à 320 px en arabe et en français.
+- **Non vérifié** : toutes les pages en mode sombre (≈ 120 pages ; les composants communs sont couverts, une page à
+  styles propres peut garder une zone claire) ; contraste mesuré à l'outil (estimé à la main sur les couleurs principales).

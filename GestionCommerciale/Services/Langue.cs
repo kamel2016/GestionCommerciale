@@ -57,7 +57,22 @@ namespace GestionCommerciale.Services
     /// </summary>
     public static class Traductions
     {
-        public static string Arabe(string fr) => Ar.TryGetValue(fr, out var ar) ? ar : fr;
+        public static string Arabe(string fr)
+        {
+            if (Ar.TryGetValue(fr, out var ar)) return ar;
+            // S61 : messages qui contiennent une valeur (nom d'article, quantité) : traduits par modèle.
+            foreach (var (modele, traduction) in Modeles)
+            {
+                var m = modele.Match(fr);
+                if (m.Success) return string.Format(traduction, m.Groups.Values.Skip(1).Select(g => (object)g.Value).ToArray());
+            }
+            return fr;
+        }
+
+        private static readonly (System.Text.RegularExpressions.Regex, string)[] Modeles =
+        [
+            (new(@"^Quantité non disponible pour « (.+) » : (\d+) pièce\(s\) au plus aujourd'hui\.$"), "الكمية غير متوفرة لـ «{0}»: {1} قطعة على الأكثر اليوم."),
+        ];
         public static bool Existe(string fr) => Ar.ContainsKey(fr);
 
         private static readonly Dictionary<string, string> Ar = new()
@@ -269,6 +284,28 @@ namespace GestionCommerciale.Services
             ["Livré : faites signer le client sur l'écran ; ajoutez une photo ou une remarque si besoin."] = "تم التسليم: اطلب من الحريف الإمضاء على الشاشة، وأضف صورة أو ملاحظة عند الحاجة.",
             ["Si le client paie, notez le montant encaissé et le mode de paiement."] = "إذا دفع الحريف، سجّل المبلغ المقبوض وطريقة الدفع.",
             ["Non livré : indiquez le motif, le bureau le voit tout de suite."] = "لم يتم التسليم: اذكر السبب، والمكتب يراه حالاً.",
+
+            // ----- S61 : accessibilité et thème -----
+            ["Aller au contenu"] = "الانتقال إلى المحتوى",
+            ["Menu principal"] = "القائمة الرئيسية",
+            ["Thème : automatique"] = "المظهر: تلقائي",
+            ["Thème : clair"] = "المظهر: فاتح",
+            ["Thème : sombre"] = "المظهر: داكن",
+            // ----- S61 : messages d'erreur restés en français (livreur, commercial, client) -----
+            ["Client introuvable."] = "الحريف غير موجود.",
+            ["Ce bon n'est dans aucune tournée."] = "هذا الوصل ليس في أي جولة.",
+            ["Cette tournée n'est pas la vôtre."] = "هذه الجولة ليست جولتك.",
+            ["Cette tournée est close."] = "هذه الجولة مغلقة.",
+            ["Le nom du réceptionnaire ne doit pas dépasser 80 caractères."] = "اسم المستلم يجب ألا يتجاوز 80 حرفاً.",
+            ["Le motif ne doit pas dépasser 200 caractères."] = "السبب يجب ألا يتجاوز 200 حرف.",
+            ["Indiquez pourquoi la livraison n'a pas pu se faire."] = "اذكر سبب عدم إتمام التسليم.",
+            ["Le montant encaissé est invalide."] = "المبلغ المقبوض غير صالح.",
+            ["Indiquez le mode de paiement de la somme encaissée."] = "اذكر طريقة دفع المبلغ المقبوض.",
+            ["La signature n'a pas pu être lue. Recommencez."] = "تعذّرت قراءة الإمضاء. أعد المحاولة.",
+            ["La photo n'a pas pu être lue (format JPEG, 2,5 Mo au plus)."] = "تعذّرت قراءة الصورة (صيغة JPEG، 2,5 ميغابايت على الأكثر).",
+            ["La remarque ne doit pas dépasser 300 caractères."] = "الملاحظة يجب ألا تتجاوز 300 حرف.",
+            ["La signature du client est obligatoire."] = "إمضاء الحريف إجباري.",
+            ["La photo de la livraison est obligatoire."] = "صورة التسليم إجبارية.",
         };
     }
 }

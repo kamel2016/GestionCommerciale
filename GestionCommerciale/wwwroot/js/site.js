@@ -183,8 +183,8 @@ document.addEventListener('keydown', function (e) {
         const zone = document.querySelector('.app-main .page-head .page-actions');
         if (!zone) return false;
         const liens = [...zone.querySelectorAll('a[href]')].filter(visible);
-        const cible = liens.find(a => a.matches('[data-raccourci-nouveau]'))
-            || liens.find(a => /\/create[a-z]*$/i.test(new URL(a.href, location.href).pathname));
+        const creer = liens.filter(a => /\/create[a-z]*$/i.test(new URL(a.href, location.href).pathname));
+        const cible = liens.find(a => a.matches('[data-raccourci-nouveau]')) || creer.find(a => a.matches('.btn-primary')) || creer[0];
         if (!cible) return false;
         cible.click();
         return true;
@@ -222,4 +222,31 @@ document.addEventListener('keydown', function (e) {
             afficherAide();
         }
     });
+})();
+
+// S61 : choix du thème (automatique → clair → sombre), gardé dans le navigateur. « Automatique » suit le réglage du téléphone ou de l'ordinateur.
+(function () {
+    const CLE = 'gc-theme', ordre = ['auto', 'clair', 'sombre'];
+    const media = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+    const lire = () => { try { return localStorage.getItem(CLE) || 'auto'; } catch { return 'auto'; } };
+    function appliquer() {
+        const t = lire();
+        const sombre = t === 'sombre' || (t === 'auto' && media?.matches);
+        if (sombre) document.documentElement.dataset.theme = 'sombre'; else delete document.documentElement.dataset.theme;
+        for (const b of document.querySelectorAll('[data-theme-bouton]')) {
+            const libelle = b.dataset[t] || t;
+            b.querySelector('span').textContent = libelle;
+            b.setAttribute('aria-label', libelle);
+        }
+    }
+    document.addEventListener('click', e => {
+        const b = e.target.closest?.('[data-theme-bouton]');
+        if (!b) return;
+        const suivant = ordre[(ordre.indexOf(lire()) + 1) % ordre.length];
+        try { localStorage.setItem(CLE, suivant); } catch { }
+        appliquer();
+    });
+    media?.addEventListener?.('change', appliquer);
+    window.addEventListener('storage', e => { if (e.key === CLE) appliquer(); });
+    appliquer();
 })();

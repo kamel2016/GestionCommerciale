@@ -321,7 +321,7 @@ code { color: var(--encre-2); background: var(--ardoise-pale); padding: .05rem .
 .form-select { padding-right: 2rem; }
 .form-control-sm, .form-select-sm { min-height: 32px; padding: .25rem .55rem; font-size: .8125rem; }
 .form-control:focus, .form-select:focus { border-color: var(--faience); }
-.form-control::placeholder { color: var(--gris-clair); }
+.form-control::placeholder { color: var(--gris-texte-pale, #687488); }
 .form-control:disabled, .form-control[readonly] { background: #f6f7f9; color: var(--gris); }
 .form-text { color: var(--gris); font-size: .75rem; margin-top: .25rem; }
 .form-check-input:checked { background-color: var(--faience); border-color: var(--faience); }
@@ -369,7 +369,7 @@ fieldset legend { font-size: .9375rem; font-weight: 600; color: var(--encre); }
 .table-responsive { border-radius: var(--rayon); }
 .tableau { background: var(--papier); border: 1px solid var(--trait); border-radius: var(--rayon); overflow: hidden; margin-bottom: 1.25rem; }
 .tableau > .table-responsive { border-radius: 0; }
-.ligne-annulee td { color: var(--gris-clair) !important; text-decoration: line-through; }
+.ligne-annulee td { color: var(--gris) !important; text-decoration: line-through; }
 .numero-doc { font-weight: 600; color: var(--encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
 a.numero-doc { color: var(--faience); }
 
@@ -841,7 +841,7 @@ body.scanner-ouvert { overflow: hidden; }
 .statut-promo { background: var(--grenade-pale); color: var(--grenade); }
 
 /* ===== S53 : ristournes ===== */
-.palier-ristourne { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .75rem; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: #fff; }
+.palier-ristourne { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .75rem; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: var(--papier); }
 .ristourne-accorder summary { list-style: none; display: inline-block; }
 .ristourne-accorder summary::-webkit-details-marker { display: none; }
 .ristourne-accorder[open] form { min-width: 15rem; }
@@ -883,7 +883,7 @@ body.scanner-ouvert { overflow: hidden; }
 .demarrage-accueil-corps { display: flex; gap: 1.1rem; align-items: center; padding: 1rem 1.1rem; }
 .demarrage-anneau { --pct: 0; flex: none; width: 3.5rem; height: 3.5rem; border-radius: 50%; display: grid; place-items: center;
     background: conic-gradient(var(--olive) calc(var(--pct) * 1%), var(--ardoise-pale) 0); }
-.demarrage-anneau span { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: #fff;
+.demarrage-anneau span { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: var(--papier);
     font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) { .demarrage-accueil-corps { align-items: flex-start; } .demarrage-anneau { width: 2.75rem; height: 2.75rem; } .demarrage-anneau span { width: 2.1rem; height: 2.1rem; font-size: .75rem; } }
 
@@ -952,7 +952,7 @@ body.scanner-ouvert { overflow: hidden; }
 .cloche-panneau {
     position: fixed; top: .75rem; left: calc(var(--largeur-menu) + .5rem); z-index: 1060;
     width: min(380px, calc(100vw - var(--largeur-menu) - 1rem)); max-height: min(70vh, 560px); overflow-y: auto;
-    background: #fff; color: var(--encre); border: 1px solid var(--trait); border-radius: var(--rayon, 10px);
+    background: var(--papier); color: var(--encre); border: 1px solid var(--trait); border-radius: var(--rayon, 10px);
     box-shadow: var(--ombre-flottante);
 }
 .cloche-panneau[hidden] { display: none; }
@@ -963,7 +963,7 @@ body.scanner-ouvert { overflow: hidden; }
 .notif a { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem 1rem; color: var(--encre); text-decoration: none; }
 .notif a:hover, .notif a:focus-visible { background: var(--ardoise-pale, #f1f4f8); }
 .notif-icone { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--faience-pale); color: var(--faience); }
-.notif-echec .notif-icone { background: #fbeaea; color: var(--grenade); }
+.notif-echec .notif-icone { background: var(--grenade-pale); color: var(--grenade); }
 .notif-texte { flex: 1; min-width: 0; display: grid; gap: .1rem; }
 .notif-titre { font-weight: 600; font-size: .9rem; }
 .notif-detail { font-size: .82rem; color: var(--gris); overflow-wrap: anywhere; }
@@ -991,3 +991,103 @@ body.scanner-ouvert { overflow: hidden; }
 .raccourcis-fenetre dd { margin: 0; color: var(--encre-2, var(--encre)); font-size: .9rem; }
 .raccourcis-fenetre kbd { background: var(--ardoise-pale, #eef2f7); color: var(--encre); border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 5px; padding: .1rem .45rem; font-size: .8rem; font-family: inherit; }
 .raccourcis-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
+
+/* =====================================================================================================================
+   S61 : accessibilité (lien d'évitement) et mode sombre
+   ===================================================================================================================== */
+.aller-contenu {
+    position: absolute; left: .75rem; top: -4rem; z-index: 2000; padding: .55rem 1rem; border-radius: var(--rayon-petit);
+    background: var(--faience); color: #fff; font-weight: 600; text-decoration: none;
+}
+.aller-contenu:focus { top: .75rem; color: #fff; }
+#contenu:focus { outline: none; }
+[dir="rtl"] .aller-contenu { left: auto; right: .75rem; }
+
+/* Le mode sombre ne touche que l'écran : l'impression et les PDF restent sur fond blanc. */
+@media screen {
+html[data-theme="sombre"] {
+    color-scheme: dark;
+    --encre: #e8edf5; --encre-2: #c8d1df; --gris: #9eabbf; --gris-clair: #7d8aa1; --gris-texte-pale: #8794aa;
+    --faience: #8ab8f0; --faience-fonce: #b2d0f5; --faience-pale: #1c3050;
+    --chaux: #0e1523; --papier: #162033; --trait: #2c3a52; --trait-leger: #233047;
+    --olive: #86c97d; --olive-pale: #1a2e1c;
+    --ambre: #e6b158; --ambre-vif: #d99a2b; --ambre-pale: #352812;
+    --grenade: #f2958c; --grenade-pale: #3b1c1b;
+    --ardoise-pale: #1f2c42;
+    --ombre-flottante: 0 12px 32px rgba(0, 0, 0, .55);
+    --plein: #2f6db5; --plein-survol: #3a7ccb; --fond-menu: #0a101c;
+}
+html[data-theme="sombre"] .app-sidebar,
+html[data-theme="sombre"] .app-barre-mobile,
+html[data-theme="sombre"] .panier-barre,
+html[data-theme="sombre"] .barre-col[data-tip]::before { background: var(--fond-menu); }
+html[data-theme="sombre"] .app-sidebar { border-right: 1px solid var(--trait-leger); }
+html[data-theme="sombre"] .cloche-badge { box-shadow: 0 0 0 2px var(--fond-menu); background: #c9372c; }
+
+/* Boutons et éléments pleins : couleur foncée et texte blanc (les variables claires servent aux liens et aux textes). */
+html[data-theme="sombre"] .btn-primary, html[data-theme="sombre"] .nav-pills .nav-link.active,
+html[data-theme="sombre"] .page-item.active .page-link, html[data-theme="sombre"] .form-check-input:checked,
+html[data-theme="sombre"] .app-marque-logo, html[data-theme="sombre"] .demarrage-etape.est-suivante .demarrage-coche,
+html[data-theme="sombre"] .aller-contenu { background-color: var(--plein); border-color: var(--plein); color: #fff; }
+html[data-theme="sombre"] .btn-primary:hover, html[data-theme="sombre"] .btn-primary:focus, html[data-theme="sombre"] .btn-primary:active { background: var(--plein-survol) !important; border-color: var(--plein-survol) !important; }
+html[data-theme="sombre"] .btn-success { background: #2e6b2a; border-color: #2e6b2a; }
+html[data-theme="sombre"] .btn-danger { background: #a5231c; border-color: #a5231c; }
+html[data-theme="sombre"] .btn-warning { background: #8a5a0e; border-color: #8a5a0e; }
+html[data-theme="sombre"] .btn-info { color: var(--faience); }
+html[data-theme="sombre"] .btn-outline-danger { border-color: #6b3330; }
+html[data-theme="sombre"] .btn-outline-success { border-color: #35553a; }
+html[data-theme="sombre"] .btn-outline-warning { border-color: #5e4a22; }
+html[data-theme="sombre"] .btn-secondary:hover, html[data-theme="sombre"] .btn-outline-secondary:hover, html[data-theme="sombre"] .btn-light:hover,
+html[data-theme="sombre"] .btn-outline-primary:hover, html[data-theme="sombre"] .btn-outline-dark:hover, html[data-theme="sombre"] .btn-outline-info:hover { border-color: #3a4a64 !important; }
+html[data-theme="sombre"] .segment[aria-current="page"] .segment-nb { background: var(--papier); }
+
+/* Surfaces claires écrites en dur dans les composants */
+html[data-theme="sombre"] .card-footer, html[data-theme="sombre"] .table tfoot td, html[data-theme="sombre"] .table tfoot th,
+html[data-theme="sombre"] .category-preview, html[data-theme="sombre"] .preview-container, html[data-theme="sombre"] .piece-jointe,
+html[data-theme="sombre"] .bg-light { background: #1a2539 !important; }
+html[data-theme="sombre"] .table > thead > tr > th, html[data-theme="sombre"] .table thead th,
+html[data-theme="sombre"] .table-light, html[data-theme="sombre"] .table-light > th, html[data-theme="sombre"] .table-light > td { --bs-table-bg: #1a2539; background: #1a2539; }
+html[data-theme="sombre"] .table-hover > tbody > tr:hover > * { background: #1d2a40; }
+html[data-theme="sombre"] .table-striped > tbody > tr:nth-of-type(odd) > * { background: #182336; }
+html[data-theme="sombre"] .table { --bs-table-bg: transparent; --bs-table-color: var(--encre-2); }
+html[data-theme="sombre"] .circuit-etape:hover { background: var(--ardoise-pale); }
+html[data-theme="sombre"] .form-control:disabled, html[data-theme="sombre"] .form-control[readonly],
+html[data-theme="sombre"] .input-group-text { background: #1a2539; }
+html[data-theme="sombre"] .form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23c8d1df' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+}
+html[data-theme="sombre"] .form-check-input:not(:checked) { background-color: var(--papier); border-color: var(--gris-clair); }
+html[data-theme="sombre"] .progress { background: var(--trait-leger); }
+html[data-theme="sombre"] .text-muted { color: var(--gris) !important; }
+html[data-theme="sombre"] .text-dark { color: var(--encre) !important; }
+html[data-theme="sombre"] .text-primary { color: var(--faience) !important; }
+html[data-theme="sombre"] .text-danger { color: var(--grenade) !important; }
+html[data-theme="sombre"] .text-success { color: var(--olive) !important; }
+
+/* Messages */
+html[data-theme="sombre"] .alert-success { border-color: #2c4a2c; color: #b6e0ae; }
+html[data-theme="sombre"] .alert-danger { border-color: #5a2a27; color: #f7bdb7; }
+html[data-theme="sombre"] .alert-warning { border-color: #574117; color: #f0cf94; }
+html[data-theme="sombre"] .alert-info, html[data-theme="sombre"] .alert-primary,
+html[data-theme="sombre"] .alert-secondary, html[data-theme="sombre"] .alert-light { border-color: #2a4468; color: #c2d8f3; }
+
+/* Fenêtres, menus déroulants, pagination */
+html[data-theme="sombre"] .modal-content, html[data-theme="sombre"] .dropdown-menu { background: var(--papier); color: var(--encre-2); border: 1px solid var(--trait); }
+html[data-theme="sombre"] .modal-header, html[data-theme="sombre"] .modal-footer { border-color: var(--trait-leger); }
+html[data-theme="sombre"] .modal-header:not([class*="bg-"]) .btn-close, html[data-theme="sombre"] .alert .btn-close { filter: invert(1) grayscale(1) brightness(1.6); }
+html[data-theme="sombre"] .dropdown-item { color: var(--encre-2); }
+html[data-theme="sombre"] .dropdown-item:hover, html[data-theme="sombre"] .dropdown-item:focus { background: var(--ardoise-pale); color: var(--encre); }
+html[data-theme="sombre"] .page-link { background: var(--papier); }
+html[data-theme="sombre"] .page-item.disabled .page-link { background: var(--papier); border-color: var(--trait); }
+html[data-theme="sombre"] .list-group-item { background: var(--papier); color: var(--encre-2); border-color: var(--trait); }
+html[data-theme="sombre"] hr { border-color: var(--trait); opacity: 1; }
+html[data-theme="sombre"] .raccourcis-fenetre { background: var(--papier); color: var(--encre); }
+/* Ce qui doit rester sur fond blanc : signature, aperçu A4, images. */
+html[data-theme="sombre"] .signature-zone { background: #fff; }
+}
+/* S61 : la barre mobile ne dépasse jamais l'écran (cloche + aide + langue) : le titre se raccourcit. */
+@media (max-width: 991.98px) {
+    .app-barre-mobile { gap: .5rem; }
+    .app-barre-mobile > .fw-semibold { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .app-barre-mobile > .btn { flex: none; }
+}
