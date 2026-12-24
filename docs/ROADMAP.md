@@ -1239,3 +1239,13 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   Conséquence (vérifié) : sur un autre appareil ou navigateur, les notifications apparaissent de nouveau comme nouvelles.
 - **Vérifié** : 5 tests (contenu et ordre selon le rôle, refus au portail, libellés de date) ; navigateur : pastille 3,
   panneau, Échap rend le focus à la cloche, pastille éteinte après lecture, page mobile.
+
+### S60 – Raccourcis clavier (2026-12-24, branche `s60-raccourcis` créée depuis `s59-notifications`)
+- Personnel interne uniquement (pas le portail, ni les espaces commercial et livreur) : `?` affiche la liste,
+  `/` recherche (S32), **Alt+N** nouveau document de la liste (lien « Create » de l'en-tête), **Alt+L** ajouter une ligne
+  (devis, commandes clients et fournisseurs, factures directes et brouillons, transferts entre dépôts),
+  **Ctrl+Entrée** enregistre le formulaire où se trouve le curseur, **Échap** ferme la fenêtre, la cloche ou le menu.
+- Sur la liste des factures, Alt+N ouvre la première action (facture mensuelle) : à changer si vous préférez la facture directe.
+- **Vérifié** : 1 test serveur ; navigateur : `?` ouvre la liste, Échap la ferme, Alt+N sur Clients → nouveau client,
+  Alt+L dans un devis ajoute une ligne (4 → 5), Ctrl+Entrée enregistre les notes d'une fiche client.
+- **Non vérifié** : sur Mac, Option+N / Option+L (le code lit la touche physique, cela devrait marcher).

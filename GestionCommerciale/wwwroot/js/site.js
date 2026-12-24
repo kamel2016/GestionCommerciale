@@ -134,3 +134,92 @@ document.addEventListener('keydown', function (e) {
     setInterval(() => { if (document.visibilityState === 'visible') charger(); }, 60000);
     charger();
 })();
+
+// S60 : raccourcis clavier du personnel interne (liste dans l'aide, sujet « raccourcis », et avec la touche « ? »).
+//   ?          afficher les raccourcis          Alt+N        nouveau document de la liste
+//   Alt+L      ajouter une ligne                Ctrl+Entrée  enregistrer le formulaire en cours
+//   Échap      fermer la fenêtre ou le menu     /            rechercher (S32)
+(function () {
+    if (document.body.dataset.raccourcis !== 'oui') return;
+    const enSaisie = t => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const visible = el => el && el.offsetParent !== null && !el.disabled;
+    const RACCOURCIS = [
+        ['/', 'Aller à la recherche'],
+        ['?', 'Afficher cette liste'],
+        ['Alt + N', 'Nouveau document (dans une liste : nouvelle facture, nouveau client…)'],
+        ['Alt + L', 'Ajouter une ligne dans une saisie (devis, commande, facture…)'],
+        ['Ctrl + Entrée', 'Enregistrer le formulaire en cours de saisie'],
+        ['Échap', 'Fermer la fenêtre ou le menu']
+    ];
+    let fenetre = null;
+
+    function afficherAide() {
+        if (!fenetre) {
+            fenetre = document.createElement('dialog');
+            fenetre.className = 'raccourcis-fenetre';
+            fenetre.setAttribute('aria-labelledby', 'raccourcis-titre');
+            const titre = document.createElement('h2'); titre.id = 'raccourcis-titre'; titre.textContent = 'Raccourcis clavier';
+            const dl = document.createElement('dl');
+            for (const [touche, effet] of RACCOURCIS) {
+                const dt = document.createElement('dt');
+                touche.split(' + ').forEach((k, i) => { if (i) dt.append(' + '); const kbd = document.createElement('kbd'); kbd.textContent = k; dt.appendChild(kbd); });
+                const dd = document.createElement('dd'); dd.textContent = effet;
+                dl.append(dt, dd);
+            }
+            const pied = document.createElement('div'); pied.className = 'raccourcis-pied';
+            const lien = document.createElement('a'); lien.href = '/Aide#raccourcis'; lien.textContent = 'Voir dans l\'aide';
+            const fermer = document.createElement('button'); fermer.type = 'button'; fermer.className = 'btn btn-primary btn-sm'; fermer.textContent = 'Fermer';
+            fermer.addEventListener('click', () => fenetre.close());
+            pied.append(lien, fermer);
+            fenetre.append(titre, dl, pied);
+            fenetre.addEventListener('click', e => { if (e.target === fenetre) fenetre.close(); });   // clic sur le fond
+            document.body.appendChild(fenetre);
+        }
+        if (!fenetre.open) fenetre.showModal();
+        fenetre.querySelector('button').focus();
+    }
+
+    function nouveau() {
+        const zone = document.querySelector('.app-main .page-head .page-actions');
+        if (!zone) return false;
+        const liens = [...zone.querySelectorAll('a[href]')].filter(visible);
+        const cible = liens.find(a => a.matches('[data-raccourci-nouveau]'))
+            || liens.find(a => /\/create[a-z]*$/i.test(new URL(a.href, location.href).pathname));
+        if (!cible) return false;
+        cible.click();
+        return true;
+    }
+
+    function ajouterLigne() {
+        const bouton = [...document.querySelectorAll('[data-raccourci-ligne]')].find(visible);
+        if (!bouton) return false;
+        bouton.click();
+        return true;
+    }
+
+    function enregistrer(t) {
+        const form = t && t.closest ? t.closest('form') : null;
+        if (!form) return false;
+        const bouton = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')].find(visible);
+        if (bouton) form.requestSubmit(bouton); else form.requestSubmit();
+        return true;
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.defaultPrevented || e.isComposing) return;
+        const t = e.target;
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey) {
+            if (enregistrer(t)) e.preventDefault();
+            return;
+        }
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            if (e.code === 'KeyN' && !enSaisie(t) && nouveau()) e.preventDefault();
+            else if (e.code === 'KeyL' && ajouterLigne()) e.preventDefault();
+            return;
+        }
+        if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !enSaisie(t)) {
+            e.preventDefault();
+            afficherAide();
+        }
+    });
+})();

@@ -80,7 +80,7 @@
 <section class="panel">
     <div class="panel-head">
         <h2 class="h6 mb-0">Articles</h2>
-        <button type="button" class="btn btn-secondary btn-sm" data-ligne-ajouter><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une ligne</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-ligne-ajouter data-raccourci-ligne aria-keyshortcuts="Alt+L"><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une ligne</button>
     </div>
     <div class="px-3 pt-3">
         <partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "[data-lignes]", ["Ajouter"] = "[data-ligne-ajouter]" }' />

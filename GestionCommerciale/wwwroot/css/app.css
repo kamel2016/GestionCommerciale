@@ -978,3 +978,16 @@ body.scanner-ouvert { overflow: hidden; }
     .app-marque-nom { white-space: nowrap; font-size: .86rem; }
 }
 @media (min-width: 992px) { .app-marque-nom .app-marque-societe { white-space: normal; } }
+
+/* ===== S60 : fenêtre des raccourcis clavier ===== */
+.raccourcis-fenetre {
+    width: min(460px, calc(100vw - 2rem)); padding: 1.25rem 1.5rem; border: 1px solid var(--trait);
+    border-radius: var(--rayon, 10px); box-shadow: var(--ombre-flottante); color: var(--encre);
+}
+.raccourcis-fenetre::backdrop { background: rgba(20, 33, 61, .45); }
+.raccourcis-fenetre h2 { font-size: 1.1rem; margin: 0 0 1rem; }
+.raccourcis-fenetre dl { display: grid; grid-template-columns: max-content 1fr; gap: .6rem 1rem; margin: 0; align-items: baseline; }
+.raccourcis-fenetre dt { font-weight: 400; white-space: nowrap; }
+.raccourcis-fenetre dd { margin: 0; color: var(--encre-2, var(--encre)); font-size: .9rem; }
+.raccourcis-fenetre kbd { background: var(--ardoise-pale, #eef2f7); color: var(--encre); border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 5px; padding: .1rem .45rem; font-size: .8rem; font-family: inherit; }
+.raccourcis-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
