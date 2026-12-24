@@ -69,6 +69,7 @@ builder.Services.AddScoped<DemarrageService>();      // S56 : assistant de déma
 builder.Services.AddScoped<NotificationService>();   // S59
 builder.Services.AddScoped<RapprochementService>();  // S62 : rapprochement bancaire
 builder.Services.AddScoped<VisiteService>();         // S63 : visites des commerciaux
+builder.Services.AddScoped<ComptoirService>();       // S64 : vente au comptoir
 builder.Services.AddHostedService<AlerteMatinTache>();        // S54 : objectifs des commerciaux       // S53 : ristourne de fin d'année     // S50 : à faire aujourd'hui  // S36 : quantités proposées et commandes automatiques
 builder.Services.AddScoped<DepotService>();
 builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton

@@ -1,0 +1,68 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Comptoir.TicketModel
+@using GestionCommerciale.Helpers
+@{
+    Layout = null;
+    var f = Model.Facture;
+    var s = Model.Societe;
+    var passager = f.Client == null || s?.ClientComptoirId == f.ClientId;
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ticket @f.Numero</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body class="ticket-page">
+    <main class="ticket">
+        <header class="ticket-tete">
+            <strong class="ticket-societe">@s?.RaisonSociale</strong>
+            @if (!string.IsNullOrWhiteSpace(s?.Adresse)) { <span>@s!.Adresse</span> }
+            @if (!string.IsNullOrWhiteSpace(s?.Telephone)) { <span>Tél. @s!.Telephone</span> }
+            @if (!string.IsNullOrWhiteSpace(s?.MatriculeFiscale)) { <span>MF @s!.MatriculeFiscale</span> }
+        </header>
+        <p class="ticket-ligne"><span>Facture @f.Numero</span><span>@f.Date.ToString("dd/MM/yyyy") @(Model.Reglements.FirstOrDefault()?.DateReglement.ToString("HH:mm"))</span></p>
+        @if (!passager)
+        {
+            <p class="ticket-client">Client : @f.Client!.Nom@(f.Client.MatriculeFiscale != null ? " · MF " + f.Client.MatriculeFiscale : "")</p>
+        }
+        <table class="ticket-articles">
+            <tbody>
+                @foreach (var l in f.Lignes)
+                {
+                    <tr><td colspan="2" class="ticket-designation">@l.Designation</td></tr>
+                    <tr><td>@l.Quantite.ToString("0.###") × @FormatMontants.Dinars(l.PrixUnitaireHt) HT · TVA @l.TauxTva.ToString("0.##") %</td><td class="ticket-montant">@FormatMontants.Dinars(l.TotalHt)</td></tr>
+                }
+            </tbody>
+        </table>
+        <dl class="ticket-totaux">
+            @if (f.RemiseGlobalePourcent > 0) { <div><dt>Remise</dt><dd>@f.RemiseGlobalePourcent.ToString("0.##") %</dd></div> }
+            <div><dt>Total HT</dt><dd>@FormatMontants.Dinars(f.TotalHt)</dd></div>
+            @if (f.MontantFodec > 0) { <div><dt>FODEC</dt><dd>@FormatMontants.Dinars(f.MontantFodec)</dd></div> }
+            <div><dt>TVA</dt><dd>@FormatMontants.Dinars(f.TotalTva)</dd></div>
+            @if (f.TimbreFiscal > 0) { <div><dt>Timbre fiscal</dt><dd>@FormatMontants.Dinars(f.TimbreFiscal)</dd></div> }
+            <div class="ticket-total"><dt>TOTAL TTC</dt><dd>@FormatMontants.Dinars(f.TotalTtc) DT</dd></div>
+            @foreach (var r in Model.Reglements)
+            {
+                <div><dt>@r.Mode.Libelle()@(r.Reference != null ? " n° " + r.Reference : "")</dt><dd>@FormatMontants.Dinars(r.Montant)</dd></div>
+            }
+            @if (f.EspecesRecues is decimal recu && recu > f.TotalTtc)
+            {
+                <div><dt>Espèces reçues</dt><dd>@FormatMontants.Dinars(recu)</dd></div>
+                <div class="ticket-total"><dt>Rendu</dt><dd>@FormatMontants.Dinars(recu - f.TotalTtc)</dd></div>
+            }
+        </dl>
+        <p class="ticket-merci">Merci de votre visite</p>
+        <div class="ticket-actions">
+            <button type="button" onclick="window.print()">Imprimer</button>
+            <a href="/Comptoir">Retour au comptoir</a>
+        </div>
+    </main>
+    @if (Model.Imprimer)
+    {
+        <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 200); });</script>
+    }
+</body>
+</html>

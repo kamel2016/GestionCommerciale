@@ -124,6 +124,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Client/Index"><i class="fa-solid fa-file-lines"></i>Commandes clients</a>
                         @{ a = Actif(new[] { "/bonslivraison" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/BonsLivraison/Index"><i class="fa-solid fa-truck"></i>Bons de livraison</a>
+                        @{ a = Actif(new[] { "/comptoir" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Comptoir/Index"><i class="fa-solid fa-cash-register"></i>Comptoir</a>
                         @{ a = Actif(new[] { "/factures" }, "/factures/echeancier", "/factures/relance"); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Index"><i class="fa-solid fa-file-invoice"></i>Factures</a>
                         @{ a = Actif(new[] { "/factures/echeancier" }); }

@@ -103,7 +103,7 @@ namespace GestionCommerciale.Securite
             services.AddRazorPages(o =>
                 {
                     foreach (var dossier in new[] { "/Parametres", "/Utilisateurs", "/Journal", "/Import", "/Tarifs", "/Pilotage", "/Banque" }) o.Conventions.AuthorizeFolder(dossier, Roles.Admin);
-                    foreach (var dossier in new[] { "/Clients", "/Devis", "/Courriel", "/WhatsApp", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs", "/Retours" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
+                    foreach (var dossier in new[] { "/Clients", "/Devis", "/Courriel", "/WhatsApp", "/Commande_Client", "/BonsLivraison", "/Factures", "/Avoirs", "/Retours", "/Comptoir" }) o.Conventions.AuthorizeFolder(dossier, Roles.Vente);
                     foreach (var dossier in new[] { "/Articles", "/Categories", "/Fournisseurs", "/Commande_Fournisseur", "/GoodsReceipt", "/Stock", "/Achats" }) o.Conventions.AuthorizeFolder(dossier, Roles.Stock);
                     o.Conventions.AuthorizeFolder("/Livraisons", Roles.Livraisons);   // S38
                     o.Conventions.AuthorizeFolder("/Chauffeur", Roles.Chauffeur);

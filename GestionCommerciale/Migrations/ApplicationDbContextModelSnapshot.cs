@@ -1128,6 +1128,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<DateTime?>("DateEcheance")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<decimal?>("EspecesRecues")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal>("MontantFodec")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
@@ -1196,6 +1199,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<decimal>("TotalTva")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
+
+                    b.Property<bool>("VenteComptoir")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -2215,6 +2221,9 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<bool>("BaseTvaInclutFodec")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("ClientComptoirId")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("CommissionSurEncaisse")
                         .HasColumnType("boolean");

@@ -1302,3 +1302,23 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   géolocalisation (choix volontaire : vie privée et autorisation du téléphone ; à discuter si vous la voulez).
 - **Vérifié** : 2 tests (service complet ; parcours du commercial : périmètre, compte rendu, commande = visite, arabe,
   page bureau réservée à l'administrateur) ; navigateur : téléphone en français et en arabe (aucun débordement), bureau.
+
+### S64 – Vente au comptoir (2026-12-24, branche `s64-comptoir` créée depuis `s63-visites`)
+- Page **Ventes → Comptoir** (administrateur et ventes) : champ article pour douchette, caméra, référence ou nom ; panier
+  (+/−, quantité, retirer) recalculé en direct par le serveur avec les règles de la facture directe (grille, prix dégressifs,
+  promotions, remise du client, TVA, FODEC, timbre). Paiement espèces (montants rapides, monnaie à rendre), carte, chèque (n°).
+- **Encaisser** = facture directe créée, **validée** (numéro, sortie de stock) et **réglée** en totalité. Refus (stock
+  insuffisant, paramètres société incomplets) : le brouillon est supprimé, rien ne reste, le panier reste à l'écran.
+  Espèces au-delà du seuil d'alerte (Paramètres) : case de confirmation, comme pour les règlements.
+- **Client** : « Client comptoir » (passager, créé à la première vente, retenu dans `ParametresSociete.ClientComptoirId`)
+  ou un client passager existant (facture à son nom et à son matricule).
+- **Ticket 80 mm** imprimable (`/Comptoir/Ticket/{id}`, impression lancée à l'ouverture), facture A4 toujours disponible.
+  Résumé du jour en haut de page (nombre, total, espèces / carte / chèques).
+- **Migration** `S64Comptoir` : colonnes `Factures.VenteComptoir`, `Factures.EspecesRecues` (decimal 18,3),
+  `ParametresSociete.ClientComptoirId` ; aucune donnée modifiée ; script `docs/migrations/S64-comptoir.sql`.
+- **Supposé, à confirmer** : une vente au comptoir donne une **facture** (et non un simple ticket) avec timbre fiscal, comme la
+  facture directe — à valider avec le comptable ; un seul mode de paiement par vente ; pas de remise manuelle à la caisse ;
+  pas encore de clôture de caisse (fond de caisse, écart).
+- **Vérifié** : 2 tests (calcul, refus sans écriture, stock, monnaie, seuil espèces, client comptoir unique, résumé du jour,
+  page, ticket, panier conservé après erreur, refus au profil stock) ; navigateur : douchette simulée, recherche par nom,
+  erreur de stock, encaissement, ticket, aucun débordement sur téléphone.

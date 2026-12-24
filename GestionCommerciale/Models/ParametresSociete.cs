@@ -220,6 +220,9 @@ namespace GestionCommerciale.Models
         [Display(Name = "Client à visiter après (jours sans visite)")]
         public int JoursSansVisite { get; set; } = 30;
 
+        /// <summary>S64 : client passager utilisé par défaut au comptoir (« Client comptoir », créé à la première vente).</summary>
+        public int? ClientComptoirId { get; set; }
+
         /// <summary>S43 : libellés des factures, avoirs et devis en français ET en arabe, pour tous les clients
         /// (sans ce réglage : seulement pour les clients dont la langue est l'arabe).</summary>
         [Display(Name = "Documents bilingues (français et arabe) pour tous les clients")]

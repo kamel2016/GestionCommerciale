@@ -37,6 +37,12 @@ namespace GestionCommerciale.Models
         public decimal MontantRetenueSource { get; set; }
         public decimal NetAPayer { get; set; }
 
+        /// <summary>S64 : vente au comptoir (facture directe validée et encaissée en une fois).</summary>
+        public bool VenteComptoir { get; set; }
+        /// <summary>S64 : espèces remises par le client au comptoir (pour la monnaie rendue imprimée sur le ticket).</summary>
+        [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,3)")]
+        public decimal? EspecesRecues { get; set; }
+
         public List<LigneFacture> Lignes { get; set; } = new();
 
         /// <summary>Bons de livraison facturés (un seul pour une facture classique, plusieurs pour une facture mensuelle, aucun pour une facture directe).</summary>

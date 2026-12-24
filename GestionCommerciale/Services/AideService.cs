@@ -60,7 +60,7 @@
                   <li>Pour un <strong>fournisseur</strong>, le délai de livraison sert au calcul du réapprovisionnement.</li>
                 </ul>
                 """),
-            new("ventes", "Vendre : du devis à la facture", "fa-file-invoice", new[] { "/devis", "/commande_client", "/bonslivraison", "/factures/index", "/factures/create", "/factures/details", "/factures/edit", "/factures/pdf", "/avoirs", "/courriel", "/whatsapp" }, """
+            new("ventes", "Vendre : du devis à la facture", "fa-file-invoice", new[] { "/devis", "/commande_client", "/bonslivraison", "/comptoir", "/factures/index", "/factures/create", "/factures/details", "/factures/edit", "/factures/pdf", "/avoirs", "/courriel", "/whatsapp" }, """
                 <p>Chaque étape se crée en un clic depuis la précédente, sans ressaisir les lignes.</p>
                 <ol>
                   <li><strong>Devis</strong> (facultatif) : un devis accepté devient une commande.</li>
@@ -68,6 +68,7 @@
                   <li><strong>Bon de livraison</strong> : sort le stock ; on peut livrer en plusieurs fois.</li>
                   <li><strong>Facture</strong> : depuis un ou plusieurs bons de livraison, en direct, ou mensuelle (toutes les livraisons du mois d'un client). Une facture validée ne se modifie plus.</li>
                   <li><strong>Avoir</strong> : pour corriger une facture validée.</li>
+                  <li><strong>Comptoir</strong> : pour un client qui passe au dépôt. Scannez les articles (ou tapez une référence, un nom), choisissez espèces, carte ou chèque, encaissez : la facture est validée et réglée, le stock sort, la monnaie à rendre s'affiche. Le ticket 80 mm s'imprime aussitôt ; la facture A4 reste disponible. Pour une facture au nom d'une société, choisissez le client passager dans la liste.</li>
                 </ol>
                 <p>Dans la saisie, tapez quelques lettres ou scannez un code-barres pour ajouter une ligne ; passez la souris sur un prix pour voir d'où il vient (remise, promotion, prix dégressif, grille).</p>
                 """),
