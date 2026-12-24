@@ -51,6 +51,7 @@ namespace GestionCommerciale.Data
         public DbSet<Livreur> Livreurs { get; set; }                         // S38
         public DbSet<Tournee> Tournees { get; set; }                         // S38
         public DbSet<Commercial> Commerciaux { get; set; }                   // S39
+        public DbSet<LigneBanque> LignesBanque { get; set; }                  // S62
         public DbSet<PaiementFournisseur> PaiementsFournisseur { get; set; } // S36
         public DbSet<JournalAction> Journal => Set<JournalAction>();
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
@@ -567,6 +568,19 @@ namespace GestionCommerciale.Data
                 entity.Property(m => m.SourceType).HasMaxLength(50);
                 entity.Property(m => m.CoutUnitaire).HasPrecision(18, 3);
                 entity.HasIndex(m => new { m.ArticleId, m.Date });
+            });
+
+            // S62 : relevé bancaire importé ; l'empreinte empêche les doublons, chaque pièce n'est rapprochée qu'une fois.
+            modelBuilder.Entity<LigneBanque>(entity =>
+            {
+                entity.Property(l => l.Statut).HasConversion<int>();
+                entity.HasIndex(l => l.Empreinte).IsUnique();
+                entity.HasIndex(l => new { l.Statut, l.Date });
+                entity.HasIndex(l => l.ReglementId).IsUnique().HasFilter("\"ReglementId\" IS NOT NULL");
+                entity.HasIndex(l => l.PaiementFournisseurId).IsUnique().HasFilter("\"PaiementFournisseurId\" IS NOT NULL");
+                entity.HasIndex(l => l.NumeroRemise).IsUnique().HasFilter("\"NumeroRemise\" IS NOT NULL");
+                entity.HasOne(l => l.Reglement).WithMany().HasForeignKey(l => l.ReglementId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(l => l.PaiementFournisseur).WithMany().HasForeignKey(l => l.PaiementFournisseurId).OnDelete(DeleteBehavior.Restrict);
             });
 
             // ============================================

@@ -1263,3 +1263,23 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   bascule du thème et mémorisation ; Tab puis Entrée amène au contenu ; barre mobile à 320 px en arabe et en français.
 - **Non vérifié** : toutes les pages en mode sombre (≈ 120 pages ; les composants communs sont couverts, une page à
   styles propres peut garder une zone claire) ; contraste mesuré à l'outil (estimé à la main sur les couleurs principales).
+
+### S62 – Rapprochement bancaire (2026-12-24, branche `s62-rapprochement` créée depuis `main`)
+- Page **Pilotage → Rapprochement bancaire** (administrateur). Import du relevé en Excel (.xlsx) ou CSV : la ligne de titres
+  est cherchée (Date, Libellé, Débit/Crédit ou Montant, Référence) ; montants « 1 234,567 », « 1.234,567 », « (12,500) » ;
+  lignes de solde et de total ignorées. Réimporter le même relevé n'ajoute rien (empreinte unique).
+- Rapprochement **automatique** quand une seule pièce a le même montant au millime dans la fenêtre de dates, ou une seule
+  porte sa référence dans le libellé ; jamais quand une pièce convient à deux lignes. Pièces : **remise** de chèques/traites
+  (un crédit pour tout le bordereau), **règlement** client (virement, carte, espèces versées, effet encaissé hors remise),
+  **paiement fournisseur** (débit). Sinon : choix parmi les propositions, ou « sans pièce » avec un motif (frais, agios…).
+  « Défaire » remet la ligne à rapprocher. Chaque action est notée au journal.
+- **Pas encore vues en banque** : remises, virements reçus et paiements fournisseurs de plus de 15 jours, sur la période
+  des relevés importés, que la banque n'a pas passés.
+- **Migration** `S62RapprochementBancaire` : nouvelle table `LignesBanque` (aucune table existante modifiée) ;
+  script `docs/migrations/S62-rapprochement-bancaire.sql`.
+- **Supposé, à confirmer** : fenêtre de dates (pièce jusqu'à 15 jours avant ou 5 jours après l'opération bancaire) ;
+  format des relevés de vos banques (**information manquante** : un relevé réel exporté de votre banque, à me fournir
+  anonymisé, pour vérifier les noms de colonnes) ; versements d'espèces rapprochés règlement par règlement.
+- **Vérifié** : 9 tests (lecture des montants, CSV réel avec lignes de solde et de total, doublons, remise, virement,
+  paiement fournisseur, cas ambigu, sans pièce, défaire, pièces non vues, import par la page, refus au profil ventes) ;
+  navigateur : import d'un relevé CSV.

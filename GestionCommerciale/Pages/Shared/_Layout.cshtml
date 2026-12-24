@@ -202,6 +202,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Ristournes"><i class="fa-solid fa-gift"></i>Ristournes</a>
                         a = Actif(new[] { "/pilotage/tresorerie" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Tresorerie"><i class="fa-solid fa-chart-column"></i>Trésorerie</a>
+                        a = Actif(new[] { "/banque" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Banque/Index"><i class="fa-solid fa-building-columns"></i>Rapprochement bancaire</a>
                     }
                     @if (stock)
                     {

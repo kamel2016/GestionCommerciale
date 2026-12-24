@@ -85,12 +85,13 @@
                 </ul>
                 <p>Règles appliquées, à confirmer avec votre comptable : promotion et prix dégressif ne se cumulent pas (le plus bas l'emporte) ; la remise du client s'ajoute.</p>
                 """),
-            new("encaissements", "Encaisser et suivre l'argent", "fa-money-bill-wave", new[] { "/factures/reglements", "/factures/echeancier", "/factures/relance", "/factures/portefeuille" }, """
+            new("encaissements", "Encaisser et suivre l'argent", "fa-money-bill-wave", new[] { "/factures/reglements", "/factures/echeancier", "/factures/relance", "/factures/portefeuille", "/banque" }, """
                 <ol>
                   <li><strong>Règlement</strong> : depuis la facture → Règlements ; espèces, virement, chèque ou traite ; un paiement partiel est accepté.</li>
                   <li><strong>Échéancier</strong> : les factures non soldées, par date d'échéance.</li>
                   <li><strong>Relances</strong> : les clients en retard ; un clic prépare la lettre, l'e-mail ou le message WhatsApp.</li>
                   <li><strong>Chèques et traites</strong> : en portefeuille → remis en banque → encaissé ou revenu impayé. Un impayé rouvre la dette du client.</li>
+                  <li><strong>Rapprochement bancaire</strong> (administrateur) : exportez le relevé depuis le site de la banque (Excel ou CSV avec Date, Libellé, Débit, Crédit) et importez-le. Les remises de chèques, virements reçus et paiements fournisseurs du même montant sont reliés tout seuls ; pour le reste, choisissez la pièce proposée ou indiquez « sans pièce » (frais, agios). En bas de page : ce que la banque n'a toujours pas passé.</li>
                 </ol>
                 """),
             new("achats", "Acheter", "fa-cart-flatbed", new[] { "/stock/reapprovisionnement", "/commande_fournisseur", "/goodsreceipt", "/achats" }, """

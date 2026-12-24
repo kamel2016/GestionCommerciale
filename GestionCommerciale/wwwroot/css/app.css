@@ -1091,3 +1091,14 @@ html[data-theme="sombre"] .signature-zone { background: #fff; }
     .app-barre-mobile > .fw-semibold { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .app-barre-mobile > .btn { flex: none; }
 }
+
+/* ===== S62 : rapprochement bancaire ===== */
+.banque-haut { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-bottom: 1.25rem; }
+.banque-haut > .panel, .banque-haut > .kpis { margin: 0; }
+.banque-kpis { grid-template-columns: 1fr; }
+.banque-piece { min-width: 18rem; }
+.banque-candidat { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .3rem 0; border-bottom: 1px dashed var(--trait-leger); }
+.banque-candidat:last-of-type { border-bottom: 0; }
+.banque-sans-piece summary { font-size: .8rem; color: var(--gris); cursor: pointer; margin-top: .25rem; }
+@media (max-width: 1199.98px) { .banque-haut { grid-template-columns: 1fr; } .banque-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .banque-kpis { grid-template-columns: 1fr; } }
