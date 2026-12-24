@@ -9,12 +9,17 @@ namespace GestionCommerciale.Pages
     {
         private readonly ApplicationDbContext _context;
         private readonly Services.TachesDuJourService? _taches;
+        private readonly Services.DemarrageService? _demarrage;
 
-        public IndexModel(ApplicationDbContext context, Services.TachesDuJourService? taches = null)
+        public IndexModel(ApplicationDbContext context, Services.TachesDuJourService? taches = null, Services.DemarrageService? demarrage = null)
         {
             _context = context;
             _taches = taches;
+            _demarrage = demarrage;
         }
+
+        /// <summary>S56 : assistant de démarrage, pour l'administrateur tant que la mise en place n'est pas finie.</summary>
+        public Services.EtatDemarrage? Demarrage { get; set; }
 
         /// <summary>S50 : actions du jour, selon le profil connecté.</summary>
         public List<Services.TacheDuJour> Taches { get; set; } = new();
@@ -49,6 +54,11 @@ namespace GestionCommerciale.Pages
             var utilisateur = HttpContext?.User; // absent seulement quand la page est construite hors requête (tests)
             VoitAchats = utilisateur != null && (utilisateur.IsInRole(Securite.Roles.Admin) || utilisateur.IsInRole(Securite.Roles.Stock));
             VoitVentes = utilisateur != null && (utilisateur.IsInRole(Securite.Roles.Admin) || utilisateur.IsInRole(Securite.Roles.Vente));
+            if (_demarrage != null && utilisateur?.IsInRole(Securite.Roles.Admin) == true)
+            {
+                var etat = await _demarrage.EtatAsync();
+                if (etat.AfficherSurAccueil) Demarrage = etat;
+            }
             if (_taches != null && utilisateur != null)
             {
                 bool Role(params string[] r) => r.Any(utilisateur.IsInRole);

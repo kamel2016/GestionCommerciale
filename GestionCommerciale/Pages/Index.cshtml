@@ -29,6 +29,28 @@
     </div>
 }
 
+@* S56 : assistant de démarrage (administrateur, tant que la mise en place n'est pas finie). *@
+@if (Model.Demarrage is { } dem && dem.Suivante is { } prochaine)
+{
+    <section class="panel mb-4 demarrage-accueil" aria-labelledby="titre-demarrage-accueil">
+        <div class="demarrage-accueil-corps">
+            <div class="demarrage-anneau" style="--pct:@dem.Pourcent" aria-hidden="true"><span>@dem.Faites/@dem.Etapes.Count</span></div>
+            <div class="flex-grow-1">
+                <h2 class="h6 mb-1" id="titre-demarrage-accueil">Mise en place : @dem.Faites étape@(dem.Faites > 1 ? "s" : "") sur @dem.Etapes.Count</h2>
+                <p class="mb-2">Prochaine étape : <strong>@prochaine.Titre</strong>. @prochaine.Pourquoi</p>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <a href="@prochaine.Lien" class="btn btn-primary btn-sm">@prochaine.Action</a>
+                    <a asp-page="/Parametres/Demarrage" class="btn btn-secondary btn-sm">Voir toutes les étapes</a>
+                    <form method="post" asp-page="/Parametres/Demarrage" asp-page-handler="Masquer" asp-route-retour="accueil" class="d-inline">
+                        <input type="hidden" name="masque" value="true" />
+                        <button type="submit" class="btn btn-link btn-sm">Masquer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
 @* S50 : à faire aujourd'hui (seulement ce que le profil peut ouvrir, et seulement s'il y a quelque chose à faire). *@
 @if (User.Identity?.IsAuthenticated == true && (Model.VoitVentes || Model.VoitAchats))
 {

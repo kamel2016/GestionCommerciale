@@ -253,6 +253,12 @@ namespace GestionCommerciale.Models
 
         /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
         /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
+        // ===== S56 : assistant de démarrage =====
+        /// <summary>L'administrateur a confirmé que les taux de TVA proposés lui conviennent (étape de l'assistant).</summary>
+        public bool DemarrageTvaVerifiee { get; set; }
+        /// <summary>L'administrateur a masqué l'assistant de démarrage sur l'accueil.</summary>
+        public bool DemarrageMasque { get; set; }
+
         public bool EstCompletPourFacturer() =>
             !string.IsNullOrWhiteSpace(RaisonSociale)
             && !string.IsNullOrWhiteSpace(MatriculeFiscale)

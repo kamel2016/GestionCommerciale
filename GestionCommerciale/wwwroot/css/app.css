@@ -861,3 +861,28 @@ body.scanner-ouvert { overflow: hidden; }
 .objectif-chiffres { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; font-size: .88rem; color: var(--gris); }
 .objectif-chiffres strong { color: var(--encre); font-variant-numeric: tabular-nums; }
 .objectif-terrain { margin-bottom: 1rem; }
+
+/* ===== S56 : assistant de démarrage ===== */
+.demarrage-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.demarrage-jauge { flex: 1 1 12rem; max-width: 20rem; height: .5rem; border-radius: 999px; background: var(--ardoise-pale); overflow: hidden; }
+.demarrage-jauge span { display: block; height: 100%; background: var(--olive); border-radius: inherit; transition: width .4s ease; }
+.demarrage-etapes { list-style: none; margin: 0; padding: 0; counter-reset: etape; }
+.demarrage-etape { display: flex; gap: 1rem; padding: 1rem 1.1rem; border-top: 1px solid var(--trait); }
+.demarrage-etape:first-child { border-top: 0; }
+.demarrage-coche { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+    background: var(--ardoise-pale); color: var(--gris); font-size: .95rem; }
+.demarrage-etape.est-faite .demarrage-coche { background: var(--olive-pale); color: var(--olive); }
+.demarrage-etape.est-suivante { background: var(--faience-pale); }
+.demarrage-etape.est-suivante .demarrage-coche { background: var(--faience); color: #fff; }
+.demarrage-titre { font-size: 1rem; font-weight: 600; margin: 0 0 .2rem; }
+.demarrage-etape.est-faite .demarrage-titre { color: var(--gris); }
+.demarrage-etape.est-faite p { display: none; }
+.demarrage-texte p { margin: 0 0 .5rem; color: var(--gris); }
+.demarrage-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.demarrage-accueil { border-inline-start: 4px solid var(--faience); }
+.demarrage-accueil-corps { display: flex; gap: 1.1rem; align-items: center; padding: 1rem 1.1rem; }
+.demarrage-anneau { --pct: 0; flex: none; width: 3.5rem; height: 3.5rem; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--olive) calc(var(--pct) * 1%), var(--ardoise-pale) 0); }
+.demarrage-anneau span { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: #fff;
+    font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 575.98px) { .demarrage-accueil-corps { align-items: flex-start; } .demarrage-anneau { width: 2.75rem; height: 2.75rem; } .demarrage-anneau span { width: 2.1rem; height: 2.1rem; font-size: .75rem; } }

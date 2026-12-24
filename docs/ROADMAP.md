@@ -1198,3 +1198,12 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 2 tests (abonnement, trop tôt, un seul envoi par jour, dimanche, contenu selon le rôle, désabonnement, accès
   refusé au livreur ; délais lus dans les paramètres) ; 1197 tests SQLite, 100 PostgreSQL ; essai réel avec un faux serveur
   d'e-mails local : e-mail d'essai reçu, puis envoi automatique reçu une seule fois ; robots : aucun problème après correction.
+
+### S56 – Assistant de démarrage (2026-12-24, branche `s56-demarrage` créée depuis `main`)
+- Carte « Mise en place : N étapes sur 7 » sur l'accueil de l'administrateur, avec la prochaine étape et son bouton ;
+  page complète Administration → Démarrage. Étapes : société, taux de TVA, comptes de l'équipe, articles, clients,
+  fournisseurs, première facture validée ; chacune se coche d'après les données (seule la TVA se confirme d'un clic).
+  Import Excel proposé pour articles, clients et fournisseurs. « Masquer » retire la carte de l'accueil.
+- **Migration** `S56Demarrage` : 2 colonnes booléennes (défaut faux) dans `ParametresSociete` ; script `docs/migrations/S56-demarrage.sql`.
+- **Supposé** : « comptes de l'équipe » = au moins 2 comptes ; « première vente » = une facture validée.
+- **Vérifié** : 2 tests (avancement selon les données, TVA, masquage, accès refusé aux ventes) ; captures bureau et mobile.

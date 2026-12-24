@@ -204,6 +204,8 @@ else
                 {
                     <div class="app-nav-groupe">
                         <div class="app-nav-titre">Administration</div>
+                        @{ a = Actif(new[] { "/parametres/demarrage" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/Demarrage"><i class="fa-solid fa-flag-checkered"></i>Démarrage</a>
                         @{ a = Actif(new[] { "/parametres/index" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/Index"><i class="fa-solid fa-building"></i>Société</a>
                         @{ a = Actif(new[] { "/tarifs" }); }

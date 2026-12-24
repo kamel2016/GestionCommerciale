@@ -2119,6 +2119,12 @@ namespace GestionCommerciale.Migrations
                     b.Property<int>("ControlePlafondCredit")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("DemarrageMasque")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("DemarrageTvaVerifiee")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("DocumentsBilingues")
                         .HasColumnType("boolean");
 
