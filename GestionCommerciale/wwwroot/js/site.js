@@ -57,3 +57,80 @@ document.addEventListener('keydown', function (e) {
     a.appendChild(document.createTextNode(document.body.dataset.aideLibelle || 'Aide'));
     actions.appendChild(a);
 })();
+
+// S59 : cloche des notifications. Lit /Notifications?handler=Json toutes les minutes (onglet visible) ;
+// le navigateur retient l'heure (celle du serveur) de la dernière consultation : rien n'est écrit en base.
+(function () {
+    const bloc = document.querySelector('[data-cloche]');
+    const mobile = document.querySelector('[data-cloche-mobile]');
+    if (!bloc && !mobile) return;
+    const CLE = 'gc-notif-vu';
+    const bouton = bloc?.querySelector('.cloche-bouton');
+    const panneau = bloc?.querySelector('.cloche-panneau');
+    const liste = bloc?.querySelector('[data-cloche-liste]');
+    const vide = bloc?.querySelector('[data-cloche-vide]');
+    const annonce = bloc?.querySelector('[data-cloche-annonce]');
+    const badges = [bloc?.querySelector('.cloche-badge'), mobile?.querySelector('.cloche-badge')].filter(Boolean);
+    let dernier = null, precedent = null;
+
+    const vu = () => { try { return localStorage.getItem(CLE) || ''; } catch { return ''; } };
+    const marquerVu = () => { if (dernier) try { localStorage.setItem(CLE, dernier.maintenant); } catch { } };
+
+    function afficher() {
+        if (!dernier) return;
+        const depuis = vu();
+        const nouveaux = dernier.elements.filter(e => e.date > depuis).length;
+        for (const b of badges) { b.hidden = nouveaux === 0; b.textContent = nouveaux > 9 ? '9+' : String(nouveaux); }
+        const libelle = nouveaux ? `Notifications : ${nouveaux} nouvelle${nouveaux > 1 ? 's' : ''}` : 'Notifications';
+        for (const el of [bouton, mobile]) if (el) { el.setAttribute('aria-label', libelle); el.title = libelle; }
+        if (precedent !== null && nouveaux > precedent && annonce) annonce.textContent = libelle;
+        precedent = nouveaux;
+        if (!liste) return;
+        liste.replaceChildren(...dernier.elements.map(e => {
+            const li = document.createElement('li');
+            li.className = `notif notif-${e.type}` + (e.date > depuis ? ' notif-nouveau' : '');
+            const a = document.createElement('a'); a.href = e.lien;
+            const ic = document.createElement('span'); ic.className = 'notif-icone'; ic.setAttribute('aria-hidden', 'true');
+            const i = document.createElement('i'); i.className = `fa-solid ${e.icone}`; ic.appendChild(i);
+            const tx = document.createElement('span'); tx.className = 'notif-texte';
+            const t = document.createElement('span'); t.className = 'notif-titre'; t.textContent = e.titre;
+            const d = document.createElement('span'); d.className = 'notif-detail'; d.textContent = e.detail;
+            tx.append(t, d);
+            const q = document.createElement('time'); q.className = 'notif-quand'; q.dateTime = e.date; q.textContent = e.quand;
+            a.append(ic, tx, q); li.appendChild(a); return li;
+        }));
+        vide.hidden = dernier.elements.length > 0;
+    }
+
+    async function charger() {
+        try {
+            const r = await fetch('/Notifications?handler=Json', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return;
+            dernier = await r.json(); afficher();
+        } catch { /* hors ligne : on garde l'affichage */ }
+    }
+
+    function fermer(rendreFocus) {
+        if (!panneau || panneau.hidden) return;
+        panneau.hidden = true; bouton.setAttribute('aria-expanded', 'false');
+        afficher();   // les points « nouveau » disparaissent
+        if (rendreFocus) bouton.focus();
+    }
+    bouton?.addEventListener('click', e => {
+        e.preventDefault();
+        if (!panneau.hidden) { fermer(false); return; }
+        panneau.hidden = false; bouton.setAttribute('aria-expanded', 'true');
+        marquerVu();
+        for (const b of badges) b.hidden = true;
+        precedent = 0;
+        panneau.querySelector('a')?.focus();
+        charger();
+    });
+    mobile?.addEventListener('click', marquerVu);
+    document.addEventListener('click', e => { if (bloc && !bloc.contains(e.target)) fermer(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && panneau && !panneau.hidden) { e.stopPropagation(); fermer(true); } }, true);
+    window.addEventListener('storage', e => { if (e.key === CLE) afficher(); });   // autre onglet
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') charger(); });
+    setInterval(() => { if (document.visibilityState === 'visible') charger(); }, 60000);
+    charger();
+})();

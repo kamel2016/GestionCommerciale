@@ -1,0 +1,15 @@
+﻿@* S59 : cloche des notifications (personnel interne). Sans JavaScript, le lien ouvre la page /Notifications. *@
+<div class="cloche" data-cloche>
+    <a href="/Notifications" class="cloche-bouton" role="button" aria-haspopup="true" aria-expanded="false" aria-controls="cloche-panneau" aria-label="Notifications" title="Notifications">
+        <i class="fa-solid fa-bell" aria-hidden="true"></i><span class="cloche-badge" hidden></span>
+    </a>
+    <div class="cloche-panneau" id="cloche-panneau" role="dialog" aria-label="Notifications" hidden>
+        <div class="cloche-tete">
+            <strong>Notifications</strong>
+            <a href="/Notifications" class="small">Tout voir</a>
+        </div>
+        <ul class="notif-liste" data-cloche-liste></ul>
+        <p class="cloche-vide" data-cloche-vide hidden>Rien de nouveau sur les 7 derniers jours.</p>
+    </div>
+    <div class="visually-hidden" aria-live="polite" data-cloche-annonce></div>
+</div>

@@ -1229,3 +1229,13 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   règlement est annulé et disparaît du relevé) ; la retenue à la source est créditée avec le règlement.
 - **Vérifié** : 2 tests (calcul du relevé, solde final = reste à payer, règlement annulé exclu, PDF ; page, notes, PDF,
   lien WhatsApp ouvert sans connexion, accès refusé au profil stock) ; captures bureau et mobile ; débordement corrigé.
+
+### S59 – Cloche des notifications (2026-12-24, branche `s59-notifications` créée depuis `s58-fiche-client`)
+- **Cloche** en haut du menu (et dans la barre mobile) pour le personnel interne, avec pastille du nombre de nouveautés,
+  relue chaque minute quand l'onglet est visible ; panneau déroulant (fermeture par Échap ou clic ailleurs) et page `/Notifications`.
+- Signale sur 7 jours : **commandes du portail et des commerciaux** (administration, ventes) et **livraisons en échec**
+  avec le motif (administration, ventes, stock ; le stock est envoyé vers les tournées).
+- **Aucune migration, aucune écriture en base** : l'heure de la dernière consultation est gardée dans le navigateur.
+  Conséquence (vérifié) : sur un autre appareil ou navigateur, les notifications apparaissent de nouveau comme nouvelles.
+- **Vérifié** : 5 tests (contenu et ordre selon le rôle, refus au portail, libellés de date) ; navigateur : pastille 3,
+  panneau, Échap rend le focus à la cloche, pastille éteinte après lecture, page mobile.

@@ -932,3 +932,49 @@ body.scanner-ouvert { overflow: hidden; }
 .fiche-cote dd.montant { white-space: normal; }
 .fiche-cote .infos { grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); }
 @media (max-width: 575.98px) { .barres-12 .barre-col:nth-child(even) .barre-mois { visibility: hidden; } }
+
+/* ===== S59 : cloche des notifications ===== */
+.app-sidebar { position: fixed; }
+.cloche { position: absolute; top: 1.05rem; right: .85rem; }
+.app-marque { padding-right: 3.5rem; }
+.cloche-bouton {
+    position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
+    color: #c9d2e0; text-decoration: none; border: 1px solid rgba(255, 255, 255, .14);
+}
+.cloche-bouton:hover, .cloche-bouton[aria-expanded="true"] { color: #fff; background: rgba(255, 255, 255, .08); }
+.cloche-badge {
+    position: absolute; top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--grenade); color: #fff; font-size: .7rem; font-weight: 600; line-height: 18px; text-align: center;
+    box-shadow: 0 0 0 2px var(--encre);
+}
+.cloche-badge[hidden] { display: none; }
+.barre-cloche { position: relative; }
+.cloche-panneau {
+    position: fixed; top: .75rem; left: calc(var(--largeur-menu) + .5rem); z-index: 1060;
+    width: min(380px, calc(100vw - var(--largeur-menu) - 1rem)); max-height: min(70vh, 560px); overflow-y: auto;
+    background: #fff; color: var(--encre); border: 1px solid var(--trait); border-radius: var(--rayon, 10px);
+    box-shadow: var(--ombre-flottante);
+}
+.cloche-panneau[hidden] { display: none; }
+.cloche-tete { display: flex; justify-content: space-between; align-items: baseline; padding: .75rem 1rem; border-bottom: 1px solid var(--trait); }
+.cloche-vide { padding: 1.25rem 1rem; margin: 0; color: var(--gris); font-size: .9rem; }
+.notif-liste { list-style: none; margin: 0; padding: 0; }
+.notif + .notif { border-top: 1px solid var(--trait); }
+.notif a { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem 1rem; color: var(--encre); text-decoration: none; }
+.notif a:hover, .notif a:focus-visible { background: var(--ardoise-pale, #f1f4f8); }
+.notif-icone { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--faience-pale); color: var(--faience); }
+.notif-echec .notif-icone { background: #fbeaea; color: var(--grenade); }
+.notif-texte { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.notif-titre { font-weight: 600; font-size: .9rem; }
+.notif-detail { font-size: .82rem; color: var(--gris); overflow-wrap: anywhere; }
+.notif-quand { flex: none; font-size: .75rem; color: var(--gris); white-space: nowrap; }
+.notif-nouveau .notif-titre::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--grenade); margin-right: .4rem; vertical-align: middle; }
+.notif-liste-page .notif a { padding: .9rem 1.25rem; }
+@media (max-width: 991.98px) { .cloche { display: none; } .app-marque { padding-right: 1.25rem; } }
+@media (min-width: 992px) {
+    .cloche { top: 1.15rem; right: .55rem; }
+    .cloche-bouton { width: 30px; height: 30px; }
+    .app-marque { padding: 1.1rem 2.6rem 1rem 1rem; gap: .5rem; }
+    .app-marque-nom { white-space: nowrap; font-size: .86rem; }
+}
+@media (min-width: 992px) { .app-marque-nom .app-marque-societe { white-space: normal; } }

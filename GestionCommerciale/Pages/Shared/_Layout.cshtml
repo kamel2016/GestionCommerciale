@@ -64,6 +64,10 @@ else
                 <span class="app-marque-logo"><i class="fa-solid fa-boxes-stacked"></i></span>
                 <span class="app-marque-nom">GestionCommerciale</span>
             </a>
+            @if (interne)
+            {
+                <partial name="_Cloche" />
+            }
 
             @if (interne)
             {
@@ -254,9 +258,13 @@ else
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <span class="fw-semibold">GestionCommerciale</span>
+                @if (interne)
+                {
+                    <a href="/Notifications" class="btn btn-sm ms-auto barre-cloche" data-cloche-mobile aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="cloche-badge" hidden></span></a>
+                }
                 @if (lienAide != null)
                 {
-                    <a href="@lienAide" class="btn btn-sm ms-auto barre-aide" aria-label="@Lg.T("Aide")" title="@Lg.T("Aide")"><i class="fa-solid fa-circle-question"></i></a>
+                    <a href="@lienAide" class="btn btn-sm @(interne ? "" : "ms-auto") barre-aide" aria-label="@Lg.T("Aide")" title="@Lg.T("Aide")"><i class="fa-solid fa-circle-question"></i></a>
                 }
                 @if (lienLangue != null)
                 {
