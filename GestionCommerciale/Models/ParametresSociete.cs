@@ -100,6 +100,9 @@ namespace GestionCommerciale.Models
         [Display(Name = "Utiliser des prix dégressifs selon la quantité")]
         public bool PrixDegressifsActifs { get; set; }
 
+        /// <summary>S52 : appliquer les promotions datées en cours sur les prix proposés.</summary>
+        public bool PromotionsActives { get; set; } = true;
+
         /// <summary>Remise la plus forte qu'un utilisateur non administrateur peut saisir (sur une ligne, une commande ou une fiche client).</summary>
         [Column(TypeName = "decimal(5,2)")]
         [Range(0, 100, ErrorMessage = "La remise maximale doit être comprise entre 0 et 100 %.")]

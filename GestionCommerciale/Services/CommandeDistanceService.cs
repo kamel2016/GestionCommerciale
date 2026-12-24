@@ -10,7 +10,7 @@ namespace GestionCommerciale.Services
     public sealed record LigneDistance(int ArticleId, int Quantite);
 
     /// <summary>Article proposé à la commande à distance, au prix du client.</summary>
-    public sealed record ArticleCatalogue(int Id, string Reference, string Libelle, string? Categorie, decimal PrixHT, decimal TauxTVA, int? PiecesParCarton, string Disponibilite, string? CodeBarre = null, string? CodeBarreCarton = null);
+    public sealed record ArticleCatalogue(int Id, string Reference, string Libelle, string? Categorie, decimal PrixHT, decimal TauxTVA, int? PiecesParCarton, string Disponibilite, string? CodeBarre = null, string? CodeBarreCarton = null, bool EnPromotion = false);
 
     public sealed record ResultatDistance(CommandeClient? Commande, string? Erreur, string? Avertissement, bool DejaRecue = false);
 
@@ -40,7 +40,8 @@ namespace GestionCommerciale.Services
                 .ToListAsync();
             var tarif = await _tarifs.TarifAsync(clientId, articles.Select(a => a.ID));
             return articles.Select(a => new ArticleCatalogue(a.ID, a.Reference, a.Libelle, a.Categorie, TarifService.Prix(tarif, a.ID, 1).PrixHT, a.TauxTVA, a.PiecesParCarton,
-                    a.Quantite <= 0 ? "Sur commande" : a.Quantite <= a.StockMin ? "Stock limité" : "En stock", a.CodeBarre, a.CodeBarreCarton)).ToList();
+                    a.Quantite <= 0 ? "Sur commande" : a.Quantite <= a.StockMin ? "Stock limité" : "En stock", a.CodeBarre, a.CodeBarreCarton,
+                    TarifService.Prix(tarif, a.ID, 1).Origine.StartsWith("Promotion"))).ToList();
         }
 
         /// <summary>

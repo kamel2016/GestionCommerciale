@@ -77,6 +77,7 @@ namespace GestionCommerciale.Pages.Parametres
             existant.RemiseClientAutomatique = Parametres.RemiseClientAutomatique;   // S34
             existant.GrillesTarifairesActives = Parametres.GrillesTarifairesActives;
             existant.PrixDegressifsActifs = Parametres.PrixDegressifsActifs;
+            existant.PromotionsActives = Parametres.PromotionsActives;                             // S52
             existant.RemiseMaximaleVendeur = Parametres.RemiseMaximaleVendeur;
             existant.ControlePlafondCredit = Parametres.ControlePlafondCredit;   // S35
             existant.EncoursInclutEffets = Parametres.EncoursInclutEffets;

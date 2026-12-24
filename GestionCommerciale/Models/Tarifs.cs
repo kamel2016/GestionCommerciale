@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GestionCommerciale.Models
@@ -55,6 +56,38 @@ namespace GestionCommerciale.Models
 
         [Column(TypeName = "decimal(5,2)")]
         public decimal RemisePourcent { get; set; }
+    }
+
+    /// <summary>
+    /// S52 : promotion datée, valable du <see cref="DateDebut"/> au <see cref="DateFin"/> inclus. Elle vise un article, une catégorie,
+    /// ou tous les articles (les deux nuls). Remise en pourcentage sur le prix de vente, ou prix fixe (article seulement).
+    /// </summary>
+    public class Promotion
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Le nom de la promotion est obligatoire.")]
+        [StringLength(100)]
+        public string Nom { get; set; } = string.Empty;
+
+        public DateTime DateDebut { get; set; } = DateTime.Today;
+        public DateTime DateFin { get; set; } = DateTime.Today.AddDays(7);
+
+        public int? ArticleId { get; set; }
+        public Article? Article { get; set; }
+        public int? CategoryId { get; set; }
+        public Category? Category { get; set; }
+
+        [Column(TypeName = "decimal(5,2)")]
+        public decimal? RemisePourcent { get; set; }
+
+        [Column(TypeName = "decimal(18,3)")]
+        public decimal? PrixHT { get; set; }
+
+        /// <summary>Arrêtée avant sa fin (reste dans l'historique).</summary>
+        public bool EstArretee { get; set; }
+
+        public bool EstEnCours(DateTime jour) => !EstArretee && DateDebut.Date <= jour.Date && jour.Date <= DateFin.Date;
     }
 
     public class PrixDegressif

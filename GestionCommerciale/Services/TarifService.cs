@@ -18,6 +18,8 @@ namespace GestionCommerciale.Services
         public Dictionary<int, List<(int QuantiteMin, decimal PrixHT)>> Paliers { get; init; } = new();
         public Dictionary<int, decimal> PrixGrille { get; init; } = new();
         public decimal RemiseGrille { get; init; }
+        /// <summary>S52 : prix promotionnel en cours par article, et nom de la promotion.</summary>
+        public Dictionary<int, (decimal PrixHT, string Libelle)> Promos { get; init; } = new();
     }
 
     /// <summary>
@@ -28,6 +30,8 @@ namespace GestionCommerciale.Services
     /// 3. Prix dégressifs activés : le palier le plus élevé atteint par la quantité s'applique s'il est plus bas que le prix obtenu.
     ///    S47 : un article sans prix dégressif propre reçoit les remises par quantité de sa catégorie (à défaut, celles de « tous
     ///    les articles »), traduites en paliers : seuil en pièces (cartons × pièces par carton), prix = prix de l'étape 2 − remise.
+    /// S52 : une promotion datée en cours remplace le prix des étapes 1-2 si elle est plus basse ; elle ne se cumule pas avec les
+    ///    prix dégressifs (le plus bas des deux l'emporte). Pour un article, plusieurs promotions : la plus avantageuse.
     /// La remise du client (fiche client) s'ajoute ensuite, sur le document, si elle est activée dans les paramètres.
     /// </summary>
     public class TarifService
@@ -92,6 +96,27 @@ namespace GestionCommerciale.Services
                     if (liste.Count > 0) paliers[a.ID] = liste;
                 }
             }
+
+            // S52 : promotions datées (ajoutées après les paliers, pour que ceux-ci restent calculés sur le prix hors promotion).
+            if (p.PromotionsActives)
+            {
+                var jour = DateTime.Today;
+                var promos = await _db.Promotions.AsNoTracking().Where(x => !x.EstArretee && x.DateDebut <= jour && x.DateFin >= jour).ToListAsync();
+                if (promos.Count > 0)
+                {
+                    var categories = await articles.Select(a => new { a.ID, a.CategoryId }).ToDictionaryAsync(a => a.ID, a => a.CategoryId);
+                    foreach (var (id, prixVente) in prixBase)
+                    {
+                        var meilleur = promos
+                            .Where(x => x.ArticleId == id || (x.ArticleId == null && (x.CategoryId == null || x.CategoryId == categories.GetValueOrDefault(id))))
+                            .Select(x => (Prix: PrixPromotion(x, prixVente), x.Nom, x.DateFin))
+                            .Where(x => x.Prix is > 0)
+                            .OrderBy(x => x.Prix).FirstOrDefault();
+                        if (meilleur.Prix is decimal pp)
+                            tarif.Promos[id] = (pp, $"Promotion « {meilleur.Nom} » jusqu'au {meilleur.DateFin:dd/MM}");
+                    }
+                }
+            }
             return tarif;
         }
 
@@ -101,12 +126,19 @@ namespace GestionCommerciale.Services
             if (!t.PrixBase.TryGetValue(articleId, out var prix)) return new PrixPropose(0m, "Article inconnu");
             if (t.Grille != null)
             {
-                if (t.PrixGrille.TryGetValue(articleId, out var pg)) return new PrixPropose(pg, $"Grille « {t.Grille} »");
+                if (t.PrixGrille.TryGetValue(articleId, out var pg)) return Promo(t, articleId, new PrixPropose(pg, $"Grille « {t.Grille} »"));
                 if (t.RemiseGrille > 0)
-                    return new PrixPropose(CalculTotaux.Arrondir(prix * (1 - t.RemiseGrille / 100m)), $"Grille « {t.Grille} » (−{t.RemiseGrille.ToString("0.##", Fr)} %)");
+                    return Promo(t, articleId, new PrixPropose(CalculTotaux.Arrondir(prix * (1 - t.RemiseGrille / 100m)), $"Grille « {t.Grille} » (−{t.RemiseGrille.ToString("0.##", Fr)} %)"));
             }
-            return new PrixPropose(prix, "Prix de vente");
+            return Promo(t, articleId, new PrixPropose(prix, "Prix de vente"));
         }
+
+        private static PrixPropose Promo(TarifClient t, int articleId, PrixPropose actuel) =>
+            t.Promos.TryGetValue(articleId, out var promo) && promo.PrixHT < actuel.PrixHT ? new PrixPropose(promo.PrixHT, promo.Libelle) : actuel;
+
+        /// <summary>Prix HT d'un article pendant une promotion : prix fixe, sinon prix de vente moins la remise.</summary>
+        public static decimal? PrixPromotion(Promotion x, decimal prixVente) =>
+            x.PrixHT is > 0 ? x.PrixHT : x.RemisePourcent is > 0 and <= 100 ? CalculTotaux.Arrondir(prixVente * (1 - x.RemisePourcent.Value / 100m)) : null;
 
         private static readonly System.Globalization.CultureInfo Fr = new("fr-FR");
 

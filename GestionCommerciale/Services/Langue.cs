@@ -120,6 +120,7 @@ namespace GestionCommerciale.Services
             ["carton de {0}"] = "كرتونة من {0}",
             ["En stock"] = "متوفر",
             ["Stock limité"] = "مخزون محدود",
+            ["Promo"] = "تخفيض",
             ["Sur commande"] = "حسب الطلب",
             ["Retirer une pièce de {0}"] = "إنقاص قطعة من {0}",
             ["Ajouter une pièce de {0}"] = "إضافة قطعة من {0}",

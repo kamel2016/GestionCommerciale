@@ -2107,6 +2107,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("PrixDegressifsActifs")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PromotionsActives")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("RaisonSociale")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -2290,6 +2293,52 @@ namespace GestionCommerciale.Migrations
                         .IsUnique();
 
                     b.ToTable("PrixGrilles", (string)null);
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.Promotion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DateDebut")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("DateFin")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("EstArretee")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal?>("PrixHT")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("RemisePourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("DateDebut", "DateFin");
+
+                    b.ToTable("Promotions");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.Reglement", b =>
@@ -3466,6 +3515,23 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Article");
 
                     b.Navigation("GrilleTarifaire");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.Promotion", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("GestionCommerciale.Models.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Article");
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.Reglement", b =>

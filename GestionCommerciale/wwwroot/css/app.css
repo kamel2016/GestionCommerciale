@@ -836,3 +836,6 @@ body.scanner-ouvert { overflow: hidden; }
 .tache-detail { font-size: .85rem; color: var(--gris); }
 .tache-montant { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tache-fleche { color: var(--gris-clair); }
+
+/* ===== S52 : promotion ===== */
+.statut-promo { background: var(--grenade-pale); color: var(--grenade); }

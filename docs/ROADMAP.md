@@ -1131,3 +1131,19 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 4 tests (ventes, période, carton et réglage désactivé, règle la plus forte) ; 1184 tests SQLite, 100 PostgreSQL ;
   navigateur : réglages enregistrés, une suggestion « carton de 6 » puis commande brouillon CF créée et article retiré de la liste.
   Défaut trouvé et corrigé pendant l'essai : la saisie par carton refusait la quantité proposée (minimum 1, pas de 6).
+
+### S52 – Promotions datées (2026-12-24, branche `s52-promotions` créée depuis `main`)
+- **Tarifs → Promotions** (administrateur) : nom, période du … au … (inclus), un article, une catégorie ou tous les articles,
+  remise en % ou prix fixe HT (article seulement). Liste « en cours et à venir » avec bouton « Arrêter », et historique.
+- Le prix promotionnel s'applique tout seul partout où le prix est proposé : devis, commandes, factures directes, espace des
+  commerciaux et portail (étiquette « Promo », traduite en arabe).
+- **Règles** : la promotion remplace le prix (de vente ou de grille) seulement si elle est plus basse ; plusieurs promotions
+  pour un article : la plus avantageuse ; **pas de cumul** avec les prix dégressifs / remises par quantité : le plus bas des
+  deux l'emporte. La remise du client (fiche client) s'ajoute ensuite sur le document, comme avant.
+- **Paramètre** « Appliquer les promotions datées en cours » (oui par défaut).
+- **Migration** `S52Promotions` : table `Promotions` + 1 colonne de paramètre ; script `docs/migrations/S52-promotions.sql`.
+- **Supposé, à confirmer** : non-cumul avec les prix dégressifs ; cumul avec la remise du client ; la date qui compte est
+  celle du jour de saisie (pas la date du document) ; une commande déjà saisie garde son prix.
+- **Vérifié** : 5 tests (période, plus avantageuse, désactivation, dégressifs, grille, droits et refus) ; 1189 tests SQLite,
+  100 PostgreSQL ; navigateur : refus d'un prix supérieur au prix de vente, promotion créée, prix 12,500 au lieu de 15,750
+  sur le catalogue terrain avec l'étiquette « Promo » et dans le tarif des devis/commandes.
