@@ -1096,3 +1096,38 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   jeton obligatoire) ; 1177 tests SQLite, 100 PostgreSQL ; navigateur iPhone réseau coupé : fiche rouverte, commande
   gardée (rien en base), refus « stock » affiché au retour du réseau, commande CC-2026-00005 reçue au retour du réseau,
   envoi direct avec réseau ; 3 robots : 274 écrans sans problème.
+
+### S50 – Tableau de bord « À faire aujourd'hui » (2026-12-23, branche `s50-tableau-de-bord` créée depuis `main`)
+- **Accueil** : une liste d'actions concrètes, chacune avec son nombre, son montant et le lien qui mène à la page où la
+  traiter. Les urgences d'abord (en rouge). Rien n'apparaît s'il n'y a rien à faire (« Rien d'urgent »).
+- **Ventes** : commandes clients à confirmer (urgent s'il y en a des commerciaux ou du portail), clients à relancer
+  (urgent au-delà de 30 jours de retard), devis dont la validité se termine d'ici 3 jours, retours en brouillon,
+  chèques et traites à remettre en banque (échéance d'ici 2 jours ou déjà passée).
+- **Livraisons** : bons validés à livrer (dont sans tournée), livraisons en échec à replanifier (urgent).
+- **Achats et stock** : articles manquants pour les commandes clients en cours (urgent), articles à réapprovisionner,
+  commandes fournisseurs attendues avant aujourd'hui, factures fournisseurs à payer d'ici 7 jours.
+- Chaque profil ne voit que ce qu'il peut ouvrir (ventes, stock, livraisons). Lecture seule, **sans migration**.
+- **Supposé, à confirmer** : les délais (2 jours avant remise, 3 jours pour les devis, 7 jours pour les fournisseurs,
+  30 jours pour l'urgence des relances) sont fixes dans le code ; à passer en paramètres si vous voulez les régler.
+- **Vérifié** : 3 tests (base vide, chaque situation et son ordre, filtre par profil) ; 1180 tests SQLite, 100 PostgreSQL ;
+  navigateur : administrateur, ventes et stock voient chacun leurs lignes, liens valides, page mobile.
+
+### S51 – Réapprovisionnement selon les ventes (2026-12-23, branche `s51-reappro-ventes` créée depuis `s50-tableau-de-bord`)
+- La page « À réapprovisionner » (S36) tient maintenant compte des **ventes récentes** : un article est proposé quand son
+  stock + ce qui est déjà commandé ne tiendra pas jusqu'à la livraison du fournisseur (délai de sa fiche) + une marge de
+  sécurité, **même sans stock minimum**. La règle du stock minimum reste ; la plus grande des deux quantités l'emporte.
+- Ventes par jour = sorties (livraisons et factures directes) − retours clients et annulations de livraison, sur la période
+  observée. Quantité visée = ventes par jour × (délai + marge + stock voulu après réception) − stock − déjà commandé.
+- **Arrondi au carton complet** pour les articles qui ont un nombre de pièces par carton (la saisie avance aussi par carton).
+- Nouvelles colonnes : ventes par jour, jours de stock restants, raison (« Rupture prévue dans 10 j, livraison en 5 j »).
+- Création des commandes fournisseurs brouillons en un clic, une par fournisseur (inchangé depuis S36).
+- **Paramètres** (section « Réapprovisionnement ») : tenir compte des ventes (oui), ventes observées sur 60 jours, stock
+  voulu après réception 30 jours, marge de sécurité 7 jours, arrondi au carton (oui).
+- **Migration** `S51ReapproVentes` : 5 colonnes ajoutées à `ParametresSociete`, avec valeurs par défaut ; script
+  `docs/migrations/S51-reappro-ventes.sql`. Aucune donnée modifiée.
+- **Supposé, à confirmer** : les valeurs par défaut ci-dessus ; le délai de livraison du fournisseur vaut 0 jour s'il
+  n'est pas renseigné sur sa fiche (à renseigner pour que le calcul soit utile) ; les ventes comptent les sorties de
+  stock, pas les commandes non livrées.
+- **Vérifié** : 4 tests (ventes, période, carton et réglage désactivé, règle la plus forte) ; 1184 tests SQLite, 100 PostgreSQL ;
+  navigateur : réglages enregistrés, une suggestion « carton de 6 » puis commande brouillon CF créée et article retiré de la liste.
+  Défaut trouvé et corrigé pendant l'essai : la saisie par carton refusait la quantité proposée (minimum 1, pas de 6).

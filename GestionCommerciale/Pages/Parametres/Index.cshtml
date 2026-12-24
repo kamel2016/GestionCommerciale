@@ -222,6 +222,27 @@
         </div>
     </section>
 
+    <section class="panel mb-4" id="reappro">
+        <div class="panel-head"><h2 class="h6 mb-0">Réapprovisionnement</h2></div>
+        <div class="panel-body">
+            <div class="form-check mb-2">
+                <input asp-for="Parametres.ReapproSelonVentes" class="form-check-input" />
+                <label asp-for="Parametres.ReapproSelonVentes" class="form-check-label"></label>
+                <div class="form-text mt-0">Un article est proposé quand son stock ne tiendra pas jusqu'à la livraison du fournisseur (délai de sa fiche + marge de sécurité), même sans stock minimum.</div>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-4"><label asp-for="Parametres.ReapproJoursHistorique" class="form-label"></label><input asp-for="Parametres.ReapproJoursHistorique" class="form-control" type="number" min="7" max="365" /><span asp-validation-for="Parametres.ReapproJoursHistorique" class="text-danger"></span></div>
+                <div class="col-sm-4"><label asp-for="Parametres.ReapproJoursCouverture" class="form-label"></label><input asp-for="Parametres.ReapproJoursCouverture" class="form-control" type="number" min="1" max="365" /><span asp-validation-for="Parametres.ReapproJoursCouverture" class="text-danger"></span></div>
+                <div class="col-sm-4"><label asp-for="Parametres.ReapproJoursSecurite" class="form-label"></label><input asp-for="Parametres.ReapproJoursSecurite" class="form-control" type="number" min="0" max="90" /><span asp-validation-for="Parametres.ReapproJoursSecurite" class="text-danger"></span></div>
+            </div>
+            <div class="form-check mt-3">
+                <input asp-for="Parametres.ReapproArrondiCarton" class="form-check-input" />
+                <label asp-for="Parametres.ReapproArrondiCarton" class="form-check-label"></label>
+                <div class="form-text mt-0">Pour les articles qui ont un nombre de pièces par carton.</div>
+            </div>
+        </div>
+    </section>
+
     <section class="panel mb-4" id="retours">
         <div class="panel-head"><h2 class="h6 mb-0">Retours clients</h2></div>
         <div class="panel-body">

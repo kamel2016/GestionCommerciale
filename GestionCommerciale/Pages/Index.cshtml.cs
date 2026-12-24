@@ -8,11 +8,16 @@ namespace GestionCommerciale.Pages
     public class IndexModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly Services.TachesDuJourService? _taches;
 
-        public IndexModel(ApplicationDbContext context)
+        public IndexModel(ApplicationDbContext context, Services.TachesDuJourService? taches = null)
         {
             _context = context;
+            _taches = taches;
         }
+
+        /// <summary>S50 : actions du jour, selon le profil connecté.</summary>
+        public List<Services.TacheDuJour> Taches { get; set; } = new();
 
         public int TotalSuppliers { get; set; }
         /// <summary>Commandes fournisseur ni soldées ni annulées (en attente ou confirmées, S20).</summary>
@@ -44,6 +49,14 @@ namespace GestionCommerciale.Pages
             var utilisateur = HttpContext?.User; // absent seulement quand la page est construite hors requête (tests)
             VoitAchats = utilisateur != null && (utilisateur.IsInRole(Securite.Roles.Admin) || utilisateur.IsInRole(Securite.Roles.Stock));
             VoitVentes = utilisateur != null && (utilisateur.IsInRole(Securite.Roles.Admin) || utilisateur.IsInRole(Securite.Roles.Vente));
+            if (_taches != null && utilisateur != null)
+            {
+                bool Role(params string[] r) => r.Any(utilisateur.IsInRole);
+                Taches = await _taches.ListerAsync(DateTime.Today, new Services.ProfilTaches(
+                    Ventes: VoitVentes, Stock: VoitAchats,
+                    Livraisons: Role(Securite.Roles.Admin, Securite.Roles.Vente, Securite.Roles.Stock),
+                    Admin: Role(Securite.Roles.Admin)));
+            }
             if (VoitAchats)
             {
                 TotalSuppliers = await _context.Fournisseurs.CountAsync();

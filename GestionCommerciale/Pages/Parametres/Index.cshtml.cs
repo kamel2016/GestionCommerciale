@@ -88,6 +88,11 @@ namespace GestionCommerciale.Pages.Parametres
             existant.SignatureLivraisonObligatoire = Parametres.SignatureLivraisonObligatoire;     // S45
             existant.PhotoLivraisonObligatoire = Parametres.PhotoLivraisonObligatoire;             // S45
             existant.RetourAvoirAutoValide = Parametres.RetourAvoirAutoValide;                     // S46
+            existant.ReapproSelonVentes = Parametres.ReapproSelonVentes;                           // S51
+            existant.ReapproJoursHistorique = Parametres.ReapproJoursHistorique;
+            existant.ReapproJoursCouverture = Parametres.ReapproJoursCouverture;
+            existant.ReapproJoursSecurite = Parametres.ReapproJoursSecurite;
+            existant.ReapproArrondiCarton = Parametres.ReapproArrondiCarton;
             existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
             existant.JoursProduitDormant = Parametres.JoursProduitDormant;
             existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40

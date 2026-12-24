@@ -60,7 +60,8 @@ builder.Services.AddScoped<TarifService>();         // S34 : prix proposé selon
 builder.Services.AddScoped<EncoursService>();       // S35 : encours et plafond de crédit
 builder.Services.AddScoped<PortefeuilleService>();  // S35 : chèques et traites
 builder.Services.AddScoped<FactureAchatService>();  // S36 : factures et paiements fournisseurs
-builder.Services.AddScoped<ReapprovisionnementService>();  // S36 : quantités proposées et commandes automatiques
+builder.Services.AddScoped<ReapprovisionnementService>();
+builder.Services.AddScoped<TachesDuJourService>();     // S50 : à faire aujourd'hui  // S36 : quantités proposées et commandes automatiques
 builder.Services.AddScoped<DepotService>();
 builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton
 builder.Services.AddScoped<TourneeService>();           // S38 : tournées de livraison

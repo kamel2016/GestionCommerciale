@@ -29,6 +29,47 @@
     </div>
 }
 
+@* S50 : à faire aujourd'hui (seulement ce que le profil peut ouvrir, et seulement s'il y a quelque chose à faire). *@
+@if (User.Identity?.IsAuthenticated == true && (Model.VoitVentes || Model.VoitAchats))
+{
+    <section class="panel mb-4 taches" aria-labelledby="titre-taches">
+        <div class="panel-head d-flex justify-content-between align-items-baseline gap-2">
+            <h2 class="h6 mb-0" id="titre-taches">À faire aujourd'hui</h2>
+            <span class="small text-muted">@DateTime.Today.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</span>
+        </div>
+        @if (Model.Taches.Count == 0)
+        {
+            <div class="vide"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><p class="vide-titre">Rien d'urgent</p><p>Aucune commande à confirmer, aucun retard, rien à commander.</p></div>
+        }
+        else
+        {
+            <ul class="taches-liste">
+                @foreach (var t in Model.Taches)
+                {
+                    <li>
+                        <a href="@t.Lien" class="tache @(t.Urgence == GestionCommerciale.Services.UrgenceTache.Urgent ? "tache-urgente" : "")">
+                            <span class="tache-icone" aria-hidden="true"><i class="fa-solid @t.Icone"></i></span>
+                            <span class="tache-texte">
+                                <span class="tache-titre">@t.Titre</span>
+                                <span class="tache-detail">@t.Detail</span>
+                            </span>
+                            @if (t.Montant is decimal m)
+                            {
+                                <span class="tache-montant">@FormatMontants.Dinars(m) <small>DT</small></span>
+                            }
+                            @if (t.Urgence == GestionCommerciale.Services.UrgenceTache.Urgent)
+                            {
+                                <span class="visually-hidden">(urgent)</span>
+                            }
+                            <i class="fa-solid fa-chevron-right tache-fleche" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
 @* Indicateurs et circuits : S24, seulement ceux que le profil connecté peut ouvrir. *@
 <section class="kpis home-stats" aria-label="Indicateurs">
     @if (Model.VoitVentes)

@@ -822,3 +822,17 @@ body.scanner-ouvert { overflow: hidden; }
 .file-commande { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem .75rem; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: var(--ambre-pale); }
 .file-commande.file-refusee { background: var(--grenade-pale); }
 .file-refusee .file-etat { color: var(--grenade); }
+
+/* ===== S50 : à faire aujourd'hui ===== */
+.taches-liste { list-style: none; margin: 0; padding: 0; }
+.taches-liste li + li { border-top: 1px solid var(--trait); }
+.tache { display: flex; align-items: center; gap: .85rem; padding: .8rem 1.1rem; color: var(--encre); text-decoration: none; }
+.tache:hover, .tache:focus-visible { background: var(--faience-pale); }
+.tache-icone { flex: 0 0 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; background: var(--ardoise-pale); color: var(--faience); }
+.tache-urgente .tache-icone { background: var(--grenade-pale); color: var(--grenade); }
+.tache-texte { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.tache-titre { font-weight: 600; }
+.tache-urgente .tache-titre { color: var(--grenade); }
+.tache-detail { font-size: .85rem; color: var(--gris); }
+.tache-montant { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tache-fleche { color: var(--gris-clair); }
