@@ -60,6 +60,7 @@ namespace GestionCommerciale.Data
         public DbSet<Promotion> Promotions => Set<Promotion>();                     // S52
         public DbSet<PalierRistourne> PaliersRistourne => Set<PalierRistourne>();   // S53
         public DbSet<RistourneAccordee> RistournesAccordees => Set<RistourneAccordee>();
+        public DbSet<ObjectifCommercial> ObjectifsCommerciaux => Set<ObjectifCommercial>();   // S54
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -370,6 +371,11 @@ namespace GestionCommerciale.Data
                 e.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<PalierRistourne>(e => e.HasIndex(p => p.Seuil).IsUnique());
+            modelBuilder.Entity<ObjectifCommercial>(e =>
+            {
+                e.HasIndex(o => new { o.CommercialId, o.Annee, o.Mois }).IsUnique();
+                e.HasOne(o => o.Commercial).WithMany().HasForeignKey(o => o.CommercialId).OnDelete(DeleteBehavior.Cascade);
+            });
             modelBuilder.Entity<RistourneAccordee>(e =>
             {
                 e.HasIndex(r => new { r.ClientId, r.Annee }).IsUnique();

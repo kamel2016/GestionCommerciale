@@ -1163,3 +1163,17 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 3 tests (CA net et palier, accord unique et refus, droits) ; 1192 tests SQLite, 100 PostgreSQL ; navigateur :
   2 paliers ajoutés, 2 clients listés avec « encore … pour 2,5 % », ristourne accordée par chèque.
   Défaut trouvé et corrigé : tri des paliers impossible sous SQLite (fait en mémoire).
+
+### S54 – Objectifs des commerciaux (2026-12-24, branche `s54-objectifs` créée depuis `s53-ristourne`)
+- **Pilotage → Objectifs** (administrateur) : choix du mois, un objectif HT par commercial, barre d'avancement, réalisé,
+  pourcentage, et pour le mois en cours l'estimation de fin de mois (« il manque N DT » si elle n'atteint pas l'objectif).
+  Bouton « Reprendre les objectifs du mois précédent ». Lien aussi depuis la page Commerciaux.
+- **Espace terrain** : chaque commercial voit « Mon objectif du mois » (réalisé / objectif, reste), en français ou en arabe.
+- **Réalisé** = chiffre d'affaires HT facturé net des avoirs du mois, attribué comme pour les commissions (commercial de la
+  facture, à défaut celui du client). **Estimation** = réalisé ÷ jours écoulés × jours du mois.
+- **Migration** `S54Objectifs` : table `ObjectifsCommerciaux` ; script `docs/migrations/S54-objectifs.sql`.
+- **Supposé, à confirmer** : objectif en chiffre d'affaires facturé (pas encaissé ni en nombre de commandes) ; estimation
+  sur les jours calendaires (pas les jours ouvrés).
+- **Vérifié** : 3 tests (réalisé net, attribution, estimation, enregistrement/suppression/copie, droits et affichage terrain) ;
+  1195 tests SQLite, 100 PostgreSQL ; navigateur : objectif enregistré, estimation affichée, copie vers janvier, carte terrain
+  en français et en arabe. Défaut trouvé et corrigé : la copie du mois précédent visait le mois en cours au lieu du mois affiché.

@@ -14,6 +14,29 @@
 
 @if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
 <partial name="_FileHorsLigne" />
+@if (Model.Objectif is GestionCommerciale.Services.SuiviObjectif o)
+{
+    var pct = o.Pourcent ?? 0;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    <section class="panel objectif-terrain" aria-labelledby="titre-objectif">
+        <div class="objectif @(o.EnBonneVoie == true || pct >= 100 ? "objectif-ok" : o.EnBonneVoie == false ? "objectif-retard" : "")">
+            <div class="objectif-tete">
+                <h2 class="h6 mb-0" id="titre-objectif">@Lg.T("Mon objectif du mois")</h2>
+                <span class="fw-semibold"><bdi dir="ltr">@pct.ToString("0", inv) %</bdi></span>
+            </div>
+            <div class="objectif-barre" role="progressbar" aria-labelledby="titre-objectif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Math.Min(100, pct).ToString(inv)">
+                <span style="width:@Math.Min(100, pct).ToString(inv)%"></span>
+            </div>
+            <div class="objectif-chiffres">
+                <span>@Lg.T("Réalisé") <strong><bdi dir="ltr">@GestionCommerciale.Helpers.FormatMontants.Dinars(o.Realise)</bdi></strong> / <bdi dir="ltr">@GestionCommerciale.Helpers.FormatMontants.Dinars(o.Objectif!.Value)</bdi> @Lg.T("DT HT")</span>
+                @if (o.Reste is decimal r && r > 0)
+                {
+                    <span>@Lg.T("Reste") <strong><bdi dir="ltr">@GestionCommerciale.Helpers.FormatMontants.Dinars(r)</bdi></strong> @Lg.T("DT")</span>
+                }
+            </div>
+        </div>
+    </section>
+}
 
 @if (Model.SansFiche)
 {

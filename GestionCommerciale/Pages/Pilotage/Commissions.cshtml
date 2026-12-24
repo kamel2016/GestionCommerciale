@@ -9,6 +9,9 @@
         <h1>Commerciaux et commissions</h1>
         <p class="page-sous-titre">Commission calculée sur le chiffre d'affaires HT @(Model.SurEncaisse ? "encaissé" : "facturé (avoirs déduits)") de la période, au taux de chaque commercial. Le réglage est dans Société.</p>
     </div>
+    <div class="page-actions">
+        <a asp-page="/Pilotage/Objectifs" class="btn btn-secondary"><i class="fa-solid fa-bullseye" aria-hidden="true"></i>Objectifs</a>
+    </div>
 </header>
 
 @if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }

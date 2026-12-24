@@ -1,0 +1,74 @@
+﻿@page
+@model GestionCommerciale.Pages.Pilotage.ObjectifsModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Objectifs";
+    var fr = new System.Globalization.CultureInfo("fr-FR");
+    var mois = Model.Debut.ToString("MMMM yyyy", fr);
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="/Pilotage/Commissions" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Commerciaux</a>
+        <h1>Objectifs des commerciaux</h1>
+        <p class="page-sous-titre">Chiffre d'affaires HT facturé net des avoirs, attribué comme pour les commissions. Chaque commercial voit le sien sur son téléphone.</p>
+    </div>
+    <form method="get" class="page-actions d-flex align-items-center gap-2">
+        <label for="Mois" class="form-label mb-0">Mois</label>
+        <input type="month" id="Mois" name="Mois" value="@Model.Debut.ToString("yyyy-MM")" class="form-control w-auto" onchange="this.form.submit()" />
+        <noscript><button class="btn btn-secondary">Voir</button></noscript>
+    </form>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+@if (Model.Suivi.Count == 0)
+{
+    <div class="vide"><p class="vide-titre">Aucun commercial</p><p>Créez d'abord vos commerciaux dans <a asp-page="/Pilotage/Commissions">Commerciaux</a>.</p></div>
+}
+else
+{
+    <form method="post" asp-route-mois="@Model.Debut.ToString("yyyy-MM")">
+        <section class="panel mb-3" aria-labelledby="titre-objectifs">
+            <div class="panel-head d-flex justify-content-between align-items-center gap-2">
+                <h2 class="h6 mb-0" id="titre-objectifs">@char.ToUpper(mois[0])@mois[1..]</h2>
+                <button type="submit" asp-page-handler="Copier" asp-route-mois="@Model.Debut.ToString("yyyy-MM")" class="btn btn-sm btn-secondary" formnovalidate>Reprendre les objectifs du mois précédent</button>
+            </div>
+            <ul class="objectifs-liste">
+                @foreach (var s in Model.Suivi)
+                {
+                    var pct = s.Pourcent ?? 0;
+                    var etat = s.EnBonneVoie == true || pct >= 100 ? "objectif-ok" : s.EnBonneVoie == false ? "objectif-retard" : "";
+                    <li class="objectif @etat">
+                        <div class="objectif-tete">
+                            <span class="objectif-nom">@s.Nom@(s.Actif ? "" : " (inactif)")</span>
+                            <label class="objectif-saisie">
+                                <span class="visually-hidden">Objectif HT de @s.Nom</span>
+                                <input name="Montants[@s.CommercialId]" value="@(s.Objectif?.ToString("0.###", fr))" class="form-control form-control-sm text-end" inputmode="decimal" placeholder="Objectif" />
+                                <span class="small text-muted">DT HT</span>
+                            </label>
+                        </div>
+                        <div class="objectif-barre" role="progressbar" aria-label="Avancement de @s.Nom" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Math.Min(100, pct).ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                            <span style="width:@Math.Min(100, pct).ToString(System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                        </div>
+                        <div class="objectif-chiffres">
+                            <span>Réalisé <strong>@FormatMontants.Dinars(s.Realise)</strong> DT@(s.Pourcent is decimal p ? $" · {p.ToString("0.#", fr)} %" : "")</span>
+                            @if (Model.MoisEnCours && s.Projection is decimal proj)
+                            {
+                                <span>Fin de mois estimée <strong>@FormatMontants.Dinars(proj)</strong> DT@(s.EnBonneVoie == false ? $" · il manque {FormatMontants.Dinars(s.Objectif!.Value - proj)} DT" : "")</span>
+                            }
+                            else if (s.Reste is decimal r && r > 0)
+                            {
+                                <span>Reste <strong>@FormatMontants.Dinars(r)</strong> DT</span>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+        <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-bullseye" aria-hidden="true"></i>Enregistrer les objectifs</button>
+        </div>
+    </form>
+}

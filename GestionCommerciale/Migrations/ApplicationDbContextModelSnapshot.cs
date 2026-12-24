@@ -1964,6 +1964,34 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("MouvementsStock");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.ObjectifCommercial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Annee")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CommercialId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Mois")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("MontantHt")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommercialId", "Annee", "Mois")
+                        .IsUnique();
+
+                    b.ToTable("ObjectifsCommerciaux");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.PaiementFournisseur", b =>
                 {
                     b.Property<int>("Id")
@@ -3532,6 +3560,17 @@ namespace GestionCommerciale.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Article");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.ObjectifCommercial", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Commercial", "Commercial")
+                        .WithMany()
+                        .HasForeignKey("CommercialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Commercial");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.PaiementFournisseur", b =>

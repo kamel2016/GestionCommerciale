@@ -845,3 +845,19 @@ body.scanner-ouvert { overflow: hidden; }
 .ristourne-accorder summary { list-style: none; display: inline-block; }
 .ristourne-accorder summary::-webkit-details-marker { display: none; }
 .ristourne-accorder[open] form { min-width: 15rem; }
+
+/* ===== S54 : objectifs ===== */
+.objectifs-liste { list-style: none; margin: 0; padding: 0; }
+.objectif { padding: .9rem 1.1rem; display: grid; gap: .45rem; }
+.objectif + .objectif { border-top: 1px solid var(--trait); }
+.objectif-tete { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.objectif-nom { font-weight: 600; }
+.objectif-saisie { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.objectif-saisie input { width: 9rem; }
+.objectif-barre { height: .55rem; border-radius: 999px; background: var(--ardoise-pale); overflow: hidden; }
+.objectif-barre span { display: block; height: 100%; border-radius: 999px; background: var(--faience); }
+.objectif-ok .objectif-barre span { background: var(--olive); }
+.objectif-retard .objectif-barre span { background: var(--ambre-vif); }
+.objectif-chiffres { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; font-size: .88rem; color: var(--gris); }
+.objectif-chiffres strong { color: var(--encre); font-variant-numeric: tabular-nums; }
+.objectif-terrain { margin-bottom: 1rem; }
