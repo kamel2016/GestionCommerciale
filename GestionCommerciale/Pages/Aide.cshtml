@@ -1,0 +1,67 @@
+﻿@page
+@model GestionCommerciale.Pages.AideModel
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = "Aide";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Aide</h1>
+        <p class="page-sous-titre">Comment utiliser l'application, sujet par sujet. Le bouton « Aide » de chaque page ouvre directement le bon sujet.</p>
+    </div>
+</header>
+
+<div class="aide">
+    <nav class="aide-sommaire panel" aria-label="Sujets de l'aide">
+        <div class="panel-body">
+            <label for="aide-filtre" class="form-label small text-muted mb-1">Chercher dans l'aide</label>
+            <input type="search" id="aide-filtre" class="form-control form-control-sm mb-2" placeholder="Ex. : avoir, chèque, promotion" autocomplete="off" />
+            <ul>
+                @foreach (var s in AideService.Sujets)
+                {
+                    <li><a href="#@s.Id" data-aide-lien="@s.Id"><i class="fa-solid @s.Icone" aria-hidden="true"></i>@s.Titre</a></li>
+                }
+            </ul>
+        </div>
+    </nav>
+    <div class="aide-contenu">
+        <p class="aide-aucun panel panel-body" hidden>Aucun sujet ne contient ce mot. Essayez un autre mot, ou parcourez le sommaire.</p>
+        @foreach (var s in AideService.Sujets)
+        {
+            <section class="panel aide-sujet" id="@s.Id" aria-labelledby="titre-@s.Id" tabindex="-1">
+                <div class="panel-head"><h2 class="h6 mb-0" id="titre-@s.Id"><i class="fa-solid @s.Icone" aria-hidden="true"></i>@s.Titre</h2></div>
+                <div class="panel-body aide-texte">@Html.Raw(s.Html)</div>
+            </section>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const filtre = document.getElementById('aide-filtre');
+    const sujets = [...document.querySelectorAll('.aide-sujet')];
+    const aucun = document.querySelector('.aide-aucun');
+    const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    sujets.forEach(s => s.dataset.texte = sansAccent(s.textContent));
+    filtre.addEventListener('input', () => {
+        const q = sansAccent(filtre.value.trim());
+        let visibles = 0;
+        sujets.forEach(s => {
+            const ok = !q || s.dataset.texte.includes(q);
+            s.hidden = !ok; visibles += ok;
+            document.querySelector(`[data-aide-lien="${s.id}"]`).parentElement.hidden = !ok;
+        });
+        aucun.hidden = visibles > 0;
+    });
+    // Sujet ouvert depuis le bouton « Aide » d'une page : mis en avant.
+    const marquer = () => {
+        sujets.forEach(s => s.classList.remove('aide-cible'));
+        const cible = location.hash && document.getElementById(location.hash.slice(1));
+        if (cible) { cible.classList.add('aide-cible'); cible.focus({ preventScroll: true }); requestAnimationFrame(() => window.scrollTo(0, cible.getBoundingClientRect().top + window.scrollY - 16)); }
+    };
+    window.addEventListener('hashchange', marquer); marquer();
+})();
+</script>
+}

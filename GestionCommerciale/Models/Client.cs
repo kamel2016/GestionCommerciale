@@ -128,6 +128,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Soumis à la retenue à la source")]
         public bool SoumisRetenueSource { get; set; }
 
+        /// <summary>S58 : notes internes sur le client (habitudes, contacts, accords), jamais imprimées.</summary>
+        [StringLength(2000, ErrorMessage = "2 000 caractères au plus.")]
+        [Display(Name = "Notes internes")]
+        public string? Notes { get; set; }
+
         [Column(TypeName = "decimal(5,2)")]
         [Display(Name = "Taux RS par défaut (%)")]
         [Range(0, 100)]

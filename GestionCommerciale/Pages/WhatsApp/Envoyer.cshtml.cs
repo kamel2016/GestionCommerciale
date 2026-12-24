@@ -35,6 +35,7 @@ namespace GestionCommerciale.Pages.WhatsApp
                 {
                     DocumentWhatsApp.Facture => $"/Factures/Details/{id}", DocumentWhatsApp.Avoir => $"/Avoirs/Details/{id}",
                     DocumentWhatsApp.Devis => $"/Devis/Details/{id}", DocumentWhatsApp.Commande => $"/Commande_Client/Details?id={id}",
+                    DocumentWhatsApp.Releve => $"/clients/details/{id}",
                     _ => $"/Factures/Relance/{id}"
                 });
             }

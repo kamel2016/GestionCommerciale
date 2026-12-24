@@ -21,6 +21,10 @@
     // S43 : bouton de langue dans les espaces traduits (retour sur la même page).
     var retourLangue = Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString);
     var lienLangue = Lg.EspaceTraduit ? $"/langue/{(Lg.Arabe ? "fr" : "ar")}?retour={retourLangue}" : null;
+    // S57 : aide de la page en cours (sujet de l'aide, ou aide de l'espace commercial / livreur / client).
+    var lienAide = interne || page.StartsWith("/terrain") || page.StartsWith("/portail") || page.StartsWith("/chauffeur")
+        ? GestionCommerciale.Services.AideService.Lien(page)
+        : livreur ? "/Chauffeur/Aide" : commercialTerrain ? "/Terrain/Aide" : clientPortail ? "/Portail/Aide" : null;
 }
 <!DOCTYPE html>
 <html lang="@(Lg.Arabe ? "ar" : "fr")" dir="@(Lg.Arabe ? "rtl" : "ltr")">
@@ -28,6 +32,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - GestionCommerciale</title>
+    @* S61 : thème choisi (automatique, clair, sombre) appliqué avant l'affichage, sans clignotement. *@
+    <script>(function () { try { var t = localStorage.getItem('gc-theme') || 'auto'; if (t === 'sombre' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'sombre'; } catch (e) { } })();</script>
     @if (Lg.Arabe)
     {
         <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
@@ -41,11 +47,12 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body data-aide="@lienAide" data-aide-libelle="@Lg.T("Aide")" data-raccourcis="@(interne ? "oui" : null)">
+<a class="aller-contenu" href="#contenu">@Lg.T("Aller au contenu")</a>
 @if (!connecte)
 {
     @* Connexion, installation, erreurs vues sans compte : pas de menu. *@
-    <main class="app-seul">
+    <main class="app-seul" id="contenu" tabindex="-1">
         <div class="app-seul-carte">
             <div class="app-seul-marque"><span class="app-marque-logo"><i class="fa-solid fa-boxes-stacked"></i></span>GestionCommerciale</div>
             @RenderBody()
@@ -55,11 +62,15 @@
 else
 {
     <div class="app-shell">
-        <aside class="app-sidebar" id="menu-principal" aria-label="Menu principal">
+        <aside class="app-sidebar" id="menu-principal" aria-label="@Lg.T("Menu principal")">
             <a class="app-marque" asp-page="@accueil">
                 <span class="app-marque-logo"><i class="fa-solid fa-boxes-stacked"></i></span>
                 <span class="app-marque-nom">GestionCommerciale</span>
             </a>
+            @if (interne)
+            {
+                <partial name="_Cloche" />
+            }
 
             @if (interne)
             {
@@ -204,6 +215,8 @@ else
                 {
                     <div class="app-nav-groupe">
                         <div class="app-nav-titre">Administration</div>
+                        @{ a = Actif(new[] { "/parametres/demarrage" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/Demarrage"><i class="fa-solid fa-flag-checkered"></i>Démarrage</a>
                         @{ a = Actif(new[] { "/parametres/index" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Parametres/Index"><i class="fa-solid fa-building"></i>Société</a>
                         @{ a = Actif(new[] { "/tarifs" }); }
@@ -227,10 +240,18 @@ else
                 {
                     <a href="@lienLangue" class="btn btn-sm bouton-langue mb-1" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
                 }
+                @if (lienAide != null)
+                {
+                    <a href="@lienAide" class="btn btn-sm mb-1"><i class="fa-solid fa-circle-question"></i>@Lg.T("Aide")</a>
+                }
                 @if (GestionCommerciale.Services.AlerteMatinService.RolesConcernes.Any(User.IsInRole))
                 {
                     <a asp-page="/Compte/AlerteMatin" class="btn btn-sm mb-1"><i class="fa-solid fa-bell"></i>@Lg.T("Alerte du matin")</a>
                 }
+                <button type="button" class="btn btn-sm mb-1" data-theme-bouton
+                        data-auto="@Lg.T("Thème : automatique")" data-clair="@Lg.T("Thème : clair")" data-sombre="@Lg.T("Thème : sombre")">
+                    <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span>@Lg.T("Thème : automatique")</span>
+                </button>
                 <form method="post" asp-page="/Compte/Deconnexion" class="m-0" onsubmit="navigator.serviceWorker?.controller?.postMessage('vider')">
                     <button type="submit" class="btn btn-sm"><i class="fa-solid fa-arrow-right-from-bracket"></i>@Lg.T("Déconnexion")</button>
                 </form>
@@ -244,12 +265,20 @@ else
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <span class="fw-semibold">GestionCommerciale</span>
+                @if (interne)
+                {
+                    <a href="/Notifications" class="btn btn-sm ms-auto barre-cloche" data-cloche-mobile aria-label="Notifications" title="Notifications"><i class="fa-solid fa-bell"></i><span class="cloche-badge" hidden></span></a>
+                }
+                @if (lienAide != null)
+                {
+                    <a href="@lienAide" class="btn btn-sm @(interne ? "" : "ms-auto") barre-aide" aria-label="@Lg.T("Aide")" title="@Lg.T("Aide")"><i class="fa-solid fa-circle-question"></i></a>
+                }
                 @if (lienLangue != null)
                 {
-                    <a href="@lienLangue" class="btn btn-sm bouton-langue ms-auto" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
+                    <a href="@lienLangue" class="btn btn-sm bouton-langue @(lienAide == null ? "ms-auto" : "")" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
                 }
             </header>
-            <main class="app-main" role="main">
+            <main class="app-main" role="main" id="contenu" tabindex="-1">
                 @RenderBody()
             </main>
             <footer class="app-pied">

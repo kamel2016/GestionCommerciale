@@ -57,7 +57,22 @@ namespace GestionCommerciale.Services
     /// </summary>
     public static class Traductions
     {
-        public static string Arabe(string fr) => Ar.TryGetValue(fr, out var ar) ? ar : fr;
+        public static string Arabe(string fr)
+        {
+            if (Ar.TryGetValue(fr, out var ar)) return ar;
+            // S61 : messages qui contiennent une valeur (nom d'article, quantité) : traduits par modèle.
+            foreach (var (modele, traduction) in Modeles)
+            {
+                var m = modele.Match(fr);
+                if (m.Success) return string.Format(traduction, m.Groups.Values.Skip(1).Select(g => (object)g.Value).ToArray());
+            }
+            return fr;
+        }
+
+        private static readonly (System.Text.RegularExpressions.Regex, string)[] Modeles =
+        [
+            (new(@"^Quantité non disponible pour « (.+) » : (\d+) pièce\(s\) au plus aujourd'hui\.$"), "الكمية غير متوفرة لـ «{0}»: {1} قطعة على الأكثر اليوم."),
+        ];
         public static bool Existe(string fr) => Ar.ContainsKey(fr);
 
         private static readonly Dictionary<string, string> Ar = new()
@@ -253,6 +268,44 @@ namespace GestionCommerciale.Services
             ["Pour information :"] = "للإعلام:",
             ["Page"] = "صفحة",
             ["Arrêté à la somme de {0} dinars."] = "حُدّد المبلغ بـ {0} دينار.",
+            // S57 : aide des espaces commercial, client et livreur
+            ["Aide"] = "مساعدة",
+            ["Touchez un client pour voir son compte : factures, impayés, plafond de crédit."] = "المس اسم الحريف لترى حسابه: الفواتير، المبالغ غير المدفوعة، سقف القرض.",
+            ["« Commander » ouvre le catalogue avec ses prix et le stock. Ajoutez les articles en touchant l'écran ou en scannant le code-barres avec la caméra."] = "«اطلب» يفتح الكتالوج بأسعاره والمخزون. أضف السلع بلمس الشاشة أو بمسح الرمز الشريطي بالكاميرا.",
+            ["Les articles en promotion portent l'étiquette « Promo »."] = "السلع التي عليها تخفيض تحمل علامة «تخفيض».",
+            ["Sans réseau, la commande reste sur le téléphone et part toute seule au retour de la connexion : rouvrez simplement l'application."] = "بدون شبكة، تبقى الطلبية في الهاتف وتُرسَل وحدها عند عودة الاتصال: يكفي أن تفتح التطبيق من جديد.",
+            ["La commande arrive au bureau « En attente » : elle y est confirmée avant la livraison."] = "تصل الطلبية إلى المكتب «في الانتظار» ويتم تأكيدها هناك قبل التسليم.",
+            ["« Mon objectif du mois » montre le réalisé, le reste à faire et l'estimation de fin de mois."] = "«هدفي لهذا الشهر» يبيّن ما تم إنجازه وما بقي وتقدير آخر الشهر.",
+            ["« Mon compte » montre vos factures, ce qu'il reste à payer et vos documents à télécharger en PDF."] = "«حسابي» يبيّن فواتيرك وما بقي للدفع ووثائقك للتحميل بصيغة PDF.",
+            ["« Commander » ouvre le catalogue à vos prix. Choisissez les quantités puis envoyez la commande."] = "«اطلب» يفتح الكتالوج بأسعارك. اختر الكميات ثم أرسل الطلبية.",
+            ["Votre commande est confirmée par nos services avant la livraison."] = "يتم تأكيد طلبيتك من مصالحنا قبل التسليم.",
+            ["Pour toute question, appelez-nous au numéro indiqué en haut de « Mon compte »."] = "لأي سؤال، اتصل بنا على الرقم المذكور أعلى صفحة «حسابي».",
+            ["« Mes livraisons » liste les arrêts de votre tournée du jour, dans l'ordre."] = "«تسليماتي» تعرض محطات جولتك لهذا اليوم بالترتيب.",
+            ["Livré : faites signer le client sur l'écran ; ajoutez une photo ou une remarque si besoin."] = "تم التسليم: اطلب من الحريف الإمضاء على الشاشة، وأضف صورة أو ملاحظة عند الحاجة.",
+            ["Si le client paie, notez le montant encaissé et le mode de paiement."] = "إذا دفع الحريف، سجّل المبلغ المقبوض وطريقة الدفع.",
+            ["Non livré : indiquez le motif, le bureau le voit tout de suite."] = "لم يتم التسليم: اذكر السبب، والمكتب يراه حالاً.",
+
+            // ----- S61 : accessibilité et thème -----
+            ["Aller au contenu"] = "الانتقال إلى المحتوى",
+            ["Menu principal"] = "القائمة الرئيسية",
+            ["Thème : automatique"] = "المظهر: تلقائي",
+            ["Thème : clair"] = "المظهر: فاتح",
+            ["Thème : sombre"] = "المظهر: داكن",
+            // ----- S61 : messages d'erreur restés en français (livreur, commercial, client) -----
+            ["Client introuvable."] = "الحريف غير موجود.",
+            ["Ce bon n'est dans aucune tournée."] = "هذا الوصل ليس في أي جولة.",
+            ["Cette tournée n'est pas la vôtre."] = "هذه الجولة ليست جولتك.",
+            ["Cette tournée est close."] = "هذه الجولة مغلقة.",
+            ["Le nom du réceptionnaire ne doit pas dépasser 80 caractères."] = "اسم المستلم يجب ألا يتجاوز 80 حرفاً.",
+            ["Le motif ne doit pas dépasser 200 caractères."] = "السبب يجب ألا يتجاوز 200 حرف.",
+            ["Indiquez pourquoi la livraison n'a pas pu se faire."] = "اذكر سبب عدم إتمام التسليم.",
+            ["Le montant encaissé est invalide."] = "المبلغ المقبوض غير صالح.",
+            ["Indiquez le mode de paiement de la somme encaissée."] = "اذكر طريقة دفع المبلغ المقبوض.",
+            ["La signature n'a pas pu être lue. Recommencez."] = "تعذّرت قراءة الإمضاء. أعد المحاولة.",
+            ["La photo n'a pas pu être lue (format JPEG, 2,5 Mo au plus)."] = "تعذّرت قراءة الصورة (صيغة JPEG، 2,5 ميغابايت على الأكثر).",
+            ["La remarque ne doit pas dépasser 300 caractères."] = "الملاحظة يجب ألا تتجاوز 300 حرف.",
+            ["La signature du client est obligatoire."] = "إمضاء الحريف إجباري.",
+            ["La photo de la livraison est obligatoire."] = "صورة التسليم إجبارية.",
         };
     }
 }

@@ -621,6 +621,11 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<decimal>("PlafondCredit")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
@@ -2118,6 +2123,12 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<int>("ControlePlafondCredit")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("DemarrageMasque")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("DemarrageTvaVerifiee")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("DocumentsBilingues")
                         .HasColumnType("boolean");

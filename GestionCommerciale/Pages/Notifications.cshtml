@@ -1,0 +1,40 @@
+﻿@page
+@model GestionCommerciale.Pages.NotificationsModel
+@{
+    ViewData["Title"] = "Notifications";
+    var maintenant = DateTime.Now;
+}
+<header class="page-head">
+    <div>
+        <h1>Notifications</h1>
+        <p class="page-sous-titre">Commandes arrivées du portail ou des commerciaux et livraisons en échec, sur les @GestionCommerciale.Services.NotificationService.Jours derniers jours.</p>
+    </div>
+</header>
+
+@if (Model.Liste.Count == 0)
+{
+    <div class="vide panel">
+        <div class="vide-titre">Rien de nouveau</div>
+        <p class="text-muted mb-0">La cloche s'allume dès qu'une commande arrive du portail ou d'un commercial, ou qu'une livraison échoue.</p>
+    </div>
+}
+else
+{
+    <section class="panel">
+        <ul class="notif-liste notif-liste-page">
+            @foreach (var n in Model.Liste)
+            {
+                <li class="notif notif-@n.Type">
+                    <a href="@n.Lien">
+                        <span class="notif-icone" aria-hidden="true"><i class="fa-solid @n.Icone"></i></span>
+                        <span class="notif-texte">
+                            <span class="notif-titre">@n.Titre</span>
+                            <span class="notif-detail">@n.Detail</span>
+                        </span>
+                        <time class="notif-quand" datetime="@n.Date.ToString("yyyy-MM-ddTHH:mm:ss")">@GestionCommerciale.Pages.NotificationsModel.Quand(n.Date, maintenant)</time>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}

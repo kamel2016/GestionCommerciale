@@ -64,9 +64,10 @@ namespace GestionCommerciale.Pages.Commande_Client
             public decimal PrixUnitaire { get; set; }
         }
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(int? clientId = null)
         {
             CommandeClient.DateCommande = DateTime.Today;
+            if (clientId > 0) CommandeClient.ClientId = clientId.Value;   // S58 : depuis la fiche client
             await LoadDataAsync();
         }
 

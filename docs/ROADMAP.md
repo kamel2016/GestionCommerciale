@@ -1198,3 +1198,68 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 2 tests (abonnement, trop tôt, un seul envoi par jour, dimanche, contenu selon le rôle, désabonnement, accès
   refusé au livreur ; délais lus dans les paramètres) ; 1197 tests SQLite, 100 PostgreSQL ; essai réel avec un faux serveur
   d'e-mails local : e-mail d'essai reçu, puis envoi automatique reçu une seule fois ; robots : aucun problème après correction.
+
+### S56 – Assistant de démarrage (2026-12-24, branche `s56-demarrage` créée depuis `main`)
+- Carte « Mise en place : N étapes sur 7 » sur l'accueil de l'administrateur, avec la prochaine étape et son bouton ;
+  page complète Administration → Démarrage. Étapes : société, taux de TVA, comptes de l'équipe, articles, clients,
+  fournisseurs, première facture validée ; chacune se coche d'après les données (seule la TVA se confirme d'un clic).
+  Import Excel proposé pour articles, clients et fournisseurs. « Masquer » retire la carte de l'accueil.
+- **Migration** `S56Demarrage` : 2 colonnes booléennes (défaut faux) dans `ParametresSociete` ; script `docs/migrations/S56-demarrage.sql`.
+- **Supposé** : « comptes de l'équipe » = au moins 2 comptes ; « première vente » = une facture validée.
+- **Vérifié** : 2 tests (avancement selon les données, TVA, masquage, accès refusé aux ventes) ; captures bureau et mobile.
+
+### S57 – Aide intégrée (2026-12-24, branche `s57-aide` créée depuis `s56-demarrage`)
+- Page **Aide** (profils internes) : 17 sujets repris du guide d'utilisation, sommaire, recherche sans accents, sujet
+  ciblé mis en avant. Bouton **« Aide »** dans l'en-tête de chaque page (ordinateur), dans la barre mobile et dans le menu :
+  il ouvre le sujet de la page en cours (`AideService.Lien`, préfixe le plus long).
+- Espaces commercial, client et livreur : aide courte propre à chacun (`/Terrain/Aide`, `/Portail/Aide`, `/Chauffeur/Aide`),
+  traduite en arabe (15 phrases ajoutées).
+- **Vérifié** : 12 tests (correspondance page → sujet, accès, arabe) ; captures bureau et téléphone en arabe.
+
+### S58 – Fiche client complète et relevé de compte (2026-12-24, branche `s58-fiche-client` créée depuis `s57-aide`)
+- **Fiche client** : chiffre d'affaires HT de l'année (évolution sur un an à la même date), reste à payer, retard (lien vers
+  la relance), dernière commande et panier moyen, ristourne en cours ; graphique des 12 derniers mois ; dernières factures
+  (échéance, statut, reste), commandes, devis, avoirs, retours ; coordonnées cliquables (téléphone, e-mail) ;
+  « Nouvelle commande » et « Nouveau devis » préremplis avec le client.
+- **Notes internes** (2 000 caractères, jamais imprimées), notées au journal.
+- **Relevé de compte** PDF sur une période (par défaut depuis le 1er janvier) : solde de départ, factures au débit,
+  avoirs et règlements au crédit, solde courant, solde final. Envoi par **WhatsApp** avec lien signé (relevé depuis le 1er janvier).
+- **Migration** `S58FicheClient` : colonne `Notes` (facultative) dans `Clients` ; script `docs/migrations/S58-fiche-client.sql`.
+- **Supposé, à confirmer** : un chèque ou une traite reçu compte comme réglé dès sa réception (s'il revient impayé, son
+  règlement est annulé et disparaît du relevé) ; la retenue à la source est créditée avec le règlement.
+- **Vérifié** : 2 tests (calcul du relevé, solde final = reste à payer, règlement annulé exclu, PDF ; page, notes, PDF,
+  lien WhatsApp ouvert sans connexion, accès refusé au profil stock) ; captures bureau et mobile ; débordement corrigé.
+
+### S59 – Cloche des notifications (2026-12-24, branche `s59-notifications` créée depuis `s58-fiche-client`)
+- **Cloche** en haut du menu (et dans la barre mobile) pour le personnel interne, avec pastille du nombre de nouveautés,
+  relue chaque minute quand l'onglet est visible ; panneau déroulant (fermeture par Échap ou clic ailleurs) et page `/Notifications`.
+- Signale sur 7 jours : **commandes du portail et des commerciaux** (administration, ventes) et **livraisons en échec**
+  avec le motif (administration, ventes, stock ; le stock est envoyé vers les tournées).
+- **Aucune migration, aucune écriture en base** : l'heure de la dernière consultation est gardée dans le navigateur.
+  Conséquence (vérifié) : sur un autre appareil ou navigateur, les notifications apparaissent de nouveau comme nouvelles.
+- **Vérifié** : 5 tests (contenu et ordre selon le rôle, refus au portail, libellés de date) ; navigateur : pastille 3,
+  panneau, Échap rend le focus à la cloche, pastille éteinte après lecture, page mobile.
+
+### S60 – Raccourcis clavier (2026-12-24, branche `s60-raccourcis` créée depuis `s59-notifications`)
+- Personnel interne uniquement (pas le portail, ni les espaces commercial et livreur) : `?` affiche la liste,
+  `/` recherche (S32), **Alt+N** nouveau document de la liste (lien « Create » de l'en-tête), **Alt+L** ajouter une ligne
+  (devis, commandes clients et fournisseurs, factures directes et brouillons, transferts entre dépôts),
+  **Ctrl+Entrée** enregistre le formulaire où se trouve le curseur, **Échap** ferme la fenêtre, la cloche ou le menu.
+- Alt+N ouvre en priorité le bouton principal de la liste (corrigé en S61 : « Nouvelle facture » sur les factures).
+- **Vérifié** : 1 test serveur ; navigateur : `?` ouvre la liste, Échap la ferme, Alt+N sur Clients → nouveau client,
+  Alt+L dans un devis ajoute une ligne (4 → 5), Ctrl+Entrée enregistre les notes d'une fiche client.
+- **Non vérifié** : sur Mac, Option+N / Option+L (le code lit la touche physique, cela devrait marcher).
+
+### S61 – Finitions : arabe, mode sombre, accessibilité (2026-12-24, branche `s61-finitions` créée depuis `s60-raccourcis`)
+- **Arabe** : 14 messages d'erreur restés en français pour le livreur, le commercial et le client sont traduits ; un message
+  avec valeurs (« Quantité non disponible pour … ») est traduit par modèle. Un test vérifie désormais que chaque message
+  renvoyé par ces écrans a sa traduction.
+- **Mode sombre** : bouton « Thème » dans le menu (automatique → clair → sombre), gardé dans le navigateur ; « automatique »
+  suit le réglage du téléphone ou de l'ordinateur. Écran uniquement : impression et PDF restent sur fond blanc ; la zone
+  de signature reste blanche.
+- **Accessibilité** : lien « Aller au contenu » (premier arrêt de la touche Tab), texte d'aide des champs plus contrasté,
+  lignes annulées lisibles, menu nommé en arabe ; la barre mobile ne dépasse plus l'écran (défaut apparu avec la cloche).
+- **Vérifié** : 4 tests ; navigateur : accueil, fiche client, devis, factures et espace livreur arabe en sombre ;
+  bascule du thème et mémorisation ; Tab puis Entrée amène au contenu ; barre mobile à 320 px en arabe et en français.
+- **Non vérifié** : toutes les pages en mode sombre (≈ 120 pages ; les composants communs sont couverts, une page à
+  styles propres peut garder une zone claire) ; contraste mesuré à l'outil (estimé à la main sur les couleurs principales).
