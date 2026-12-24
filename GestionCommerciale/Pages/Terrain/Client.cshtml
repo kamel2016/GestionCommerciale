@@ -28,6 +28,61 @@
 
 <partial name="_SituationClient" model="Model.Situation" />
 
+@if (Model.CommercialId != null || Model.Visites.Count > 0)
+{
+    <section class="panel visite-terrain mt-4" id="visite" aria-labelledby="titre-visite">
+        <div class="panel-head"><h2 class="h6 mb-0" id="titre-visite">@Lg.T("Visite")</h2>
+            @if (Model.VisitePrevue is { } vp)
+            {
+                <span class="statut @(vp.DatePrevue < DateTime.Today ? "statut-attente" : "statut-info")">@Lg.T("Prévue le {0}", vp.DatePrevue.ToString("dd/MM"))</span>
+            }
+        </div>
+        <div class="panel-body">
+            @if (TempData["ErreurVisite"] is string ev) { <div class="alert alert-danger" role="alert">@ev</div> }
+            @if (Model.CommercialId != null)
+            {
+                <form method="post" asp-page-handler="Visite" asp-route-id="@Model.Client.Id">
+                    <fieldset class="mb-3">
+                        <legend class="form-label">@Lg.T("Résultat de la visite")</legend>
+                        <div class="visite-resultats">
+                            @foreach (var r in Enum.GetValues<GestionCommerciale.Models.ResultatVisite>())
+                            {
+                                <label class="visite-resultat"><input type="radio" name="Resultat" value="@r" required /><span>@Lg.T(r.Libelle())</span></label>
+                            }
+                        </div>
+                    </fieldset>
+                    <label for="CompteRendu" class="form-label">@Lg.T("Compte rendu (facultatif)")</label>
+                    <textarea id="CompteRendu" name="CompteRendu" dir="auto" maxlength="1000" rows="2" class="form-control mb-3" placeholder="@Lg.T("Ex. : rappeler la semaine prochaine pour la nouvelle gamme")"></textarea>
+                    <div class="d-flex flex-wrap gap-2 align-items-end">
+                        <div>
+                            <label for="Prochaine" class="form-label">@Lg.T("Prochaine visite (facultatif)")</label>
+                            <input id="Prochaine" name="Prochaine" type="date" min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" class="form-control" />
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>@Lg.T("Enregistrer la visite")</button>
+                    </div>
+                    <p class="form-text mb-0">@Lg.T("Une commande envoyée d'ici compte aussi comme visite.")</p>
+                </form>
+            }
+            @if (Model.Visites.Count > 0)
+            {
+                <h3 class="h6 mt-3">@Lg.T("Dernières visites")</h3>
+                <ul class="liste-visites">
+                    @foreach (var v in Model.Visites)
+                    {
+                        <li>
+                            <div class="d-flex justify-content-between gap-2 flex-wrap">
+                                <span class="statut @(v.Resultat == GestionCommerciale.Models.ResultatVisite.Commande ? "statut-ok" : "statut-neutre")">@Lg.T(v.Resultat?.Libelle() ?? "")</span>
+                                <span class="text-muted small"><bdi dir="ltr">@v.DateVisite?.ToString("dd/MM/yyyy")</bdi> · @v.Commercial</span>
+                            </div>
+                            @if (v.CompteRendu != null) { <p class="mb-0 mt-1 small" dir="auto">@v.CompteRendu</p> }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+}
+
 <form method="post" class="commande-distance" data-commande-terrain data-client="@Model.Client.Id" data-client-nom="@Model.Client.Nom">
     <h2 class="h5 mt-4 mb-2">@Lg.T("Nouvelle commande")</h2>
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>

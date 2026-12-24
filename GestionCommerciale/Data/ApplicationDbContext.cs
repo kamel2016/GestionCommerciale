@@ -52,6 +52,7 @@ namespace GestionCommerciale.Data
         public DbSet<Tournee> Tournees { get; set; }                         // S38
         public DbSet<Commercial> Commerciaux { get; set; }                   // S39
         public DbSet<LigneBanque> LignesBanque { get; set; }                  // S62
+        public DbSet<Visite> Visites { get; set; }                            // S63
         public DbSet<PaiementFournisseur> PaiementsFournisseur { get; set; } // S36
         public DbSet<JournalAction> Journal => Set<JournalAction>();
         public DbSet<GrilleTarifaire> GrillesTarifaires => Set<GrilleTarifaire>();
@@ -568,6 +569,17 @@ namespace GestionCommerciale.Data
                 entity.Property(m => m.SourceType).HasMaxLength(50);
                 entity.Property(m => m.CoutUnitaire).HasPrecision(18, 3);
                 entity.HasIndex(m => new { m.ArticleId, m.Date });
+            });
+
+            // S63 : visites des commerciaux
+            modelBuilder.Entity<Visite>(entity =>
+            {
+                entity.Property(v => v.Statut).HasConversion<int>();
+                entity.Property(v => v.Resultat).HasConversion<int?>();
+                entity.HasIndex(v => new { v.CommercialId, v.DatePrevue });
+                entity.HasIndex(v => new { v.ClientId, v.Statut, v.DateVisite });
+                entity.HasOne(v => v.Commercial).WithMany().HasForeignKey(v => v.CommercialId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(v => v.Client).WithMany().HasForeignKey(v => v.ClientId).OnDelete(DeleteBehavior.Restrict);
             });
 
             // S62 : relevé bancaire importé ; l'empreinte empêche les doublons, chaque pièce n'est rapprochée qu'une fois.

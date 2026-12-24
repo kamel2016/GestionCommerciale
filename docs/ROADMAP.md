@@ -1283,3 +1283,22 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 9 tests (lecture des montants, CSV réel avec lignes de solde et de total, doublons, remise, virement,
   paiement fournisseur, cas ambigu, sans pièce, défaire, pièces non vues, import par la page, refus au profil ventes) ;
   navigateur : import d'un relevé CSV.
+
+### S63 – Visites des commerciaux (2026-12-24, branche `s63-visites` créée depuis `s62-rapprochement`)
+- **Téléphone du commercial** : nouvelle page **Mes visites** (Terrain) en français et en arabe : visites du jour et en retard,
+  visites de la semaine, clients **à revoir** avec bouton « Prévoir », derniers comptes rendus. Sur la fiche du client :
+  bloc **Visite** (résultat en un geste : commande prise, pas de besoin, client absent, paiement récupéré, réclamation,
+  prospection, autre ; compte rendu ; prochaine visite). Une **commande envoyée** du téléphone vaut visite faite
+  « Commande prise » (le compte rendu déjà saisi est conservé), y compris les commandes prises hors ligne (S49).
+- Une visite notée termine la visite prévue la plus ancienne, en retard ou prévue dans les 7 prochains jours.
+- **Bureau** : page **Pilotage → Visites** (administrateur) : chiffres du mois par commercial (visites faites, avec commande,
+  prévues en retard, clients à revoir), visites prévues sur 14 jours (annulables), comptes rendus des 30 derniers jours,
+  clients à revoir avec « Prévoir » (la visite va au commercial du client).
+- **Paramètre** `JoursSansVisite` (Paramètres, 30 jours par défaut, de 7 à 365) : seuil « client à revoir ».
+  Seuls les clients actifs ayant un commercial attribué sont concernés.
+- **Migration** `S63Visites` : table `Visites` + colonne `ParametresSociete.JoursSansVisite` (valeur 30 pour la fiche
+  existante) ; script `docs/migrations/S63-visites.sql`.
+- **Supposé, à confirmer** : la liste des résultats de visite, le seuil de 30 jours, la fenêtre de 7 jours. Pas de
+  géolocalisation (choix volontaire : vie privée et autorisation du téléphone ; à discuter si vous la voulez).
+- **Vérifié** : 2 tests (service complet ; parcours du commercial : périmètre, compte rendu, commande = visite, arabe,
+  page bureau réservée à l'administrateur) ; navigateur : téléphone en français et en arabe (aucun débordement), bureau.

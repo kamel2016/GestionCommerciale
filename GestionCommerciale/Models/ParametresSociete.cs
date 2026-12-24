@@ -215,6 +215,11 @@ namespace GestionCommerciale.Models
         [Display(Name = "Produit dormant après (jours sans vente)")]
         public int JoursProduitDormant { get; set; } = 90;
 
+        /// <summary>S63 : un client actif sans visite de son commercial depuis ce nombre de jours est signalé « à visiter ».</summary>
+        [Range(7, 365)]
+        [Display(Name = "Client à visiter après (jours sans visite)")]
+        public int JoursSansVisite { get; set; } = 30;
+
         /// <summary>S43 : libellés des factures, avoirs et devis en français ET en arabe, pour tous les clients
         /// (sans ce réglage : seulement pour les clients dont la langue est l'arabe).</summary>
         [Display(Name = "Documents bilingues (français et arabe) pour tous les clients")]

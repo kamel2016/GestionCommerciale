@@ -125,6 +125,7 @@
                   <li><strong>Objectifs</strong> : un montant HT par commercial et par mois, réalisé, reste et estimation de fin de mois ; « Reprendre les objectifs du mois précédent » évite de tout ressaisir.</li>
                   <li><strong>Ristournes</strong> : paliers de chiffre d'affaires annuel, ristourne gagnée par client, enregistrement de la ristourne accordée.</li>
                   <li><strong>Trésorerie</strong> : ce qui doit rentrer et sortir, semaine par semaine.</li>
+                  <li><strong>Visites</strong> : visites faites et prévues par commercial, comptes rendus, clients sans visite depuis plus de 30 jours (réglage dans Paramètres) ; « Prévoir » planifie une visite pour le commercial du client. Sur son téléphone, le commercial note le résultat dans la fiche du client ; une commande prise sur place compte comme visite.</li>
                 </ul>
                 """),
             new("administration", "Utilisateurs et journal", "fa-user-shield", new[] { "/utilisateurs", "/journal" }, """

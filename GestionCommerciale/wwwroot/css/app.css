@@ -639,6 +639,24 @@ details.panel > summary::-webkit-details-marker { display: none; }
 details.panel > summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .75rem; color: var(--gris); transition: transform .15s; }
 details.panel[open] > summary::after { transform: rotate(180deg); }
 details.panel > summary h2 { font-size: 1rem; margin: 0; }
+/* S63 : visites des commerciaux */
+.liste-visites { list-style: none; margin: 0; padding: 0; }
+.liste-visites li { padding: .7rem 1.1rem; border-top: 1px solid var(--trait-leger); min-width: 0; }
+.liste-visites li:first-child { border-top: 0; }
+.liste-visites-compacte li { padding: .55rem 1rem; }
+.liste-visites .statut { margin-top: .3rem; }
+.grille-visites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.visite-resultats { display: flex; flex-wrap: wrap; gap: .4rem; }
+.visite-resultat { position: relative; }
+.visite-resultat input { position: absolute; opacity: 0; inset: 0; }
+.visite-resultat span { display: inline-block; padding: .5rem .85rem; border: 1px solid var(--trait); border-radius: 999px; background: var(--papier); cursor: pointer; min-height: 2.5rem; }
+.visite-resultat input:checked + span { background: var(--faience); border-color: var(--faience); color: #fff; }
+.visite-resultat input:focus-visible + span { outline: 2px solid var(--faience); outline-offset: 2px; }
+.terrain-a-visiter { flex-wrap: wrap; align-items: center !important; gap: .5rem; padding-inline-end: .75rem; }
+.terrain-a-visiter form { padding: 0 0 .75rem 1rem; }
+@media (min-width: 576px) { .terrain-a-visiter form { padding: 0; } }
+.terrain-a-visiter input[type=date] { width: auto; }
+
 .liste-simple { list-style: none; margin: 0; padding: 0; }
 .liste-simple li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1.1rem; border-top: 1px solid var(--trait-leger); }
 

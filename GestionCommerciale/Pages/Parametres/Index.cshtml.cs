@@ -103,6 +103,7 @@ namespace GestionCommerciale.Pages.Parametres
             existant.AlerteMatinDimanche = Parametres.AlerteMatinDimanche;
             existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
             existant.JoursProduitDormant = Parametres.JoursProduitDormant;
+            existant.JoursSansVisite = Parametres.JoursSansVisite;   // S63
             existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40
             existant.DocumentsBilingues = Parametres.DocumentsBilingues;                           // S43
             existant.WhatsAppActif = Parametres.WhatsAppActif;                                     // S42

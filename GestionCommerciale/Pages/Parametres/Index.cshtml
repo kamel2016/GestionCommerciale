@@ -332,6 +332,12 @@
                 <input asp-for="Parametres.JoursProduitDormant" type="number" min="7" max="3650" step="1" class="form-control" style="max-width:8rem" />
                 <span asp-validation-for="Parametres.JoursProduitDormant" class="text-danger"></span>
             </div>
+            <div class="col-md-6">
+                <label asp-for="Parametres.JoursSansVisite" class="form-label"></label>
+                <input asp-for="Parametres.JoursSansVisite" type="number" min="7" max="365" step="1" class="form-control" style="max-width:8rem" />
+                <span asp-validation-for="Parametres.JoursSansVisite" class="text-danger"></span>
+                <div class="form-text">Au-delà, le client apparaît dans « À visiter » chez son commercial et dans le suivi des visites.</div>
+            </div>
         </div>
     </section>
 
