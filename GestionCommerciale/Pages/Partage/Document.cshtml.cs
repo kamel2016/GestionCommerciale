@@ -37,6 +37,11 @@ namespace GestionCommerciale.Pages.Partage
                     return File(await _pdf.GenererAvoirAsync(id), "application/pdf");
                 if (type == DocumentWhatsApp.Devis && await _db.Devis.AnyAsync(x => x.Id == id && x.Statut != StatutDevis.Remplace))
                     return File(await _pdf.GenererDevisAsync(id), "application/pdf");
+                if (type == DocumentWhatsApp.Releve)   // S58 : relevé à la date d'ouverture du lien
+                {
+                    var (du, au) = ReleveCompteService.PeriodeParDefaut(DateTime.Today);
+                    if (await new ReleveCompteService(_db).PdfAsync(id, du, au) is byte[] releve) return File(releve, "application/pdf");
+                }
             }
             Societe = await _db.ParametresSociete.AsNoTracking().Select(p => p.RaisonSociale).FirstOrDefaultAsync();
             Response.StatusCode = StatusCodes.Status404NotFound;

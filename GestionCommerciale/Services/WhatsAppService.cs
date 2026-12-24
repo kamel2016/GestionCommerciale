@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommerciale.Services
 {
-    public enum DocumentWhatsApp { Facture, Avoir, Devis, Relance, Commande }
+    public enum DocumentWhatsApp { Facture, Avoir, Devis, Relance, Commande, Releve }
 
     /// <summary>Message proposé : numéro (chiffres, indicatif compris), texte modifiable, page de retour.</summary>
     public sealed record BrouillonWhatsApp(DocumentWhatsApp Type, int Id, string Titre, string Destinataire, string? Numero, string Texte, string PageRetour, int? ClientId);
@@ -136,6 +136,22 @@ namespace GestionCommerciale.Services
                         : $"Bonjour,\nNous confirmons votre commande {c.NumeroCommande} du {c.DateCommande:dd/MM/yyyy} : {Dt(c.MontantTTC)} TTC.{(c.DateLivraison != null ? $" Livraison prévue le {c.DateLivraison:dd/MM/yyyy}." : "")}{Fin(false)}";
                     return new(type, id, $"Commande {c.NumeroCommande}", c.Client?.Nom ?? "", NumeroClient(c.Client, p.IndicatifPays), texte,
                         $"/Commande_Client/Details?id={id}", c.ClientId);
+                }
+                case DocumentWhatsApp.Releve:   // S58 : relevé de compte, id = client
+                {
+                    var client = await _db.Clients.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+                    if (client == null) return null;
+                    var (du, au) = ReleveCompteService.PeriodeParDefaut(aujourdhui);
+                    var releve = await new ReleveCompteService(_db).ReleveAsync(id, du, au);
+                    var solde = releve!.SoldeFinal;
+                    var ar = EnArabe(client);
+                    var soldeAr = solde >= 0 ? "الرصيد المستحق: " + Dt(solde, true) : "رصيد لفائدتكم: " + Dt(-solde, true);
+                    var soldeFr = solde >= 0 ? "Solde dû : " + Dt(solde) : "Solde en votre faveur : " + Dt(-solde);
+                    var texte = ar
+                        ? "مرحبا،\nإليكم كشف حسابكم من " + du.ToString("dd/MM/yyyy") + " إلى " + au.ToString("dd/MM/yyyy") + ". " + soldeAr + "." + Lien(type, id) + Fin(true)
+                        : "Bonjour,\nVoici votre relevé de compte du " + du.ToString("dd/MM/yyyy") + " au " + au.ToString("dd/MM/yyyy") + ". " + soldeFr + "." + Lien(type, id) + Fin(false);
+                    return new(type, id, $"Relevé de compte {client.Nom}", client.Nom, NumeroClient(client, p.IndicatifPays), texte,
+                        $"/clients/details/{id}", id);
                 }
                 default:   // Relance : id = client
                 {

@@ -26,6 +26,9 @@ namespace GestionCommerciale.Services
             return true;
         });
 
+        /// <summary>Charge une fois les polices embarquées (S58 : aussi pour le relevé de compte).</summary>
+        public static void ChargerPolices() => _ = Polices.Value;
+
         public static Document Composer(DocumentImprimable d, byte[]? logo)
         {
             _ = Polices.Value;

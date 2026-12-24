@@ -2,10 +2,12 @@
 @model GestionCommerciale.Pages.Clients.ClientDetailsModel
 @using System.Globalization
 @using GestionCommerciale.Enums
+@using GestionCommerciale.Helpers
 @using GestionCommerciale.Models
 @{
     var c = Model.Fiche.Client;
-    ViewData["Title"] = "Fiche client";
+    var v = Model.Vue;
+    ViewData["Title"] = c.NomComplet;
     var fr = CultureInfo.GetCultureInfo("fr-FR");
 
     string Montant(decimal valeur) => valeur.ToString("N3", fr) + " DT";
@@ -34,12 +36,13 @@
     <div>
         <h1>@c.NomComplet</h1>
         <p class="page-sous-titre">
-            Code @c.Code, @(c.TypeClient == TypeClient.Societe ? "société" : "particulier")
+            Code @c.Code, @(c.TypeClient == TypeClient.Societe ? "société" : "particulier")@(Model.Commercial != null ? $", suivi par {Model.Commercial}" : "")
             <span class="@(c.EstActif ? "statut statut-ok" : "statut statut-neutre") ms-2">@(c.EstActif ? "Actif" : "Inactif")</span>
         </p>
     </div>
     <div class="page-actions">
-        <a asp-page="/Commande_Client/Create" class="btn btn-secondary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande</a>
+        <a href="/Commande_Client/Create?clientId=@c.Id" class="btn btn-secondary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle commande</a>
+        <a href="/Devis/Create?clientId=@c.Id" class="btn btn-secondary">Nouveau devis</a>
         <a asp-page="./Edit" asp-route-id="@c.Id" class="btn btn-primary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
     </div>
 </header>
@@ -48,103 +51,280 @@
 {
     <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
 }
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+}
 
-<div class="grille-2">
-    <section class="panel">
-        <div class="panel-head"><h2>Coordonnées</h2></div>
-        <div class="panel-body">
-            <dl class="infos">
-                <dt>E-mail</dt><dd>@Texte(c.Email)</dd>
-                <dt>Téléphone</dt><dd>@Texte(c.Telephone)</dd>
-                <dt>Mobile</dt><dd>@Texte(c.Mobile)</dd>
-                <dt>Adresse</dt><dd>@Texte(c.Adresse)</dd>
-                <dt>Ville</dt><dd>@Texte(c.Ville) @(string.IsNullOrWhiteSpace(c.CodePostal) ? "" : c.CodePostal)</dd>
-                <dt>Gouvernorat</dt><dd>@Texte(c.Gouvernorat)</dd>
-            </dl>
-        </div>
-    </section>
-
-    <section class="panel">
-        <div class="panel-head"><h2>Facturation et fiscalité</h2></div>
-        <div class="panel-body">
-            <dl class="infos">
-                <dt>Mode de facturation</dt>
-                <dd>
-                    @(c.ModeFacturation == ModeFacturation.EnCompte ? "Client en compte (BL + facture mensuelle)" : "Client passager (facture directe)")
-                    @if (Model.Fiche.ModeFacturationVerrouille)
-                    {
-                        <div class="form-text"><i class="fa-solid fa-lock" aria-hidden="true"></i> Verrouillé : ce client a déjà des documents.</div>
-                    }
-                </dd>
-                <dt>Matricule fiscal</dt><dd>@Texte(c.MatriculeFiscale)</dd>
-                <dt>Retenue à la source</dt><dd>@(c.SoumisRetenueSource ? $"Oui, taux {c.TauxRetenueSource.ToString("0.##", fr)} %" : "Non")</dd>
-                <dt>Plafond de crédit</dt><dd class="montant">@(c.PlafondCredit > 0 ? Montant(c.PlafondCredit) : "Aucun")</dd>
-                @if (Model.Encours is { } e)
+@if (v != null)
+{
+    <section class="kpis fiche-kpis" aria-label="Chiffres clés du client">
+        <div class="kpi">
+            <div class="kpi-libelle">Chiffre d'affaires HT @v.Annee</div>
+            <div class="kpi-valeur">@FormatMontants.Dinars(v.ChiffreAffairesAnnee) <small>DT</small></div>
+            <div class="kpi-note">
+                @if (v.Evolution is decimal evo)
                 {
-                    <dt>Encours</dt>
-                    <dd class="montant">
-                        <span class="@(e.Depasse ? "text-danger fw-semibold" : "")">@Montant(e.Total)</span>
-                        @if (e.Depasse) { <span class="statut statut-annule ms-1">Plafond dépassé</span> }
-                        else if (e.Disponible is { } dispo) { <span class="form-text d-block mt-0">Disponible : @Montant(dispo)</span> }
-                        <span class="form-text d-block mt-0">Factures non soldées @Montant(e.FacturesNonSoldees) · BL non facturés @Montant(e.LivraisonsNonFacturees)@(e.EffetsNonEncaisses > 0 ? " · effets non encaissés " + Montant(e.EffetsNonEncaisses) : "")@(e.CommandesEnCours > 0 ? " · commandes à livrer " + Montant(e.CommandesEnCours) : "")</span>
-                    </dd>
+                    <span class="@(evo >= 0 ? "texte-hausse" : "texte-baisse")">@(evo >= 0 ? "+" : "")@evo.ToString("0.#", fr) %</span><text> sur un an à la même date</text>
                 }
-                <dt>Délai de paiement</dt><dd>@c.DelaiPaiement jours</dd>
-                <dt>Remise par défaut</dt><dd>@c.RemiseDefaut.ToString("0.##", fr) %</dd>
-                @if (Model.Fiche.Grille != null)
+                else
                 {
-                    <dt>Grille tarifaire</dt><dd>@Model.Fiche.Grille</dd>
+                    <text>@(v.Annee - 1) : @FormatMontants.Dinars(v.ChiffreAffairesAnneePrecedente) DT</text>
                 }
-            </dl>
+            </div>
         </div>
-    </section>
-</div>
-
-<section class="tableau">
-    <div class="panel-head"><h2>Commandes (@Model.Fiche.NombreCommandes)</h2></div>
-    @if (Model.Fiche.DernieresCommandes.Count == 0)
-    {
-        <div class="vide">
-            <div class="vide-titre">Aucune commande pour ce client</div>
-            <a asp-page="/Commande_Client/Create" class="btn btn-secondary">Nouvelle commande</a>
+        <div class="kpi">
+            <div class="kpi-libelle">Reste à payer</div>
+            <div class="kpi-valeur">@FormatMontants.Dinars(v.ResteAPayer) <small>DT</small></div>
+            <div class="kpi-note">@(c.PlafondCredit > 0 ? $"Plafond {FormatMontants.Dinars(c.PlafondCredit)} DT" : "Sans plafond de crédit")</div>
         </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">Numéro</th>
-                        <th scope="col">Date</th>
-                        <th scope="col">Statut</th>
-                        <th scope="col" class="text-end">Total TTC</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var commande in Model.Fiche.DernieresCommandes)
-                    {
-                        <tr>
-                            <td><a asp-page="/Commande_Client/Details" asp-route-id="@commande.Id" class="numero-doc">@commande.Numero</a></td>
-                            <td>@commande.Date.ToString("dd/MM/yyyy", fr)</td>
-                            <td><span class="@ClasseStatut(commande.Statut)">@LibelleStatut(commande.Statut)</span></td>
-                            <td class="text-end">@Montant(commande.MontantTTC)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        @if (Model.Fiche.NombreCommandes > Model.Fiche.DernieresCommandes.Count)
+        @if (v.FacturesEnRetard > 0)
         {
-            <div class="pied-liste small text-muted">Les @Model.Fiche.DernieresCommandes.Count dernières commandes sur @Model.Fiche.NombreCommandes.</div>
+            <a class="kpi kpi-lien kpi-alerte" href="/Factures/Relance/@c.Id">
+                <div class="kpi-libelle">En retard (@v.FacturesEnRetard facture@(v.FacturesEnRetard > 1 ? "s" : ""))</div>
+                <div class="kpi-valeur">@FormatMontants.Dinars(v.EnRetard) <small>DT</small></div>
+                <div class="kpi-note">jusqu'à @v.JoursRetardMax jour@(v.JoursRetardMax > 1 ? "s" : "") de retard · relancer</div>
+            </a>
         }
-    }
-</section>
+        else
+        {
+            <div class="kpi">
+                <div class="kpi-libelle">En retard</div>
+                <div class="kpi-valeur">0,000 <small>DT</small></div>
+                <div class="kpi-note">Aucune facture échue</div>
+            </div>
+        }
+        <div class="kpi">
+            <div class="kpi-libelle">Dernière commande</div>
+            <div class="kpi-valeur kpi-valeur-texte">@(v.DerniereCommande?.ToString("dd/MM/yyyy", fr) ?? "Aucune")</div>
+            <div class="kpi-note">@(v.PanierMoyen > 0 ? $"Panier moyen {FormatMontants.Dinars(v.PanierMoyen)} DT TTC" : "")</div>
+        </div>
+        @if (v.Ristourne is { } ri)
+        {
+            <a class="kpi kpi-lien" href="/Pilotage/Ristournes?annee=@v.Annee">
+                <div class="kpi-libelle">Ristourne @v.Annee</div>
+                <div class="kpi-valeur">@ri.Pourcent.ToString("0.##", fr) <small>%</small></div>
+                <div class="kpi-note">@(ri.Manque is decimal manque ? $"encore {FormatMontants.Dinars(manque)} DT pour {ri.ProchainPourcent?.ToString("0.##", fr)} %" : ri.MontantHt > 0 ? $"soit {FormatMontants.Dinars(ri.MontantHt)} DT HT" : "")</div>
+            </a>
+        }
+    </section>
+}
 
-<p class="small text-muted">
-    Créé le @c.DateCreation.ToString("dd/MM/yyyy HH:mm", fr)
-    @if (c.DateModification != null)
-    {
-        <text>, modifié le @c.DateModification.Value.ToString("dd/MM/yyyy HH:mm", fr)</text>
-    }
-</p>
+<div class="fiche-grille">
+    <div class="fiche-principal">
+        @if (v != null && v.VentesParMois.Any(m => m.Ht != 0))
+        {
+            var haut = Math.Max(v.VentesParMois.Max(m => m.Ht), 0m);
+            var bas = Math.Min(v.VentesParMois.Min(m => m.Ht), 0m);
+            var etendue = haut - bas == 0 ? 1m : haut - bas;
+            var zero = (double)(-bas / etendue * 100);
+            <section class="panel graphique-ventes" aria-labelledby="titre-ventes-client">
+                <div class="panel-head"><h2 id="titre-ventes-client">Chiffre d'affaires HT, 12 derniers mois</h2></div>
+                <div class="panel-body">
+                    <div class="barres barres-12" style="--zero: @zero.ToString("0.##", CultureInfo.InvariantCulture)" aria-hidden="true">
+                        @for (var i = 0; i < v.VentesParMois.Count; i++)
+                        {
+                            var (mois, ht) = v.VentesParMois[i];
+                            var hauteur = (double)(Math.Abs(ht) / etendue * 100);
+                            <div class="barre-col" tabindex="0" data-tip="@(fr.TextInfo.ToTitleCase(mois.ToString("MMMM yyyy", fr))) : @FormatMontants.Dinars(ht) DT HT">
+                                <div class="barre @(ht < 0 ? "barre-negative" : "") @(i == v.VentesParMois.Count - 1 ? "barre-courante" : "")" style="height: @hauteur.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
+                                <span class="barre-mois">@mois.ToString("MMM", fr)</span>
+                            </div>
+                        }
+                    </div>
+                    <details class="mt-2 small">
+                        <summary class="text-muted">Voir les chiffres</summary>
+                        <table class="table table-sm mt-2 mb-0 w-auto">
+                            <thead><tr><th scope="col">Mois</th><th scope="col" class="text-end">HT (DT)</th></tr></thead>
+                            <tbody>@foreach (var (mois, ht) in v.VentesParMois) { <tr><td>@mois.ToString("MMMM yyyy", fr)</td><td class="text-end">@FormatMontants.Dinars(ht)</td></tr> }</tbody>
+                        </table>
+                    </details>
+                </div>
+            </section>
+        }
+
+        <section class="tableau">
+            <div class="panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h2 class="mb-0">Factures</h2>
+                <a href="/Factures?Recherche=@Uri.EscapeDataString(c.Nom)" class="small">Toutes les factures</a>
+            </div>
+            @if (v == null || v.Factures.Count == 0)
+            {
+                <div class="vide"><div class="vide-titre">Aucune facture pour ce client</div></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead><tr><th scope="col">Numéro</th><th scope="col">Date</th><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col" class="text-end">TTC</th><th scope="col" class="text-end">Reste</th></tr></thead>
+                        <tbody>
+                            @foreach (var f in v.Factures)
+                            {
+                                <tr>
+                                    <td><a href="/Factures/Details/@f.Id" class="numero-doc">@f.Numero</a></td>
+                                    <td>@f.Date.ToString("dd/MM/yyyy", fr)</td>
+                                    <td class="@(f.EnRetard ? "text-danger fw-semibold" : "")">@(f.Echeance?.ToString("dd/MM/yyyy", fr) ?? "–")</td>
+                                    <td><span class="@f.ClasseStatut">@f.Statut</span></td>
+                                    <td class="text-end">@FormatMontants.Dinars(f.Montant)</td>
+                                    <td class="text-end">@(f.Reste > 0 ? FormatMontants.Dinars(f.Reste.Value) : "–")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="tableau">
+            <div class="panel-head"><h2>Commandes (@Model.Fiche.NombreCommandes)</h2></div>
+            @if (Model.Fiche.DernieresCommandes.Count == 0)
+            {
+                <div class="vide">
+                    <div class="vide-titre">Aucune commande pour ce client</div>
+                    <a href="/Commande_Client/Create?clientId=@c.Id" class="btn btn-secondary">Nouvelle commande</a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead><tr><th scope="col">Numéro</th><th scope="col">Date</th><th scope="col">Statut</th><th scope="col" class="text-end">Total TTC</th></tr></thead>
+                        <tbody>
+                            @foreach (var commande in Model.Fiche.DernieresCommandes)
+                            {
+                                <tr>
+                                    <td><a asp-page="/Commande_Client/Details" asp-route-id="@commande.Id" class="numero-doc">@commande.Numero</a></td>
+                                    <td>@commande.Date.ToString("dd/MM/yyyy", fr)</td>
+                                    <td><span class="@ClasseStatut(commande.Statut)">@LibelleStatut(commande.Statut)</span></td>
+                                    <td class="text-end">@Montant(commande.MontantTTC)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.Fiche.NombreCommandes > Model.Fiche.DernieresCommandes.Count)
+                {
+                    <div class="pied-liste small text-muted">Les @Model.Fiche.DernieresCommandes.Count dernières commandes sur @Model.Fiche.NombreCommandes.</div>
+                }
+            }
+        </section>
+
+        @if (v != null && (v.Devis.Count > 0 || v.Avoirs.Count > 0 || v.Retours.Count > 0))
+        {
+            <div class="grille-3">
+                @foreach (var (titre, docs, lien) in new[] { ("Devis", v.Devis, "/Devis/Details/"), ("Avoirs", v.Avoirs, "/Avoirs/Details/"), ("Retours", v.Retours, "/Retours/Details/") })
+                {
+                    <section class="panel">
+                        <div class="panel-head"><h2>@titre</h2></div>
+                        @if (docs.Count == 0)
+                        {
+                            <div class="panel-body small text-muted">Aucun.</div>
+                        }
+                        else
+                        {
+                            <ul class="liste-docs">
+                                @foreach (var d in docs)
+                                {
+                                    <li>
+                                        <a href="@(lien + d.Id)" class="numero-doc">@d.Numero</a>
+                                        <span class="text-muted small">@d.Date.ToString("dd/MM/yy", fr)</span>
+                                        <span class="@d.ClasseStatut">@d.Statut</span>
+                                        <span class="ms-auto montant">@FormatMontants.Dinars(d.Montant)</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+            </div>
+        }
+    </div>
+
+    <aside class="fiche-cote">
+        <section class="panel" aria-labelledby="titre-releve">
+            <div class="panel-head"><h2 id="titre-releve">Relevé de compte</h2></div>
+            <div class="panel-body">
+                <form method="get" action="/clients/details/@c.Id" target="_blank" class="releve-form">
+                    <input type="hidden" name="handler" value="Releve" />
+                    <div class="d-flex gap-2">
+                        <div class="flex-fill"><label for="releve-du" class="form-label small mb-1">Du</label><input type="date" id="releve-du" name="Du" class="form-control form-control-sm" value="@Model.Periode.Du.ToString("yyyy-MM-dd")" /></div>
+                        <div class="flex-fill"><label for="releve-au" class="form-label small mb-1">Au</label><input type="date" id="releve-au" name="Au" class="form-control form-control-sm" value="@Model.Periode.Au.ToString("yyyy-MM-dd")" /></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Relevé PDF</button>
+                        <partial name="_BoutonWhatsApp" model="(GestionCommerciale.Services.DocumentWhatsApp.Releve, c.Id)" />
+                    </div>
+                    <p class="form-text mb-0">Factures, avoirs et règlements de la période, avec le solde de départ. Par WhatsApp : relevé depuis le 1er janvier.</p>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel" id="notes" aria-labelledby="titre-notes">
+            <div class="panel-head"><h2 id="titre-notes">Notes internes</h2></div>
+            <div class="panel-body">
+                <form method="post" asp-page-handler="Notes" asp-route-id="@c.Id">
+                    <label for="notes-client" class="visually-hidden">Notes internes sur le client</label>
+                    <textarea id="notes-client" name="Notes" class="form-control" rows="5" maxlength="2000" placeholder="Habitudes, contacts, accords particuliers… Jamais imprimé.">@Model.Notes</textarea>
+                    <button type="submit" class="btn btn-secondary btn-sm mt-2">Enregistrer les notes</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Coordonnées</h2></div>
+            <div class="panel-body">
+                <dl class="infos">
+                    <dt>E-mail</dt><dd>@if (!string.IsNullOrWhiteSpace(c.Email)) { <a href="mailto:@c.Email">@c.Email</a> } else { <text>–</text> }</dd>
+                    <dt>Téléphone</dt><dd>@if (!string.IsNullOrWhiteSpace(c.Telephone)) { <a href="tel:@c.Telephone">@c.Telephone</a> } else { <text>–</text> }</dd>
+                    <dt>Mobile</dt><dd>@if (!string.IsNullOrWhiteSpace(c.Mobile)) { <a href="tel:@c.Mobile">@c.Mobile</a> } else { <text>–</text> }</dd>
+                    <dt>Adresse</dt><dd>@Texte(c.Adresse)</dd>
+                    <dt>Ville</dt><dd>@Texte(c.Ville) @(string.IsNullOrWhiteSpace(c.CodePostal) ? "" : c.CodePostal)</dd>
+                    <dt>Gouvernorat</dt><dd>@Texte(c.Gouvernorat)</dd>
+                </dl>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Facturation et fiscalité</h2></div>
+            <div class="panel-body">
+                <dl class="infos">
+                    <dt>Mode de facturation</dt>
+                    <dd>
+                        @(c.ModeFacturation == ModeFacturation.EnCompte ? "Client en compte (BL + facture mensuelle)" : "Client passager (facture directe)")
+                        @if (Model.Fiche.ModeFacturationVerrouille)
+                        {
+                            <div class="form-text"><i class="fa-solid fa-lock" aria-hidden="true"></i> Verrouillé : ce client a déjà des documents.</div>
+                        }
+                    </dd>
+                    <dt>Matricule fiscal</dt><dd>@Texte(c.MatriculeFiscale)</dd>
+                    <dt>Retenue à la source</dt><dd>@(c.SoumisRetenueSource ? $"Oui, taux {c.TauxRetenueSource.ToString("0.##", fr)} %" : "Non")</dd>
+                    <dt>Plafond de crédit</dt><dd class="montant">@(c.PlafondCredit > 0 ? Montant(c.PlafondCredit) : "Aucun")</dd>
+                    @if (Model.Encours is { } e)
+                    {
+                        <dt>Encours</dt>
+                        <dd class="montant">
+                            <span class="@(e.Depasse ? "text-danger fw-semibold" : "")">@Montant(e.Total)</span>
+                            @if (e.Depasse) { <span class="statut statut-annule ms-1">Plafond dépassé</span> }
+                            else if (e.Disponible is { } dispo) { <span class="form-text d-block mt-0">Disponible : @Montant(dispo)</span> }
+                            <span class="form-text d-block mt-0">Factures non soldées @Montant(e.FacturesNonSoldees) · BL non facturés @Montant(e.LivraisonsNonFacturees)@(e.EffetsNonEncaisses > 0 ? " · effets non encaissés " + Montant(e.EffetsNonEncaisses) : "")@(e.CommandesEnCours > 0 ? " · commandes à livrer " + Montant(e.CommandesEnCours) : "")</span>
+                        </dd>
+                    }
+                    <dt>Délai de paiement</dt><dd>@c.DelaiPaiement jours</dd>
+                    <dt>Remise par défaut</dt><dd>@c.RemiseDefaut.ToString("0.##", fr) %</dd>
+                    @if (Model.Fiche.Grille != null)
+                    {
+                        <dt>Grille tarifaire</dt><dd>@Model.Fiche.Grille</dd>
+                    }
+                </dl>
+            </div>
+        </section>
+
+        <p class="small text-muted">
+            Créé le @c.DateCreation.ToString("dd/MM/yyyy HH:mm", fr)
+            @if (c.DateModification != null)
+            {
+                <text>, modifié le @c.DateModification.Value.ToString("dd/MM/yyyy HH:mm", fr)</text>
+            }
+        </p>
+    </aside>
+</div>

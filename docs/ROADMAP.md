@@ -1215,3 +1215,17 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - Espaces commercial, client et livreur : aide courte propre à chacun (`/Terrain/Aide`, `/Portail/Aide`, `/Chauffeur/Aide`),
   traduite en arabe (15 phrases ajoutées).
 - **Vérifié** : 12 tests (correspondance page → sujet, accès, arabe) ; captures bureau et téléphone en arabe.
+
+### S58 – Fiche client complète et relevé de compte (2026-12-24, branche `s58-fiche-client` créée depuis `s57-aide`)
+- **Fiche client** : chiffre d'affaires HT de l'année (évolution sur un an à la même date), reste à payer, retard (lien vers
+  la relance), dernière commande et panier moyen, ristourne en cours ; graphique des 12 derniers mois ; dernières factures
+  (échéance, statut, reste), commandes, devis, avoirs, retours ; coordonnées cliquables (téléphone, e-mail) ;
+  « Nouvelle commande » et « Nouveau devis » préremplis avec le client.
+- **Notes internes** (2 000 caractères, jamais imprimées), notées au journal.
+- **Relevé de compte** PDF sur une période (par défaut depuis le 1er janvier) : solde de départ, factures au débit,
+  avoirs et règlements au crédit, solde courant, solde final. Envoi par **WhatsApp** avec lien signé (relevé depuis le 1er janvier).
+- **Migration** `S58FicheClient` : colonne `Notes` (facultative) dans `Clients` ; script `docs/migrations/S58-fiche-client.sql`.
+- **Supposé, à confirmer** : un chèque ou une traite reçu compte comme réglé dès sa réception (s'il revient impayé, son
+  règlement est annulé et disparaît du relevé) ; la retenue à la source est créditée avec le règlement.
+- **Vérifié** : 2 tests (calcul du relevé, solde final = reste à payer, règlement annulé exclu, PDF ; page, notes, PDF,
+  lien WhatsApp ouvert sans connexion, accès refusé au profil stock) ; captures bureau et mobile ; débordement corrigé.

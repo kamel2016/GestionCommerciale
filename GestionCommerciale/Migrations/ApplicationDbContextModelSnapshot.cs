@@ -621,6 +621,11 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
                     b.Property<decimal>("PlafondCredit")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");

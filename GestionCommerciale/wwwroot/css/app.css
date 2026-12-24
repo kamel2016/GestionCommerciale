@@ -911,3 +911,24 @@ body.scanner-ouvert { overflow: hidden; }
     .aide-sommaire { position: static; }
     .aide-page-bouton { display: none; }
 }
+
+/* ===== S58 : fiche client complète ===== */
+.fiche-kpis { grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); }
+.kpi-note { font-size: .8rem; color: var(--gris); margin-top: .2rem; min-height: 1.1em; }
+.kpi-valeur-texte { font-size: 1.25rem; }
+.texte-hausse { color: var(--olive); font-weight: 600; }
+.texte-baisse { color: var(--grenade); font-weight: 600; }
+.fiche-grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
+.fiche-principal, .fiche-cote { display: grid; gap: 1.25rem; min-width: 0; }
+.fiche-principal > .tableau, .fiche-principal > .panel { margin: 0; }
+.barres.barres-12 { grid-template-columns: repeat(12, 1fr); height: 150px; }
+.liste-docs { list-style: none; margin: 0; padding: 0; }
+.liste-docs li { display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; padding: .55rem 1rem; border-top: 1px solid var(--trait); font-size: .9rem; }
+.liste-docs li:first-child { border-top: 0; }
+@media (max-width: 1199.98px) { .fiche-grille { grid-template-columns: 1fr; } .fiche-grille .grille-3 { grid-template-columns: 1fr; } }
+.fiche-cote .panel { min-width: 0; }
+.releve-form .flex-fill { flex: 1 1 0; min-width: 0; }
+.releve-form input[type="date"] { min-width: 0; width: 100%; }
+.fiche-cote dd.montant { white-space: normal; }
+.fiche-cote .infos { grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); }
+@media (max-width: 575.98px) { .barres-12 .barre-col:nth-child(even) .barre-mois { visibility: hidden; } }
