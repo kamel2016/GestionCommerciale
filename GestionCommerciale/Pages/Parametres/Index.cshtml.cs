@@ -94,6 +94,13 @@ namespace GestionCommerciale.Pages.Parametres
             existant.ReapproJoursCouverture = Parametres.ReapproJoursCouverture;
             existant.ReapproJoursSecurite = Parametres.ReapproJoursSecurite;
             existant.ReapproArrondiCarton = Parametres.ReapproArrondiCarton;
+            existant.TacheJoursRemise = Parametres.TacheJoursRemise;                             // S55
+            existant.TacheJoursDevis = Parametres.TacheJoursDevis;
+            existant.TacheJoursPaiementFournisseur = Parametres.TacheJoursPaiementFournisseur;
+            existant.TacheJoursRelanceUrgente = Parametres.TacheJoursRelanceUrgente;
+            existant.AlerteMatinActive = Parametres.AlerteMatinActive;
+            existant.AlerteMatinHeure = Parametres.AlerteMatinHeure;
+            existant.AlerteMatinDimanche = Parametres.AlerteMatinDimanche;
             existant.CommissionSurEncaisse = Parametres.CommissionSurEncaisse;                     // S39
             existant.JoursProduitDormant = Parametres.JoursProduitDormant;
             existant.PortailClientsActif = Parametres.PortailClientsActif;                         // S40

@@ -63,7 +63,9 @@ builder.Services.AddScoped<FactureAchatService>();  // S36 : factures et paiemen
 builder.Services.AddScoped<ReapprovisionnementService>();
 builder.Services.AddScoped<TachesDuJourService>();
 builder.Services.AddScoped<RistourneService>();
-builder.Services.AddScoped<ObjectifService>();        // S54 : objectifs des commerciaux       // S53 : ristourne de fin d'année     // S50 : à faire aujourd'hui  // S36 : quantités proposées et commandes automatiques
+builder.Services.AddScoped<ObjectifService>();
+builder.Services.AddScoped<AlerteMatinService>();     // S55 : alerte du matin par e-mail
+builder.Services.AddHostedService<AlerteMatinTache>();        // S54 : objectifs des commerciaux       // S53 : ristourne de fin d'année     // S50 : à faire aujourd'hui  // S36 : quantités proposées et commandes automatiques
 builder.Services.AddScoped<DepotService>();
 builder.Services.AddScoped<ConditionnementService>();   // S37 : saisie au carton
 builder.Services.AddScoped<TourneeService>();           // S38 : tournées de livraison

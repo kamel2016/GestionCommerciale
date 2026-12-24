@@ -227,6 +227,10 @@ else
                 {
                     <a href="@lienLangue" class="btn btn-sm bouton-langue mb-1" lang="@(Lg.Arabe ? "fr" : "ar")" title="@Lg.T("Changer la langue")"><i class="fa-solid fa-language"></i>@(Lg.Arabe ? "Français" : "العربية")</a>
                 }
+                @if (GestionCommerciale.Services.AlerteMatinService.RolesConcernes.Any(User.IsInRole))
+                {
+                    <a asp-page="/Compte/AlerteMatin" class="btn btn-sm mb-1"><i class="fa-solid fa-bell"></i>@Lg.T("Alerte du matin")</a>
+                }
                 <form method="post" asp-page="/Compte/Deconnexion" class="m-0" onsubmit="navigator.serviceWorker?.controller?.postMessage('vider')">
                     <button type="submit" class="btn btn-sm"><i class="fa-solid fa-arrow-right-from-bracket"></i>@Lg.T("Déconnexion")</button>
                 </form>

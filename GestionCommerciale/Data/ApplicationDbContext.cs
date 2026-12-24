@@ -61,6 +61,7 @@ namespace GestionCommerciale.Data
         public DbSet<PalierRistourne> PaliersRistourne => Set<PalierRistourne>();   // S53
         public DbSet<RistourneAccordee> RistournesAccordees => Set<RistourneAccordee>();
         public DbSet<ObjectifCommercial> ObjectifsCommerciaux => Set<ObjectifCommercial>();   // S54
+        public DbSet<AbonnementAlerte> AbonnementsAlerte => Set<AbonnementAlerte>();         // S55
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE

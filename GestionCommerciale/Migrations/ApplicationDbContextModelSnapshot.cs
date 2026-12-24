@@ -24,6 +24,21 @@ namespace GestionCommerciale.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("GestionCommerciale.Models.AbonnementAlerte", b =>
+                {
+                    b.Property<string>("UtilisateurId")
+                        .HasMaxLength(450)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<DateTime?>("DernierEnvoi")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("UtilisateurId");
+
+                    b.ToTable("AbonnementsAlerte");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.Article", b =>
                 {
                     b.Property<int>("ID")
@@ -2086,6 +2101,15 @@ namespace GestionCommerciale.Migrations
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
+                    b.Property<bool>("AlerteMatinActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AlerteMatinDimanche")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("AlerteMatinHeure")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("BaseTvaInclutFodec")
                         .HasColumnType("boolean");
 
@@ -2203,6 +2227,18 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<bool>("SignatureLivraisonObligatoire")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("TacheJoursDevis")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TacheJoursPaiementFournisseur")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TacheJoursRelanceUrgente")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TacheJoursRemise")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("TauxFodec")
                         .HasPrecision(18, 2)

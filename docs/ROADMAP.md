@@ -1177,3 +1177,24 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 3 tests (réalisé net, attribution, estimation, enregistrement/suppression/copie, droits et affichage terrain) ;
   1195 tests SQLite, 100 PostgreSQL ; navigateur : objectif enregistré, estimation affichée, copie vers janvier, carte terrain
   en français et en arabe. Défaut trouvé et corrigé : la copie du mois précédent visait le mois en cours au lieu du mois affiché.
+
+### S55 – Alerte du matin par e-mail, délais de « À faire aujourd'hui » en paramètres (2026-12-24, branche `s55-alerte-matin` créée depuis `s54-objectifs`)
+- **Alerte du matin** : chaque utilisateur (administrateur, ventes, stock, commercial) choisit de la recevoir depuis
+  « Alerte du matin » (menu, sous son nom), avec un bouton « M'envoyer un essai maintenant ». L'e-mail reprend sa liste
+  « À faire aujourd'hui » (selon ses rôles), avec un lien vers chaque page, et les objectifs du mois (tous pour
+  l'administrateur, le sien pour un commercial). Rien n'est envoyé un jour où il n'y a rien à signaler.
+- **Envoi** : une vérification toutes les 5 minutes ; un seul e-mail par jour et par personne (noté en base, même après un
+  redémarrage), à partir de l'heure réglée, heure de Tunis, du lundi au samedi (dimanche en option).
+- **Paramètres** (section « À faire aujourd'hui et alerte du matin ») : jours avant remise des chèques/traites (2), devis
+  qui expirent (3), factures fournisseurs à payer (7), relance urgente au-delà de (30) jours ; alerte active (oui),
+  heure (7 h), dimanche (non).
+- **Migration** `S55AlerteMatin` : table `AbonnementsAlerte` + 7 colonnes de paramètres avec valeurs par défaut ; script
+  `docs/migrations/S55-alerte-matin.sql`.
+- **Corrigé au passage** : le journal affichait des noms techniques (« Cheque ») pour le mode de versement d'une ristourne
+  (S53) et le mode d'un paiement fournisseur (antérieur) ; il affiche maintenant « Chèque », « Espèces »…
+- **Limites** : il faut un serveur d'e-mails configuré (réglages `Courriel__…`) ; sur l'offre gratuite de Render, le serveur
+  s'endort : l'e-mail part au réveil (premier visiteur), pas forcément à l'heure. Si l'envoi échoue, il n'est pas retenté
+  le même jour. Envoi par WhatsApp automatique **non fait** : il faudrait un compte WhatsApp Business API (payant).
+- **Vérifié** : 2 tests (abonnement, trop tôt, un seul envoi par jour, dimanche, contenu selon le rôle, désabonnement, accès
+  refusé au livreur ; délais lus dans les paramètres) ; 1197 tests SQLite, 100 PostgreSQL ; essai réel avec un faux serveur
+  d'e-mails local : e-mail d'essai reçu, puis envoi automatique reçu une seule fois ; robots : aucun problème après correction.

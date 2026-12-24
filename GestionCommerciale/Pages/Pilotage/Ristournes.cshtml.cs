@@ -62,7 +62,7 @@ namespace GestionCommerciale.Pages.Pilotage
         {
             var (r, erreur) = await _service.AccorderAsync(clientId, Annee, Versement, Note, User.Identity?.Name);
             if (r == null) { TempData["Erreur"] = erreur; return RedirectToPage(new { Annee }); }
-            await _journal.NoterAsync("Ristournes", $"Ristourne {r.Annee} accordée au client n° {r.ClientId} : {r.MontantHt:0.000} DT HT ({r.Pourcent:0.##} %), {r.Versement}");
+            await _journal.NoterAsync("Ristournes", $"Ristourne {r.Annee} accordée au client n° {r.ClientId} : {r.MontantHt:0.000} DT HT ({r.Pourcent:0.##} %), {r.Versement.Libelle()}");
             TempData["Succes"] = $"Ristourne {r.Annee} enregistrée : {Helpers.FormatMontants.Dinars(r.MontantHt)} DT HT. Établissez maintenant le document de versement ({Versement.Libelle().ToLowerInvariant()}).";
             return RedirectToPage(new { Annee });
         }

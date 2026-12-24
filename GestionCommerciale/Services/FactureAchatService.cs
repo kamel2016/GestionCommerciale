@@ -149,7 +149,7 @@ namespace GestionCommerciale.Services
             f.MontantPaye += p.Montant;
             try { await _db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { _db.ChangeTracker.Clear(); return "La facture a été modifiée entre-temps. Rechargez la page."; }
-            await _journal.NoterAsync("Paiement fournisseur", $"{f.Numero} – {f.Fournisseur.Nom} – {FormatMontants.Dinars(p.Montant)} DT ({p.Mode})");
+            await _journal.NoterAsync("Paiement fournisseur", $"{f.Numero} – {f.Fournisseur.Nom} – {FormatMontants.Dinars(p.Montant)} DT ({p.Mode.Libelle()})");
             return null;
         }
 

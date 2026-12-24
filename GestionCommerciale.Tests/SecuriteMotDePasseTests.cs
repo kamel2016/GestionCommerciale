@@ -18,6 +18,7 @@ public sealed partial class SecuriteTests
         var envoi = new EnvoiCourrielFactice();
         var app = _app.WithWebHostBuilder(b => b
             .UseSetting("Courriel:AdresseApplication", "https://gestion.exemple.tn")
+            .UseSetting("AlerteMatin:Tache", "non")
             .ConfigureTestServices(s => s.AddSingleton<IEnvoiCourriel>(envoi)));
         return (app, envoi);
     }
