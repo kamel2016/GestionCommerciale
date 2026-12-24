@@ -1147,3 +1147,19 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 5 tests (période, plus avantageuse, désactivation, dégressifs, grille, droits et refus) ; 1189 tests SQLite,
   100 PostgreSQL ; navigateur : refus d'un prix supérieur au prix de vente, promotion créée, prix 12,500 au lieu de 15,750
   sur le catalogue terrain avec l'étiquette « Promo » et dans le tarif des devis/commandes.
+
+### S53 – Ristourne de fin d'année (2026-12-24, branche `s53-ristourne` créée depuis `s52-promotions`)
+- **Pilotage → Ristournes** (administrateur) : paliers « dès X DT HT de chiffre d'affaires annuel : Y % », choix de l'année,
+  liste des clients avec CA HT de l'année, palier atteint, ristourne, et « encore N DT pour passer à Z % ».
+- **Accorder** : enregistre la ristourne de l'année pour un client (une seule par client et par année), figée au montant
+  du jour, avec le mode de versement (avoir, chèque, virement, déduite d'une prochaine facture, autre) et une note.
+  Si l'année n'est pas terminée, un avertissement le rappelle.
+- **Aucune écriture comptable automatique** : le document de versement (avoir, chèque…) reste à établir comme d'habitude.
+- **Migration** `S53Ristournes` : tables `PaliersRistourne` et `RistournesAccordees` ; script `docs/migrations/S53-ristournes.sql`.
+- **Information manquante (comptable)** : comment comptabiliser la ristourne (avoir financier avec ou sans TVA, règlement…).
+  Une fois connu, l'avoir pourra être créé automatiquement.
+- **Supposé, à confirmer** : année civile ; CA = factures validées − avoirs validés HT ; le pourcentage du palier atteint
+  s'applique à tout le CA (pas seulement à la tranche au-dessus) ; mêmes paliers pour tous les clients.
+- **Vérifié** : 3 tests (CA net et palier, accord unique et refus, droits) ; 1192 tests SQLite, 100 PostgreSQL ; navigateur :
+  2 paliers ajoutés, 2 clients listés avec « encore … pour 2,5 % », ristourne accordée par chèque.
+  Défaut trouvé et corrigé : tri des paliers impossible sous SQLite (fait en mémoire).

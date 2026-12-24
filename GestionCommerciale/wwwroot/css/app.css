@@ -839,3 +839,9 @@ body.scanner-ouvert { overflow: hidden; }
 
 /* ===== S52 : promotion ===== */
 .statut-promo { background: var(--grenade-pale); color: var(--grenade); }
+
+/* ===== S53 : ristournes ===== */
+.palier-ristourne { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .75rem; border: 1px solid var(--trait); border-radius: var(--rayon-petit); background: #fff; }
+.ristourne-accorder summary { list-style: none; display: inline-block; }
+.ristourne-accorder summary::-webkit-details-marker { display: none; }
+.ristourne-accorder[open] form { min-width: 15rem; }

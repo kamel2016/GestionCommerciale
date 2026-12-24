@@ -1,0 +1,128 @@
+﻿@page
+@model GestionCommerciale.Pages.Pilotage.RistournesModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Ristournes";
+    var fr = new System.Globalization.CultureInfo("fr-FR");
+}
+
+<header class="page-head">
+    <div>
+        <h1>Ristournes de fin d'année</h1>
+        <p class="page-sous-titre">Selon le chiffre d'affaires HT de l'année (factures validées moins avoirs), chaque client gagne le pourcentage du palier le plus haut atteint, sur tout son chiffre d'affaires.</p>
+    </div>
+    <form method="get" class="page-actions d-flex align-items-center gap-2">
+        <label for="Annee" class="form-label mb-0">Année</label>
+        <select id="Annee" name="Annee" class="form-select w-auto" onchange="this.form.submit()">
+            @for (var a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
+            {
+                <option value="@a" selected="@(a == Model.Annee)">@a</option>
+            }
+        </select>
+        <noscript><button class="btn btn-secondary">Voir</button></noscript>
+    </form>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<section class="kpis" aria-label="Totaux">
+    <div class="kpi"><div class="kpi-libelle">@(Model.AnneeTerminee ? "Ristournes à accorder" : "Ristournes acquises à ce jour")</div><div class="kpi-valeur">@FormatMontants.Dinars(Model.TotalAcquis) <small>DT HT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Déjà accordées</div><div class="kpi-valeur">@FormatMontants.Dinars(Model.TotalAccorde) <small>DT HT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Clients au-dessus d'un palier</div><div class="kpi-valeur">@Model.Lignes.Count(l => l.Pourcent > 0)</div></div>
+</section>
+
+<section class="panel mb-4" id="paliers" aria-labelledby="titre-paliers">
+    <div class="panel-head"><h2 class="h6 mb-0" id="titre-paliers">Paliers</h2></div>
+    <div class="panel-body">
+        @if (Model.Paliers.Count == 0)
+        {
+            <p class="text-muted">Aucun palier : ajoutez-en un, par exemple 2 % dès 100 000 DT HT par an.</p>
+        }
+        else
+        {
+            <ul class="list-unstyled d-flex flex-wrap gap-2 mb-3">
+                @foreach (var p in Model.Paliers)
+                {
+                    <li class="palier-ristourne">
+                        <span>dès <strong>@FormatMontants.Dinars(p.Seuil)</strong> DT HT : <strong>@p.Pourcent.ToString("0.##", fr) %</strong></span>
+                        <form method="post" asp-page-handler="SupprimerPalier" asp-route-id="@p.Id" asp-route-annee="@Model.Annee" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-link p-0 text-danger" aria-label="Supprimer le palier de @FormatMontants.Dinars(p.Seuil) DT"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+        <form method="post" asp-page-handler="Palier" asp-route-annee="@Model.Annee" class="row g-2 align-items-end">
+            <div class="col-sm-5 col-md-4">
+                <label for="Seuil" class="form-label">Chiffre d'affaires annuel dès (DT HT)</label>
+                <input id="Seuil" name="Seuil" class="form-control text-end" inputmode="decimal" required />
+                <span asp-validation-for="Seuil" class="text-danger"></span>
+            </div>
+            <div class="col-sm-3 col-md-2">
+                <label for="Pourcent" class="form-label">Ristourne (%)</label>
+                <input id="Pourcent" name="Pourcent" class="form-control text-end" inputmode="decimal" required />
+                <span asp-validation-for="Pourcent" class="text-danger"></span>
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-secondary">Ajouter le palier</button></div>
+        </form>
+    </div>
+</section>
+
+<section class="panel mb-4" aria-labelledby="titre-clients">
+    <div class="panel-head"><h2 class="h6 mb-0" id="titre-clients">Clients @Model.Annee</h2></div>
+    @if (Model.Lignes.Count == 0)
+    {
+        <div class="vide"><p class="vide-titre">Aucune facture validée en @Model.Annee</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle cartes-mobile mb-0">
+                <thead><tr><th>Client</th><th class="text-end">CA HT @Model.Annee</th><th class="text-end">Palier</th><th class="text-end">Ristourne HT</th><th>Prochain palier</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        <tr>
+                            <td data-label="Client"><span class="numero-doc">@l.Code</span> @l.Nom</td>
+                            <td data-label="CA HT" class="text-end">@FormatMontants.Dinars(l.ChiffreAffairesHt)</td>
+                            <td data-label="Palier" class="text-end">@(l.Pourcent > 0 ? l.Pourcent.ToString("0.##", fr) + " %" : "—")</td>
+                            <td data-label="Ristourne HT" class="text-end fw-semibold">@(l.Accordee != null ? FormatMontants.Dinars(l.Accordee.MontantHt) : l.MontantHt > 0 ? FormatMontants.Dinars(l.MontantHt) : "—")</td>
+                            <td data-label="Prochain palier">
+                                @if (l.Manque is decimal m)
+                                {
+                                    <span class="small">encore @FormatMontants.Dinars(m) DT pour @l.ProchainPourcent?.ToString("0.##", fr) %</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (l.Accordee is RistourneAccordee r)
+                                {
+                                    <span class="statut statut-ok" title="@r.Note">Accordée le @r.DateAccord.ToString("dd/MM/yyyy") · @r.Versement.Libelle()</span>
+                                }
+                                else if (l.MontantHt > 0)
+                                {
+                                    <details class="ristourne-accorder">
+                                        <summary class="btn btn-sm btn-secondary">Accorder</summary>
+                                        <form method="post" asp-page-handler="Accorder" asp-route-clientId="@l.ClientId" asp-route-annee="@Model.Annee" class="d-grid gap-2 mt-2 text-start">
+                                            <label class="form-label mb-0" for="v-@l.ClientId">Versement</label>
+                                            <select id="v-@l.ClientId" name="Versement" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<VersementRistourne>()"></select>
+                                            <input name="Note" class="form-control form-control-sm" maxlength="200" placeholder="Note (facultatif)" aria-label="Note" />
+                                            @if (!Model.AnneeTerminee)
+                                            {
+                                                <span class="small text-danger">L'année n'est pas finie : le montant sera figé à aujourd'hui.</span>
+                                            }
+                                            <button type="submit" class="btn btn-sm btn-primary">Enregistrer @FormatMontants.Dinars(l.MontantHt) DT HT</button>
+                                        </form>
+                                    </details>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<p class="small text-muted">Enregistrer une ristourne la fige au montant du jour. Le document de versement (avoir, chèque…) reste à établir comme d'habitude.</p>

@@ -58,6 +58,8 @@ namespace GestionCommerciale.Data
         public DbSet<PrixDegressif> PrixDegressifs => Set<PrixDegressif>();
         public DbSet<RemiseQuantite> RemisesQuantite => Set<RemiseQuantite>();     // S47
         public DbSet<Promotion> Promotions => Set<Promotion>();                     // S52
+        public DbSet<PalierRistourne> PaliersRistourne => Set<PalierRistourne>();   // S53
+        public DbSet<RistourneAccordee> RistournesAccordees => Set<RistourneAccordee>();
 
         // ============================================
         // LOT 1 — DEVISES ET TAUX DE CHANGE
@@ -366,6 +368,12 @@ namespace GestionCommerciale.Data
                 e.ToTable("RemisesQuantite");
                 e.HasIndex(r => new { r.CategoryId, r.Seuil, r.EnCartons }).IsUnique();
                 e.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<PalierRistourne>(e => e.HasIndex(p => p.Seuil).IsUnique());
+            modelBuilder.Entity<RistourneAccordee>(e =>
+            {
+                e.HasIndex(r => new { r.ClientId, r.Annee }).IsUnique();
+                e.HasOne(r => r.Client).WithMany().HasForeignKey(r => r.ClientId).OnDelete(DeleteBehavior.Restrict);
             });
             modelBuilder.Entity<Promotion>(e =>
             {

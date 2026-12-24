@@ -2023,6 +2023,28 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("PaiementsFournisseur", (string)null);
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.PalierRistourne", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Pourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("Seuil")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Seuil")
+                        .IsUnique();
+
+                    b.ToTable("PaliersRistourne");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.ParametresSociete", b =>
                 {
                     b.Property<int>("ID")
@@ -2517,6 +2539,53 @@ namespace GestionCommerciale.Migrations
                         .HasFilter("\"Numero\" IS NOT NULL");
 
                     b.ToTable("RetoursClients");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.RistourneAccordee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccordeePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<int>("Annee")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ChiffreAffairesHt")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DateAccord")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal>("MontantHt")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("Pourcent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Versement")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId", "Annee")
+                        .IsUnique();
+
+                    b.ToTable("RistournesAccordees");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.SequenceDocument", b =>
@@ -3578,6 +3647,17 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Client");
 
                     b.Navigation("Facture");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.RistourneAccordee", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.StockDepot", b =>
