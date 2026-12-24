@@ -94,8 +94,13 @@ else
                 {
                     <div class="app-nav-groupe">
                         <div class="app-nav-titre">@Lg.T("Terrain")</div>
-                        @{ a = Actif(new[] { "/terrain" }); }
+                        @{ a = Actif(new[] { "/terrain" }, "/terrain/visites"); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Terrain/Index"><i class="fa-solid fa-mobile-screen"></i>@Lg.T("Mes clients")</a>
+                        @if (commercialTerrain)
+                        {
+                            a = Actif(new[] { "/terrain/visites" });
+                            <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Terrain/Visites"><i class="fa-solid fa-route"></i>@Lg.T("Mes visites")</a>
+                        }
                     </div>
                 }
                 @if (clientPortail)
@@ -119,6 +124,8 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Commande_Client/Index"><i class="fa-solid fa-file-lines"></i>Commandes clients</a>
                         @{ a = Actif(new[] { "/bonslivraison" }); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/BonsLivraison/Index"><i class="fa-solid fa-truck"></i>Bons de livraison</a>
+                        @{ a = Actif(new[] { "/comptoir" }); }
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Comptoir/Index"><i class="fa-solid fa-cash-register"></i>Comptoir</a>
                         @{ a = Actif(new[] { "/factures" }, "/factures/echeancier", "/factures/relance"); }
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Factures/Index"><i class="fa-solid fa-file-invoice"></i>Factures</a>
                         @{ a = Actif(new[] { "/factures/echeancier" }); }
@@ -198,10 +205,14 @@ else
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Commissions"><i class="fa-solid fa-user-tie"></i>Commerciaux</a>
                         a = Actif(new[] { "/pilotage/objectifs" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Objectifs"><i class="fa-solid fa-bullseye"></i>Objectifs</a>
+                        a = Actif(new[] { "/pilotage/visites" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Visites"><i class="fa-solid fa-route"></i>Visites</a>
                         a = Actif(new[] { "/pilotage/ristournes" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Ristournes"><i class="fa-solid fa-gift"></i>Ristournes</a>
                         a = Actif(new[] { "/pilotage/tresorerie" });
                         <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Pilotage/Tresorerie"><i class="fa-solid fa-chart-column"></i>Trésorerie</a>
+                        a = Actif(new[] { "/banque" });
+                        <a class="app-nav-lien @a" aria-current="@Courant(a)" asp-page="/Banque/Index"><i class="fa-solid fa-building-columns"></i>Rapprochement bancaire</a>
                     }
                     @if (stock)
                     {

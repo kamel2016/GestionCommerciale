@@ -1128,6 +1128,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<DateTime?>("DateEcheance")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<decimal?>("EspecesRecues")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal>("MontantFodec")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
@@ -1196,6 +1199,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<decimal>("TotalTva")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
+
+                    b.Property<bool>("VenteComptoir")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -1538,6 +1544,104 @@ namespace GestionCommerciale.Migrations
                     b.HasIndex("LigneFactureId");
 
                     b.ToTable("LignesAvoir");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.LigneBanque", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Automatique")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Commentaire")
+                        .HasMaxLength(250)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Compte")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("DateImport")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateRapprochement")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Empreinte")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Lot")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("Montant")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("NumeroRemise")
+                        .HasMaxLength(20)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<int?>("PaiementFournisseurId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RapprochePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(60)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<int?>("ReglementId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Empreinte")
+                        .IsUnique();
+
+                    b.HasIndex("NumeroRemise")
+                        .IsUnique()
+                        .HasFilter("\"NumeroRemise\" IS NOT NULL");
+
+                    b.HasIndex("PaiementFournisseurId")
+                        .IsUnique()
+                        .HasFilter("\"PaiementFournisseurId\" IS NOT NULL");
+
+                    b.HasIndex("ReglementId")
+                        .IsUnique()
+                        .HasFilter("\"ReglementId\" IS NOT NULL");
+
+                    b.HasIndex("Statut", "Date");
+
+                    b.ToTable("LignesBanque");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.LigneBonLivraison", b =>
@@ -2118,6 +2222,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<bool>("BaseTvaInclutFodec")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("ClientComptoirId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("CommissionSurEncaisse")
                         .HasColumnType("boolean");
 
@@ -2157,6 +2264,9 @@ namespace GestionCommerciale.Migrations
                         .UseCollation("francais");
 
                     b.Property<int>("JoursProduitDormant")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("JoursSansVisite")
                         .HasColumnType("integer");
 
                     b.Property<byte[]>("LogoContenu")
@@ -2920,6 +3030,57 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("TransfertsStock", (string)null);
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.Visite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CommandeClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CommercialId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CompteRendu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("CreePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<DateTime>("DateCreation")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("DatePrevue")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateVisite")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int?>("Resultat")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommercialId", "DatePrevue");
+
+                    b.HasIndex("ClientId", "Statut", "DateVisite");
+
+                    b.ToTable("Visites");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -3421,6 +3582,23 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("LigneFacture");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.LigneBanque", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.PaiementFournisseur", "PaiementFournisseur")
+                        .WithMany()
+                        .HasForeignKey("PaiementFournisseurId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GestionCommerciale.Models.Reglement", "Reglement")
+                        .WithMany()
+                        .HasForeignKey("ReglementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PaiementFournisseur");
+
+                    b.Navigation("Reglement");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.LigneBonLivraison", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Article", "Article")
@@ -3804,6 +3982,25 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("DepotDestination");
 
                     b.Navigation("DepotSource");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.Visite", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GestionCommerciale.Models.Commercial", "Commercial")
+                        .WithMany()
+                        .HasForeignKey("CommercialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Commercial");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

@@ -639,6 +639,70 @@ details.panel > summary::-webkit-details-marker { display: none; }
 details.panel > summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .75rem; color: var(--gris); transition: transform .15s; }
 details.panel[open] > summary::after { transform: rotate(180deg); }
 details.panel > summary h2 { font-size: 1rem; margin: 0; }
+/* S64 : vente au comptoir */
+.comptoir { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
+@media (max-width: 991.98px) { .comptoir { grid-template-columns: minmax(0, 1fr); } }
+.comptoir-caisse { position: sticky; top: 1rem; }
+.comptoir-champ { position: relative; }
+.comptoir-propositions { position: absolute; z-index: 20; inset-inline: 0; top: calc(100% + .25rem); list-style: none; margin: 0; padding: .25rem 0; background: var(--papier); border: 1px solid var(--trait); border-radius: .5rem; box-shadow: var(--ombre-flottante); max-height: 18rem; overflow: auto; }
+.comptoir-propositions li { padding: .5rem .85rem; cursor: pointer; }
+.comptoir-propositions li[aria-selected="true"], .comptoir-propositions li:hover { background: var(--faience-pale); }
+.comptoir-lignes td { vertical-align: middle; }
+.comptoir-qte { display: inline-flex; align-items: center; gap: .25rem; }
+.comptoir-qte input { width: 4.5rem; text-align: center; }
+.comptoir-vide { padding: 2rem 1rem; }
+.comptoir-totaux { margin: 0 0 1rem; display: grid; gap: .3rem; }
+.comptoir-totaux > div { display: flex; justify-content: space-between; gap: 1rem; }
+.comptoir-totaux dt { font-weight: 400; color: var(--gris); }
+.comptoir-totaux dd { margin: 0; font-variant-numeric: tabular-nums; }
+.comptoir-a-payer { border-top: 1px solid var(--trait); padding-top: .5rem; margin-top: .25rem; align-items: baseline; }
+.comptoir-a-payer dt { color: var(--encre); font-weight: 600; font-size: 1.05rem; }
+.comptoir-a-payer dd { font-size: 2rem; font-weight: 700; color: var(--encre); line-height: 1.1; }
+.comptoir-modes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.comptoir-billets { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.comptoir-rendu { margin: .6rem 0 0; font-size: 1.1rem; min-height: 1.6rem; }
+.comptoir-jour { flex-direction: column; align-items: flex-end; gap: .1rem; text-align: end; }
+.comptoir-fait { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.comptoir-rendu-fait { display: block; font-size: 1.15rem; margin-top: .2rem; }
+/* Ticket de caisse 80 mm */
+.ticket-page { background: #fff; color: #000; margin: 0; }
+.ticket { width: 72mm; margin: 0 auto; padding: 4mm 0; font: 12px/1.35 "Courier New", ui-monospace, monospace; color: #000; }
+.ticket-tete { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 3mm; }
+.ticket-societe { font-size: 15px; }
+.ticket-ligne { display: flex; flex-wrap: wrap; column-gap: 2mm; justify-content: space-between; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 1mm 0; margin: 0 0 2mm; }
+.ticket-ligne span { white-space: nowrap; }
+.ticket-client { margin: 0 0 2mm; }
+.ticket-articles { width: 100%; border-collapse: collapse; }
+.ticket-articles td { padding: 0; vertical-align: top; }
+.ticket-designation { padding-top: 1.2mm !important; font-weight: 700; }
+.ticket-montant { text-align: right; white-space: nowrap; padding-left: 2mm !important; }
+.ticket-totaux { margin: 2mm 0 0; border-top: 1px dashed #000; padding-top: 1mm; }
+.ticket-totaux > div { display: flex; justify-content: space-between; }
+.ticket-totaux dt { font-weight: 400; } .ticket-totaux dd { margin: 0; }
+.ticket-total { font-weight: 700; font-size: 14px; }
+.ticket-total dt { font-weight: 700; }
+.ticket-merci { text-align: center; margin: 4mm 0 0; }
+.ticket-actions { display: flex; justify-content: center; gap: 1rem; margin-top: 6mm; font-family: system-ui, sans-serif; }
+@media print { @page { size: 80mm auto; margin: 0; } .ticket-actions { display: none; } }
+
+/* S63 : visites des commerciaux */
+.liste-visites { list-style: none; margin: 0; padding: 0; }
+.liste-visites li { padding: .7rem 1.1rem; border-top: 1px solid var(--trait-leger); min-width: 0; }
+.liste-visites li:first-child { border-top: 0; }
+.liste-visites-compacte li { padding: .55rem 1rem; }
+.liste-visites .statut { margin-top: .3rem; }
+.grille-visites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.visite-resultats { display: flex; flex-wrap: wrap; gap: .4rem; }
+.visite-resultat { position: relative; }
+.visite-resultat input { position: absolute; opacity: 0; inset: 0; }
+.visite-resultat span { display: inline-block; padding: .5rem .85rem; border: 1px solid var(--trait); border-radius: 999px; background: var(--papier); cursor: pointer; min-height: 2.5rem; }
+.visite-resultat input:checked + span { background: var(--faience); border-color: var(--faience); color: #fff; }
+.visite-resultat input:focus-visible + span { outline: 2px solid var(--faience); outline-offset: 2px; }
+.terrain-a-visiter { flex-wrap: wrap; align-items: center !important; gap: .5rem; padding-inline-end: .75rem; }
+.terrain-a-visiter form { padding: 0 0 .75rem 1rem; }
+@media (min-width: 576px) { .terrain-a-visiter form { padding: 0; } }
+.terrain-a-visiter input[type=date] { width: auto; }
+
 .liste-simple { list-style: none; margin: 0; padding: 0; }
 .liste-simple li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1.1rem; border-top: 1px solid var(--trait-leger); }
 
@@ -1091,3 +1155,14 @@ html[data-theme="sombre"] .signature-zone { background: #fff; }
     .app-barre-mobile > .fw-semibold { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .app-barre-mobile > .btn { flex: none; }
 }
+
+/* ===== S62 : rapprochement bancaire ===== */
+.banque-haut { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-bottom: 1.25rem; }
+.banque-haut > .panel, .banque-haut > .kpis { margin: 0; }
+.banque-kpis { grid-template-columns: 1fr; }
+.banque-piece { min-width: 18rem; }
+.banque-candidat { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .3rem 0; border-bottom: 1px dashed var(--trait-leger); }
+.banque-candidat:last-of-type { border-bottom: 0; }
+.banque-sans-piece summary { font-size: .8rem; color: var(--gris); cursor: pointer; margin-top: .25rem; }
+@media (max-width: 1199.98px) { .banque-haut { grid-template-columns: 1fr; } .banque-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .banque-kpis { grid-template-columns: 1fr; } }

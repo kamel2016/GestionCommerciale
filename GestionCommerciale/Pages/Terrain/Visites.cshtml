@@ -1,0 +1,112 @@
+﻿@page
+@model GestionCommerciale.Pages.Terrain.VisitesModel
+@inject GestionCommerciale.Services.LangueInterface Lg
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = Lg.T("Mes visites");
+    var demain = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+    var aujourdhui = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<header class="page-head">
+    <div>
+        <h1>@Lg.T("Mes visites")</h1>
+        <p class="page-sous-titre">@(Model.NomCommercial != null ? Model.NomCommercial + " · " : "")@Lg.T("Les visites du jour, les clients à revoir et vos derniers comptes rendus.")</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+
+@if (Model.SansFiche)
+{
+    <div class="vide panel"><p class="vide-titre">@Lg.T("Compte non relié")</p><p>@Lg.T("Votre compte n'est relié à aucune fiche commercial active. Demandez à l'administrateur de le relier (Pilotage > Commerciaux).")</p></div>
+}
+else
+{
+    <section aria-labelledby="titre-jour" class="mb-4">
+        <h2 class="h5" id="titre-jour">@Lg.T("Aujourd'hui")</h2>
+        @if (Model.DuJour.Count == 0)
+        {
+            <p class="text-muted">@Lg.T("Aucune visite prévue aujourd'hui. Choisissez des clients à revoir plus bas.")</p>
+        }
+        <ul class="terrain-clients">
+            @foreach (var v in Model.DuJour)
+            {
+                <li class="panel">
+                    <a asp-page="/Terrain/Client" asp-route-id="@v.ClientId" asp-fragment="visite" class="terrain-client">
+                        <span class="terrain-client-nom">@v.Client</span>
+                        <span class="text-muted small">@(v.Ville ?? "")</span>
+                        @if (v.DatePrevue < DateTime.Today)
+                        {
+                            <span class="statut statut-attente">@Lg.T("Prévue le {0}", v.DatePrevue.ToString("dd/MM"))</span>
+                        }
+                        <span class="small fw-semibold">@Lg.T("Noter la visite")</span>
+                    </a>
+                    <div class="d-flex flex-column gap-1">
+                        @if (!string.IsNullOrWhiteSpace(v.Telephone))
+                        {
+                            <a href="tel:@v.Telephone.Replace(" ", "")" class="btn btn-secondary terrain-appel" aria-label="@Lg.T("Appeler {0}", v.Client)"><i class="fa-solid fa-phone" aria-hidden="true"></i></a>
+                        }
+                        <form method="post" asp-page-handler="Annuler" asp-route-id="@v.Id">
+                            <button type="submit" class="btn btn-secondary terrain-appel" aria-label="@Lg.T("Annuler la visite chez {0}", v.Client)" title="@Lg.T("Annuler")"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (Model.AVenir.Count > 0)
+        {
+            <h3 class="h6 mt-3">@Lg.T("Cette semaine")</h3>
+            <ul class="liste-visites liste-visites-compacte panel">
+                @foreach (var v in Model.AVenir)
+                {
+                    <li><bdi dir="ltr">@v.DatePrevue.ToString("dd/MM")</bdi> · <a asp-page="/Terrain/Client" asp-route-id="@v.ClientId">@v.Client</a>@(v.Ville != null ? " · " + v.Ville : "")</li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section aria-labelledby="titre-a-visiter" class="mb-4">
+        <h2 class="h5" id="titre-a-visiter">@Lg.T("À revoir") <span class="text-muted small fw-normal">@Lg.T("(pas de visite depuis {0} jours)", Model.Jours)</span></h2>
+        @if (Model.AVisiter.Count == 0)
+        {
+            <p class="text-muted">@Lg.T("Tous vos clients ont été vus récemment ou ont une visite prévue.")</p>
+        }
+        <ul class="terrain-clients">
+            @foreach (var c in Model.AVisiter.Take(40))
+            {
+                <li class="panel terrain-a-visiter">
+                    <div class="terrain-client">
+                        <a asp-page="/Terrain/Client" asp-route-id="@c.ClientId" class="terrain-client-nom">@c.Nom</a>
+                        <span class="text-muted small">@(c.Ville ?? "") @(c.DerniereVisite == null ? "· " + Lg.T("jamais visité") : "· " + Lg.T("dernière visite il y a {0} jours", c.Jours!))</span>
+                    </div>
+                    <form method="post" asp-page-handler="Planifier" asp-route-clientId="@c.ClientId" class="d-flex gap-2 align-items-center">
+                        <label for="date-@c.ClientId" class="visually-hidden">@Lg.T("Date de la visite")</label>
+                        <input id="date-@c.ClientId" type="date" name="date" value="@demain" min="@aujourdhui" class="form-control" required />
+                        <button type="submit" class="btn btn-secondary">@Lg.T("Prévoir")</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (Model.Recentes.Count > 0)
+    {
+        <section aria-labelledby="titre-recentes">
+            <h2 class="h5" id="titre-recentes">@Lg.T("Mes derniers comptes rendus")</h2>
+            <ul class="liste-visites panel">
+                @foreach (var v in Model.Recentes)
+                {
+                    <li>
+                        <div class="d-flex justify-content-between gap-2 flex-wrap">
+                            <a asp-page="/Terrain/Client" asp-route-id="@v.ClientId" class="fw-semibold">@v.Client</a>
+                            <span class="text-muted small"><bdi dir="ltr">@v.DateVisite?.ToString("dd/MM HH:mm")</bdi></span>
+                        </div>
+                        <span class="statut @(v.Resultat == GestionCommerciale.Models.ResultatVisite.Commande ? "statut-ok" : "statut-neutre")">@Lg.T(v.Resultat?.Libelle() ?? "")</span>
+                        @if (v.CompteRendu != null) { <p class="mb-0 mt-1 small" dir="auto">@v.CompteRendu</p> }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}

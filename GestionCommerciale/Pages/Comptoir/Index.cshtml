@@ -1,0 +1,119 @@
+﻿@page
+@model GestionCommerciale.Pages.Comptoir.IndexModel
+@using GestionCommerciale.Helpers
+@{
+    ViewData["Title"] = "Comptoir";
+}
+
+<header class="page-head">
+    <div>
+        <h1>Vente au comptoir</h1>
+        <p class="page-sous-titre">Scannez les articles, encaissez, imprimez le ticket. Chaque vente devient une facture validée et réglée ; le stock sort tout de suite.</p>
+    </div>
+    <div class="page-actions comptoir-jour" aria-label="Ventes du jour au comptoir">
+        <span><strong>@Model.DuJour.Nombre</strong> vente(s) aujourd'hui · <strong>@FormatMontants.Dinars(Model.DuJour.Total)</strong> DT</span>
+        <span class="text-muted small">espèces @FormatMontants.Dinars(Model.DuJour.Especes) · carte @FormatMontants.Dinars(Model.DuJour.Carte) · chèques @FormatMontants.Dinars(Model.DuJour.Cheque)</span>
+    </div>
+</header>
+
+@if (Model.Vente is { } v)
+{
+    <div class="alert alert-success comptoir-fait" role="status">
+        <div>
+            <strong>Vente @v.Numero encaissée : @FormatMontants.Dinars(v.TotalTtc) DT.</strong>
+            @if (v.EspecesRecues is decimal recu && recu > v.TotalTtc)
+            {
+                <span class="comptoir-rendu-fait">Monnaie à rendre : <strong>@FormatMontants.Dinars(recu - v.TotalTtc) DT</strong></span>
+            }
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-primary" href="/Comptoir/Ticket/@v.Id?imprimer=1" target="_blank" rel="noopener"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Imprimer le ticket</a>
+            <a class="btn btn-secondary" href="/Factures/Pdf?id=@v.Id" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Facture A4</a>
+            <a class="btn btn-secondary" asp-page="/Factures/Details" asp-route-id="@v.Id">Voir la facture</a>
+        </div>
+    </div>
+}
+@if (TempData["Avertissement"] is string av) { <div class="alert alert-warning" role="alert">@av</div> }
+@if (Model.Erreur != null) { <div class="alert alert-danger" role="alert">@Model.Erreur</div> }
+
+<noscript><div class="alert alert-warning">Le comptoir a besoin de JavaScript (calcul du panier en direct).</div></noscript>
+
+<form method="post" class="comptoir" data-comptoir data-panier="@Model.PanierJson">
+    <section class="panel comptoir-panier" aria-labelledby="titre-panier">
+        <div class="panel-body comptoir-saisie">
+            <label for="comptoir-code" class="form-label" id="titre-panier">Article</label>
+            <div class="comptoir-champ">
+                <input id="comptoir-code" type="search" class="form-control form-control-lg" autocomplete="off" autofocus
+                       placeholder="Scannez un code-barres ou tapez une référence, un nom…" data-scanner="continu" data-scanner-etat="#comptoir-etat"
+                       role="combobox" aria-expanded="false" aria-controls="comptoir-propositions" aria-autocomplete="list" />
+                <ul id="comptoir-propositions" class="comptoir-propositions" role="listbox" hidden></ul>
+            </div>
+            <p id="comptoir-etat" class="small text-muted mb-0 mt-1" aria-live="polite">Entrée ajoute l'article ; le même code scanné deux fois ajoute 1.</p>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 comptoir-lignes">
+                <thead><tr><th scope="col">Article</th><th scope="col" class="text-center">Quantité</th><th scope="col" class="text-end">Prix HT</th><th scope="col" class="text-end">Total TTC</th><th scope="col"><span class="visually-hidden">Retirer</span></th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="vide comptoir-vide"><p class="vide-titre">Panier vide</p><p>Scannez le premier article.</p></div>
+    </section>
+
+    <aside class="panel comptoir-caisse" aria-labelledby="titre-caisse">
+        <div class="panel-body">
+            <h2 class="visually-hidden" id="titre-caisse">Encaissement</h2>
+            <label for="ClientId" class="form-label">Client</label>
+            <select id="ClientId" name="ClientId" class="form-select mb-3">
+                <option value="">Client comptoir (sans nom)</option>
+                @foreach (var c in Model.Clients) { <option value="@c.Id" selected="@(Model.ClientId == c.Id)">@c.Nom</option> }
+            </select>
+
+            <dl class="comptoir-totaux">
+                <div><dt>Total HT</dt><dd data-total="ht">0,000</dd></div>
+                <div><dt>TVA et FODEC</dt><dd data-total="tva">0,000</dd></div>
+                <div><dt>Timbre</dt><dd data-total="timbre">0,000</dd></div>
+                <div class="comptoir-a-payer"><dt>À payer</dt><dd><span data-total="ttc">0,000</span> <small>DT</small></dd></div>
+            </dl>
+            <p class="small text-muted" data-remise hidden></p>
+
+            <fieldset class="mb-3">
+                <legend class="form-label">Paiement</legend>
+                <div class="comptoir-modes">
+                    @foreach (var m in GestionCommerciale.Services.ComptoirService.Modes)
+                    {
+                        <label class="visite-resultat"><input type="radio" name="Mode" value="@m" checked="@(Model.Mode == m)" /><span>@m.Libelle()</span></label>
+                    }
+                </div>
+            </fieldset>
+            <div data-mode="Especes">
+                <label for="EspecesRecues" class="form-label">Espèces reçues (DT)</label>
+                <input id="EspecesRecues" name="EspecesRecues" type="text" inputmode="decimal" class="form-control form-control-lg" autocomplete="off" value="@Model.EspecesRecues" />
+                <div class="comptoir-billets" aria-label="Montants rapides">
+                    <button type="button" class="btn btn-sm btn-secondary" data-billet="juste">Compte juste</button>
+                    @foreach (var b in new[] { 10, 20, 50 }) { <button type="button" class="btn btn-sm btn-secondary" data-billet="@b">@b DT</button> }
+                </div>
+                <p class="comptoir-rendu" data-rendu aria-live="polite"></p>
+            </div>
+            <div data-mode="Cheque" hidden>
+                <label for="Reference" class="form-label">N° du chèque</label>
+                <input id="Reference" name="Reference" class="form-control mb-2" maxlength="50" value="@Model.Reference" />
+                <label for="Banque" class="form-label">Banque (facultatif)</label>
+                <input id="Banque" name="Banque" class="form-control" maxlength="100" value="@Model.Banque" />
+            </div>
+            @if (Model.DemanderConfirmation)
+            {
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" id="ConfirmeEspeces" name="ConfirmeEspeces" value="true" />
+                    <label class="form-check-label" for="ConfirmeEspeces">Je confirme l'encaissement en espèces au-delà du seuil d'alerte</label>
+                </div>
+            }
+            <div data-lignes-cachees></div>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-3 comptoir-encaisser" disabled><i class="fa-solid fa-cash-register" aria-hidden="true"></i>Encaisser</button>
+            <button type="button" class="btn btn-link w-100 mt-1" data-vider>Vider le panier</button>
+        </div>
+    </aside>
+</form>
+
+@section Scripts {
+    <script src="~/js/comptoir.js" asp-append-version="true"></script>
+}

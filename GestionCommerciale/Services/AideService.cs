@@ -60,7 +60,7 @@
                   <li>Pour un <strong>fournisseur</strong>, le délai de livraison sert au calcul du réapprovisionnement.</li>
                 </ul>
                 """),
-            new("ventes", "Vendre : du devis à la facture", "fa-file-invoice", new[] { "/devis", "/commande_client", "/bonslivraison", "/factures/index", "/factures/create", "/factures/details", "/factures/edit", "/factures/pdf", "/avoirs", "/courriel", "/whatsapp" }, """
+            new("ventes", "Vendre : du devis à la facture", "fa-file-invoice", new[] { "/devis", "/commande_client", "/bonslivraison", "/comptoir", "/factures/index", "/factures/create", "/factures/details", "/factures/edit", "/factures/pdf", "/avoirs", "/courriel", "/whatsapp" }, """
                 <p>Chaque étape se crée en un clic depuis la précédente, sans ressaisir les lignes.</p>
                 <ol>
                   <li><strong>Devis</strong> (facultatif) : un devis accepté devient une commande.</li>
@@ -68,6 +68,7 @@
                   <li><strong>Bon de livraison</strong> : sort le stock ; on peut livrer en plusieurs fois.</li>
                   <li><strong>Facture</strong> : depuis un ou plusieurs bons de livraison, en direct, ou mensuelle (toutes les livraisons du mois d'un client). Une facture validée ne se modifie plus.</li>
                   <li><strong>Avoir</strong> : pour corriger une facture validée.</li>
+                  <li><strong>Comptoir</strong> : pour un client qui passe au dépôt. Scannez les articles (ou tapez une référence, un nom), choisissez espèces, carte ou chèque, encaissez : la facture est validée et réglée, le stock sort, la monnaie à rendre s'affiche. Le ticket 80 mm s'imprime aussitôt ; la facture A4 reste disponible. Pour une facture au nom d'une société, choisissez le client passager dans la liste.</li>
                 </ol>
                 <p>Dans la saisie, tapez quelques lettres ou scannez un code-barres pour ajouter une ligne ; passez la souris sur un prix pour voir d'où il vient (remise, promotion, prix dégressif, grille).</p>
                 """),
@@ -85,12 +86,13 @@
                 </ul>
                 <p>Règles appliquées, à confirmer avec votre comptable : promotion et prix dégressif ne se cumulent pas (le plus bas l'emporte) ; la remise du client s'ajoute.</p>
                 """),
-            new("encaissements", "Encaisser et suivre l'argent", "fa-money-bill-wave", new[] { "/factures/reglements", "/factures/echeancier", "/factures/relance", "/factures/portefeuille" }, """
+            new("encaissements", "Encaisser et suivre l'argent", "fa-money-bill-wave", new[] { "/factures/reglements", "/factures/echeancier", "/factures/relance", "/factures/portefeuille", "/banque" }, """
                 <ol>
                   <li><strong>Règlement</strong> : depuis la facture → Règlements ; espèces, virement, chèque ou traite ; un paiement partiel est accepté.</li>
                   <li><strong>Échéancier</strong> : les factures non soldées, par date d'échéance.</li>
                   <li><strong>Relances</strong> : les clients en retard ; un clic prépare la lettre, l'e-mail ou le message WhatsApp.</li>
                   <li><strong>Chèques et traites</strong> : en portefeuille → remis en banque → encaissé ou revenu impayé. Un impayé rouvre la dette du client.</li>
+                  <li><strong>Rapprochement bancaire</strong> (administrateur) : exportez le relevé depuis le site de la banque (Excel ou CSV avec Date, Libellé, Débit, Crédit) et importez-le. Les remises de chèques, virements reçus et paiements fournisseurs du même montant sont reliés tout seuls ; pour le reste, choisissez la pièce proposée ou indiquez « sans pièce » (frais, agios). En bas de page : ce que la banque n'a toujours pas passé.</li>
                 </ol>
                 """),
             new("achats", "Acheter", "fa-cart-flatbed", new[] { "/stock/reapprovisionnement", "/commande_fournisseur", "/goodsreceipt", "/achats" }, """
@@ -124,6 +126,7 @@
                   <li><strong>Objectifs</strong> : un montant HT par commercial et par mois, réalisé, reste et estimation de fin de mois ; « Reprendre les objectifs du mois précédent » évite de tout ressaisir.</li>
                   <li><strong>Ristournes</strong> : paliers de chiffre d'affaires annuel, ristourne gagnée par client, enregistrement de la ristourne accordée.</li>
                   <li><strong>Trésorerie</strong> : ce qui doit rentrer et sortir, semaine par semaine.</li>
+                  <li><strong>Visites</strong> : visites faites et prévues par commercial, comptes rendus, clients sans visite depuis plus de 30 jours (réglage dans Paramètres) ; « Prévoir » planifie une visite pour le commercial du client. Sur son téléphone, le commercial note le résultat dans la fiche du client ; une commande prise sur place compte comme visite.</li>
                 </ul>
                 """),
             new("administration", "Utilisateurs et journal", "fa-user-shield", new[] { "/utilisateurs", "/journal" }, """

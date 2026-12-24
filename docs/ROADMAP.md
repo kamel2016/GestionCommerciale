@@ -1263,3 +1263,62 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   bascule du thème et mémorisation ; Tab puis Entrée amène au contenu ; barre mobile à 320 px en arabe et en français.
 - **Non vérifié** : toutes les pages en mode sombre (≈ 120 pages ; les composants communs sont couverts, une page à
   styles propres peut garder une zone claire) ; contraste mesuré à l'outil (estimé à la main sur les couleurs principales).
+
+### S62 – Rapprochement bancaire (2026-12-24, branche `s62-rapprochement` créée depuis `main`)
+- Page **Pilotage → Rapprochement bancaire** (administrateur). Import du relevé en Excel (.xlsx) ou CSV : la ligne de titres
+  est cherchée (Date, Libellé, Débit/Crédit ou Montant, Référence) ; montants « 1 234,567 », « 1.234,567 », « (12,500) » ;
+  lignes de solde et de total ignorées. Réimporter le même relevé n'ajoute rien (empreinte unique).
+- Rapprochement **automatique** quand une seule pièce a le même montant au millime dans la fenêtre de dates, ou une seule
+  porte sa référence dans le libellé ; jamais quand une pièce convient à deux lignes. Pièces : **remise** de chèques/traites
+  (un crédit pour tout le bordereau), **règlement** client (virement, carte, espèces versées, effet encaissé hors remise),
+  **paiement fournisseur** (débit). Sinon : choix parmi les propositions, ou « sans pièce » avec un motif (frais, agios…).
+  « Défaire » remet la ligne à rapprocher. Chaque action est notée au journal.
+- **Pas encore vues en banque** : remises, virements reçus et paiements fournisseurs de plus de 15 jours, sur la période
+  des relevés importés, que la banque n'a pas passés.
+- **Migration** `S62RapprochementBancaire` : nouvelle table `LignesBanque` (aucune table existante modifiée) ;
+  script `docs/migrations/S62-rapprochement-bancaire.sql`.
+- **Supposé, à confirmer** : fenêtre de dates (pièce jusqu'à 15 jours avant ou 5 jours après l'opération bancaire) ;
+  format des relevés de vos banques (**information manquante** : un relevé réel exporté de votre banque, à me fournir
+  anonymisé, pour vérifier les noms de colonnes) ; versements d'espèces rapprochés règlement par règlement.
+- **Vérifié** : 9 tests (lecture des montants, CSV réel avec lignes de solde et de total, doublons, remise, virement,
+  paiement fournisseur, cas ambigu, sans pièce, défaire, pièces non vues, import par la page, refus au profil ventes) ;
+  navigateur : import d'un relevé CSV.
+
+### S63 – Visites des commerciaux (2026-12-24, branche `s63-visites` créée depuis `s62-rapprochement`)
+- **Téléphone du commercial** : nouvelle page **Mes visites** (Terrain) en français et en arabe : visites du jour et en retard,
+  visites de la semaine, clients **à revoir** avec bouton « Prévoir », derniers comptes rendus. Sur la fiche du client :
+  bloc **Visite** (résultat en un geste : commande prise, pas de besoin, client absent, paiement récupéré, réclamation,
+  prospection, autre ; compte rendu ; prochaine visite). Une **commande envoyée** du téléphone vaut visite faite
+  « Commande prise » (le compte rendu déjà saisi est conservé), y compris les commandes prises hors ligne (S49).
+- Une visite notée termine la visite prévue la plus ancienne, en retard ou prévue dans les 7 prochains jours.
+- **Bureau** : page **Pilotage → Visites** (administrateur) : chiffres du mois par commercial (visites faites, avec commande,
+  prévues en retard, clients à revoir), visites prévues sur 14 jours (annulables), comptes rendus des 30 derniers jours,
+  clients à revoir avec « Prévoir » (la visite va au commercial du client).
+- **Paramètre** `JoursSansVisite` (Paramètres, 30 jours par défaut, de 7 à 365) : seuil « client à revoir ».
+  Seuls les clients actifs ayant un commercial attribué sont concernés.
+- **Migration** `S63Visites` : table `Visites` + colonne `ParametresSociete.JoursSansVisite` (valeur 30 pour la fiche
+  existante) ; script `docs/migrations/S63-visites.sql`.
+- **Supposé, à confirmer** : la liste des résultats de visite, le seuil de 30 jours, la fenêtre de 7 jours. Pas de
+  géolocalisation (choix volontaire : vie privée et autorisation du téléphone ; à discuter si vous la voulez).
+- **Vérifié** : 2 tests (service complet ; parcours du commercial : périmètre, compte rendu, commande = visite, arabe,
+  page bureau réservée à l'administrateur) ; navigateur : téléphone en français et en arabe (aucun débordement), bureau.
+
+### S64 – Vente au comptoir (2026-12-24, branche `s64-comptoir` créée depuis `s63-visites`)
+- Page **Ventes → Comptoir** (administrateur et ventes) : champ article pour douchette, caméra, référence ou nom ; panier
+  (+/−, quantité, retirer) recalculé en direct par le serveur avec les règles de la facture directe (grille, prix dégressifs,
+  promotions, remise du client, TVA, FODEC, timbre). Paiement espèces (montants rapides, monnaie à rendre), carte, chèque (n°).
+- **Encaisser** = facture directe créée, **validée** (numéro, sortie de stock) et **réglée** en totalité. Refus (stock
+  insuffisant, paramètres société incomplets) : le brouillon est supprimé, rien ne reste, le panier reste à l'écran.
+  Espèces au-delà du seuil d'alerte (Paramètres) : case de confirmation, comme pour les règlements.
+- **Client** : « Client comptoir » (passager, créé à la première vente, retenu dans `ParametresSociete.ClientComptoirId`)
+  ou un client passager existant (facture à son nom et à son matricule).
+- **Ticket 80 mm** imprimable (`/Comptoir/Ticket/{id}`, impression lancée à l'ouverture), facture A4 toujours disponible.
+  Résumé du jour en haut de page (nombre, total, espèces / carte / chèques).
+- **Migration** `S64Comptoir` : colonnes `Factures.VenteComptoir`, `Factures.EspecesRecues` (decimal 18,3),
+  `ParametresSociete.ClientComptoirId` ; aucune donnée modifiée ; script `docs/migrations/S64-comptoir.sql`.
+- **Supposé, à confirmer** : une vente au comptoir donne une **facture** (et non un simple ticket) avec timbre fiscal, comme la
+  facture directe — à valider avec le comptable ; un seul mode de paiement par vente ; pas de remise manuelle à la caisse ;
+  pas encore de clôture de caisse (fond de caisse, écart).
+- **Vérifié** : 2 tests (calcul, refus sans écriture, stock, monnaie, seuil espèces, client comptoir unique, résumé du jour,
+  page, ticket, panier conservé après erreur, refus au profil stock) ; navigateur : douchette simulée, recherche par nom,
+  erreur de stock, encaissement, ticket, aucun débordement sur téléphone.

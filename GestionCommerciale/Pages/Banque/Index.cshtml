@@ -1,0 +1,184 @@
+﻿@page
+@model GestionCommerciale.Pages.Banque.IndexModel
+@using System.Globalization
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Rapprochement bancaire";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string Mt(decimal m) => (m > 0 ? "+" : "") + FormatMontants.Dinars(m);
+    var onglets = new[] { ("a-rapprocher", $"À rapprocher ({Model.ARapprocher.Nb})"), ("rapprochees", $"Rapprochées ({Model.NbRapprochees})"), ("sans-piece", $"Sans pièce ({Model.NbSansPiece})"), ("toutes", "Toutes") };
+}
+<header class="page-head">
+    <div>
+        <h1>Rapprochement bancaire</h1>
+        <p class="page-sous-titre">Importez le relevé de votre banque : chaque opération est reliée à sa remise de chèques, son règlement client ou son paiement fournisseur.</p>
+    </div>
+</header>
+
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div> }
+
+<div class="banque-haut">
+    <section class="panel" aria-labelledby="titre-import">
+        <div class="panel-head"><h2 id="titre-import">Importer un relevé</h2></div>
+        <div class="panel-body">
+            <form method="post" asp-page-handler="Importer" enctype="multipart/form-data" class="row g-2 align-items-end">
+                <div class="col-sm-5">
+                    <label for="compteImport" class="form-label">Compte</label>
+                    <input id="compteImport" name="compteImport" class="form-control" list="comptes-connus" maxlength="60" required value="@(Model.Compte ?? Model.Comptes.FirstOrDefault())" placeholder="Par exemple : BIAT courant" />
+                    <datalist id="comptes-connus">@foreach (var c in Model.Comptes) { <option value="@c"></option> }</datalist>
+                </div>
+                <div class="col-sm-7">
+                    <label for="fichier" class="form-label">Relevé (Excel ou CSV)</label>
+                    <input id="fichier" name="fichier" type="file" class="form-control" accept=".xlsx,.csv,.txt" required />
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-file-import" aria-hidden="true"></i>Importer et rapprocher</button>
+                    <span class="form-text m-0">Le fichier doit avoir une ligne de titres : Date, Libellé, Débit et Crédit (ou Montant). Réimporter un relevé n'ajoute pas de doublons.</span>
+                </div>
+            </form>
+        </div>
+    </section>
+    <section class="kpis banque-kpis" aria-label="Avancement">
+        <div class="kpi">
+            <div class="kpi-libelle">À rapprocher</div>
+            <div class="kpi-valeur @(Model.ARapprocher.Nb > 0 ? "texte-baisse" : "")">@Model.ARapprocher.Nb</div>
+            <div class="kpi-note">@(Model.ARapprocher.Nb > 0 ? $"solde net {Mt(Model.ARapprocher.Somme)} DT" : "tout est justifié")</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-libelle">Rapprochées</div>
+            <div class="kpi-valeur">@Model.NbRapprochees</div>
+            <div class="kpi-note">@Model.NbSansPiece sans pièce (frais, agios…)</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-libelle">Pas encore vues en banque</div>
+            <div class="kpi-valeur @(Model.NonVues.Count > 0 ? "texte-baisse" : "")">@Model.NonVues.Count</div>
+            <div class="kpi-note">@(Model.NonVues.Count > 0 ? "pièces de plus de 15 jours, voir en bas" : "aucune anomalie")</div>
+        </div>
+    </section>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <nav class="segments" aria-label="Filtrer les opérations">
+        @foreach (var (cle, libelle) in onglets)
+        {
+            <a class="segment" href="?Vue=@cle@(Model.Compte != null ? "&Compte=" + Uri.EscapeDataString(Model.Compte) : "")" aria-current="@(Model.Vue == cle ? "page" : null)">@libelle</a>
+        }
+    </nav>
+    <div class="d-flex gap-2 align-items-center">
+        @if (Model.Comptes.Count > 1)
+        {
+            <form method="get" class="d-flex gap-2">
+                <input type="hidden" name="Vue" value="@Model.Vue" />
+                <label for="filtre-compte" class="visually-hidden">Compte</label>
+                <select id="filtre-compte" name="Compte" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tous les comptes</option>
+                    @foreach (var c in Model.Comptes) { <option value="@c" selected="@(c == Model.Compte)">@c</option> }
+                </select>
+            </form>
+        }
+        @if (Model.ARapprocher.Nb > 0)
+        {
+            <form method="post" asp-page-handler="Auto" asp-route-Vue="@Model.Vue" asp-route-Compte="@Model.Compte">
+                <button type="submit" class="btn btn-secondary btn-sm"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>Relancer le rapprochement automatique</button>
+            </form>
+        }
+    </div>
+</div>
+
+<section class="tableau">
+    @if (Model.Lignes.Count == 0)
+    {
+        <div class="vide">
+            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+            <div class="vide-titre">@(Model.Vue == "a-rapprocher" && Model.Comptes.Count > 0 ? "Tout est rapproché" : "Aucune opération")</div>
+            <p class="text-muted mb-0">@(Model.Comptes.Count == 0 ? "Exportez le relevé depuis le site de votre banque, puis importez-le ci-dessus." : "")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle banque-table">
+                <thead><tr><th scope="col">Date</th><th scope="col">Opération</th><th scope="col" class="text-end">Montant (DT)</th><th scope="col">Pièce</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@l.Date.ToString("dd/MM/yyyy", fr)</td>
+                            <td>
+                                <div>@l.Libelle</div>
+                                <div class="small text-muted">@l.Compte@(l.Reference != null ? " · réf. " + l.Reference : "")</div>
+                            </td>
+                            <td class="text-end text-nowrap fw-semibold @(l.Montant > 0 ? "texte-hausse" : "")">@Mt(l.Montant)</td>
+                            <td class="banque-piece">
+                                @if (l.Statut == StatutLigneBanque.Rapprochee)
+                                {
+                                    <span class="statut statut-ok">@(l.Automatique ? "Auto" : "Pointée")</span>
+                                    <span>@Model.Pieces.GetValueOrDefault(l.Id)</span>
+                                    <form method="post" asp-page-handler="Defaire" asp-route-id="@l.Id" asp-route-Vue="@Model.Vue" asp-route-Compte="@Model.Compte" class="d-inline"><button type="submit" class="btn btn-link btn-sm">Défaire</button></form>
+                                }
+                                else if (l.Statut == StatutLigneBanque.Ignoree)
+                                {
+                                    <span class="statut statut-neutre">Sans pièce</span>
+                                    <span>@l.Commentaire</span>
+                                    <form method="post" asp-page-handler="Defaire" asp-route-id="@l.Id" asp-route-Vue="@Model.Vue" asp-route-Compte="@Model.Compte" class="d-inline"><button type="submit" class="btn btn-link btn-sm">Défaire</button></form>
+                                }
+                                else
+                                {
+                                    var cands = Model.Candidats.GetValueOrDefault(l.Id) ?? [];
+                                    @if (cands.Count == 0)
+                                    {
+                                        <div class="small text-muted mb-1">Aucune pièce du même montant autour de cette date.</div>
+                                    }
+                                    @foreach (var c in cands.Take(4))
+                                    {
+                                        <form method="post" asp-page-handler="Rapprocher" asp-route-id="@l.Id" asp-route-cle="@c.Cle" asp-route-Vue="@Model.Vue" asp-route-Compte="@Model.Compte" class="banque-candidat">
+                                            <span>@c.Libelle <span class="text-muted small">du @c.Date.ToString("dd/MM", fr)@(c.ReferenceTrouvee ? ", référence retrouvée" : "")</span></span>
+                                            <button type="submit" class="btn btn-secondary btn-sm">Rapprocher</button>
+                                        </form>
+                                    }
+                                    <details class="banque-sans-piece">
+                                        <summary>Sans pièce (frais, agios…)</summary>
+                                        <form method="post" asp-page-handler="SansPiece" asp-route-id="@l.Id" asp-route-Vue="@Model.Vue" asp-route-Compte="@Model.Compte" class="d-flex gap-2 mt-1">
+                                            <label for="motif-@l.Id" class="visually-hidden">Nature de l'opération</label>
+                                            <input id="motif-@l.Id" name="commentaire" class="form-control form-control-sm" list="motifs-banque" maxlength="250" required placeholder="Frais bancaires" />
+                                            <button type="submit" class="btn btn-secondary btn-sm">Valider</button>
+                                        </form>
+                                    </details>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Total > Model.Lignes.Count)
+        {
+            <div class="pied-liste small text-muted">Les @Model.Lignes.Count opérations les plus récentes sur @Model.Total.</div>
+        }
+    }
+</section>
+<datalist id="motifs-banque">
+    <option value="Frais bancaires"></option><option value="Agios"></option><option value="Commission"></option>
+    <option value="Virement entre comptes"></option><option value="Prélèvement CNSS"></option><option value="Impôts et taxes"></option><option value="Salaires"></option>
+</datalist>
+
+@if (Model.NonVues.Count > 0)
+{
+    <section class="tableau mt-3" aria-labelledby="titre-non-vues">
+        <div class="panel-head"><h2 id="titre-non-vues">Pas encore vues en banque</h2></div>
+        <p class="small text-muted px-3 pt-2 mb-0">Remises, virements et paiements fournisseurs de plus de 15 jours, sur la période des relevés importés, que la banque n'a pas encore passés : remise oubliée, chèque égaré, virement annoncé mais pas reçu ?</p>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th scope="col">Date</th><th scope="col">Pièce</th><th scope="col" class="text-end">Montant (DT)</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.NonVues)
+                    {
+                        <tr><td>@p.Date.ToString("dd/MM/yyyy", fr)</td><td>@p.Libelle</td><td class="text-end">@Mt(p.Montant)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

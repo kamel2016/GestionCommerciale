@@ -1,0 +1,137 @@
+﻿@page
+@model GestionCommerciale.Pages.Pilotage.VisitesModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Visites des commerciaux";
+    var fr = new System.Globalization.CultureInfo("fr-FR");
+    var mois = Model.Debut.ToString("MMMM yyyy", fr);
+    var demain = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="/Pilotage/Commissions" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Commerciaux</a>
+        <h1>Visites des commerciaux</h1>
+        <p class="page-sous-titre">Les commerciaux notent leurs visites sur leur téléphone (Terrain › Mes visites). Une commande prise sur place compte comme visite.</p>
+    </div>
+    <form method="get" class="page-actions d-flex align-items-center gap-2">
+        <label for="Commercial" class="form-label mb-0">Commercial</label>
+        <select id="Commercial" name="Commercial" class="form-select w-auto" onchange="this.form.submit()">
+            <option value="">Tous</option>
+            @foreach (var c in Model.Commerciaux) { <option value="@c.Id" selected="@(Model.Commercial == c.Id)">@c.Nom</option> }
+        </select>
+        <noscript><button class="btn btn-secondary">Voir</button></noscript>
+    </form>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+
+@if (Model.Stats.Count == 0)
+{
+    <div class="vide"><p class="vide-titre">Aucun commercial</p><p>Créez d'abord vos commerciaux dans <a asp-page="/Pilotage/Commissions">Commerciaux</a> et attribuez-leur des clients.</p></div>
+}
+else
+{
+    <section class="panel mb-4" aria-labelledby="titre-stats">
+        <div class="panel-head"><h2 class="h6 mb-0" id="titre-stats">@char.ToUpper(mois[0])@mois[1..]</h2></div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th scope="col">Commercial</th><th scope="col" class="text-end">Visites faites</th><th scope="col" class="text-end">Avec commande</th><th scope="col" class="text-end">Prévues en retard</th><th scope="col" class="text-end">Clients à revoir</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model.Stats)
+                    {
+                        <tr>
+                            <th scope="row"><a asp-route-Commercial="@s.CommercialId">@s.Nom</a></th>
+                            <td class="text-end">@s.Faites</td>
+                            <td class="text-end">@s.AvecCommande@(s.TauxCommande is decimal t ? $" ({t:0} %)" : "")</td>
+                            <td class="text-end @(s.PrevuesEnRetard > 0 ? "texte-baisse" : "")">@s.PrevuesEnRetard</td>
+                            <td class="text-end">@s.AVisiter</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="grille-visites">
+        <section class="panel" aria-labelledby="titre-prevues">
+            <div class="panel-head"><h2 class="h6 mb-0" id="titre-prevues">Prévues (14 prochains jours et en retard)</h2></div>
+            @if (Model.Prevues.Count == 0) { <p class="panel-body text-muted mb-0">Aucune visite prévue.</p> }
+            else
+            {
+                <ul class="liste-visites">
+                    @foreach (var v in Model.Prevues)
+                    {
+                        <li class="d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <a asp-page="/ClientDetails" asp-route-id="@v.ClientId" class="fw-semibold">@v.Client</a>
+                                <div class="small text-muted">@v.Commercial@(v.Ville != null ? " · " + v.Ville : "")</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="statut @(v.DatePrevue < DateTime.Today ? "statut-attente" : "statut-info")">@v.DatePrevue.ToString("ddd dd/MM", fr)</span>
+                                <form method="post" asp-page-handler="Annuler" asp-route-id="@v.Id" asp-route-Commercial="@Model.Commercial">
+                                    <button type="submit" class="btn btn-sm btn-secondary" aria-label="Annuler la visite chez @v.Client" title="Annuler"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="titre-faites">
+            <div class="panel-head"><h2 class="h6 mb-0" id="titre-faites">Comptes rendus (30 derniers jours)</h2></div>
+            @if (Model.Faites.Count == 0) { <p class="panel-body text-muted mb-0">Aucune visite notée.</p> }
+            else
+            {
+                <ul class="liste-visites">
+                    @foreach (var v in Model.Faites)
+                    {
+                        <li>
+                            <div class="d-flex justify-content-between gap-2 flex-wrap">
+                                <a asp-page="/ClientDetails" asp-route-id="@v.ClientId" class="fw-semibold">@v.Client</a>
+                                <span class="small text-muted">@v.DateVisite?.ToString("dd/MM HH:mm") · @v.Commercial</span>
+                            </div>
+                            <span class="statut @(v.Resultat == ResultatVisite.Commande ? "statut-ok" : "statut-neutre")">@v.Resultat?.Libelle()</span>
+                            @if (v.Commande != null) { <a asp-page="/Commande_Client/Details" asp-route-id="@v.CommandeId" class="small ms-1">@v.Commande</a> }
+                            @if (v.CompteRendu != null) { <p class="mb-0 mt-1 small" dir="auto">@v.CompteRendu</p> }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <section class="panel mt-4" aria-labelledby="titre-revoir">
+        <div class="panel-head"><h2 class="h6 mb-0" id="titre-revoir">Clients à revoir <span class="text-muted fw-normal">· sans visite depuis @Model.Jours jours et rien de prévu (réglage dans Paramètres)</span></h2></div>
+        @if (Model.AVisiter.Count == 0) { <p class="panel-body text-muted mb-0">Tous les clients attribués ont été vus récemment ou ont une visite prévue.</p> }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th scope="col">Client</th><th scope="col">Commercial</th><th scope="col">Dernière visite</th><th scope="col"><span class="visually-hidden">Prévoir</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.AVisiter.Take(100))
+                        {
+                            <tr>
+                                <th scope="row"><a asp-page="/ClientDetails" asp-route-id="@c.ClientId">@c.Nom</a><div class="small text-muted fw-normal">@c.Code@(c.Ville != null ? " · " + c.Ville : "")</div></th>
+                                <td>@c.Commercial</td>
+                                <td>@(c.DerniereVisite == null ? "Jamais" : $"{c.DerniereVisite:dd/MM/yyyy} (il y a {c.Jours} j)")</td>
+                                <td>
+                                    <form method="post" asp-page-handler="Planifier" asp-route-clientId="@c.ClientId" asp-route-Commercial="@Model.Commercial" class="d-flex gap-2 justify-content-end">
+                                        <label for="d-@c.ClientId" class="visually-hidden">Date de visite chez @c.Nom</label>
+                                        <input id="d-@c.ClientId" type="date" name="date" value="@demain" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-auto" required />
+                                        <button type="submit" class="btn btn-sm btn-secondary">Prévoir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.AVisiter.Count > 100) { <p class="panel-body small text-muted mb-0">100 premiers sur @Model.AVisiter.Count.</p> }
+        }
+    </section>
+}
