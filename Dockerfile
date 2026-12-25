@@ -3,7 +3,7 @@
 # Variables à donner au conteneur (jamais dans ce fichier) : voir docs/exploitation/installation.md, partie « Docker / Render ».
 
 # --- Étape 1 : compilation et publication de l'APPLICATION SEULE (le projet de tests n'entre pas dans l'image) ---
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY GestionCommerciale/GestionCommerciale.csproj GestionCommerciale/
 RUN dotnet restore GestionCommerciale/GestionCommerciale.csproj
@@ -14,7 +14,7 @@ COPY docs/migrations/ docs/migrations/
 RUN dotnet publish GestionCommerciale/GestionCommerciale.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 # --- Étape 2 : image d'exécution ---
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 # Aucun paquet système à ajouter : QuestPDF embarque ses polices (Lato) dans les PDF [vérifié : facture produite dans ce conteneur].
 WORKDIR /app
 COPY --from=build /app/publish .
