@@ -1,0 +1,179 @@
+﻿@page "{id:int}"
+@model GestionCommerciale.Pages.Achats.Importations.DetailsModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@using GestionCommerciale.Services
+@{
+    var d = Model.Dossier;
+    ViewData["Title"] = "Dossier d'importation " + d.Numero;
+    var brouillon = d.Statut == StatutDossierImport.Brouillon;
+    var devise = d.Devise?.Code ?? "DT";
+    var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    string Coef(decimal c) => c.ToString("0.0000", fr);
+    string Q(decimal v) => v.ToString("#,##0.###", fr);
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Dossiers d'importation</a>
+        <div class="text-muted small">Dossier d'importation</div>
+        <h1>@d.Numero <span class="statut @(brouillon ? "statut-attente" : "statut-ok") align-middle">@(brouillon ? "Brouillon" : "Clôturé")</span></h1>
+    </div>
+    <div class="page-actions">
+        @if (brouillon)
+        {
+            <a asp-page="Edit" asp-route-id="@d.Id" class="btn btn-primary"><i class="fa-solid fa-pen" aria-hidden="true"></i>Modifier</a>
+        }
+        <a asp-page-handler="Excel" asp-route-id="@d.Id" class="btn btn-secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>Excel</a>
+        <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i>Imprimer</button>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreur) { <div class="alert alert-danger" role="alert">@erreur</div> }
+@if (!Model.Calcul.Succes && brouillon) { <div class="alert alert-warning" role="alert">Calcul incomplet : @Model.Calcul.Erreur</div> }
+
+<div class="kpis">
+    <div class="kpi"><div class="kpi-libelle">Valeur des marchandises</div><div class="kpi-valeur">@FormatMontants.Dinars(Model.Calcul.TotalValeur) <small>DT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Charges</div><div class="kpi-valeur">@FormatMontants.Dinars(Model.Calcul.TotalCharges) <small>DT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Droits et taxes</div><div class="kpi-valeur">@FormatMontants.Dinars(Model.Calcul.TotalDroits) <small>DT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Coût de revient HT</div><div class="kpi-valeur">@FormatMontants.Dinars(Model.Calcul.TotalCoutRevient) <small>DT</small></div></div>
+    <div class="kpi"><div class="kpi-libelle">Coefficient</div><div class="kpi-valeur">@Coef(Model.Calcul.Coefficient)</div></div>
+</div>
+
+<section class="panel mt-3">
+    <div class="panel-body">
+        <dl class="infos">
+            <dt>Date</dt><dd>@d.Date.ToString("dd/MM/yyyy")</dd>
+            <dt>Fournisseur</dt><dd>@if (d.Fournisseur != null) {<a asp-page="/Fournisseurs/Details" asp-route-id="@d.FournisseurId">@d.Fournisseur.Nom</a>} else {<text>–</text>}</dd>
+            <dt>Provenance</dt><dd>@(d.Provenance ?? "–")</dd>
+            <dt>Mode de chargement</dt><dd>@(d.ModeChargement ?? "–")</dd>
+            <dt>Déclaration en douane</dt><dd>@(d.ReferenceDouane ?? "–")</dd>
+            <dt>Devise</dt><dd>@(d.Devise == null ? "Dinar (TND)" : $"{d.Devise.Code}, cours {d.TauxChange.ToString("0.######", fr)} DT")</dd>
+            @if (!brouillon) {<dt>Clôturé</dt><dd>le @d.DateCloture?.ToString("dd/MM/yyyy à HH:mm") @(d.CloturePar != null ? "par " + d.CloturePar : "")</dd>}
+            @if (Model.Receptions.Count > 0) {<dt>Repris par</dt><dd>@string.Join(", ", Model.Receptions)</dd>}
+        </dl>
+        @if (!string.IsNullOrEmpty(d.Commentaire)) {<p class="mb-0 mt-2"><strong>Commentaire :</strong> @d.Commentaire</p>}
+    </div>
+</section>
+
+<section class="panel mt-3">
+    <div class="panel-head"><h2 class="h6 mb-0">Coût de revient par article</h2></div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 cartes-mobile">
+            <thead>
+                <tr>
+                    <th>Article</th><th class="text-end">Qté</th><th class="text-end">Prix (@devise)</th><th class="text-end">Valeur (DT)</th>
+                    <th>NGP</th><th class="text-end">Charges</th><th class="text-end">Droits et taxes</th>
+                    <th class="text-end">Coût de revient</th><th class="text-end">Coût unitaire</th><th class="text-end">Coef.</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in d.Lignes)
+                {
+                    <tr>
+                        <td>
+                            <a asp-page="/Articles/Details" asp-route-id="@l.ArticleId">@l.Article?.Libelle</a>
+                            <div class="small text-muted">@Q(l.PoidsKg) kg · @Q(l.VolumeM3) m³@(l.CommandeFournisseur != null ? " · " + l.CommandeFournisseur.NumeroCommande : "")</div>
+                        </td>
+                        <td class="text-end">@l.Quantite</td>
+                        <td class="text-end">@FormatMontants.Dinars(l.PrixUnitaireDevise)</td>
+                        <td class="text-end">@FormatMontants.Dinars(l.ValeurTnd)</td>
+                        <td>@(l.CodeNgp ?? "–") <span class="small text-muted">@l.TauxDroits.ToString("0.###", fr) %</span></td>
+                        <td class="text-end">@FormatMontants.Dinars(l.PartCharges)</td>
+                        <td class="text-end">@FormatMontants.Dinars(l.Droits)</td>
+                        <td class="text-end">@FormatMontants.Dinars(l.CoutRevientTotal)</td>
+                        <td class="text-end fw-semibold">@FormatMontants.Dinars(l.CoutRevientUnitaire)</td>
+                        <td class="text-end fw-semibold">@Coef(l.Coefficient)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="pied-import">
+                <tr class="fw-bold">
+                    <td colspan="3">Total</td>
+                    <td class="text-end">@FormatMontants.Dinars(Model.Calcul.TotalValeur)</td>
+                    <td></td>
+                    <td class="text-end">@FormatMontants.Dinars(Model.Calcul.TotalCharges)</td>
+                    <td class="text-end">@FormatMontants.Dinars(Model.Calcul.TotalDroits)</td>
+                    <td class="text-end">@FormatMontants.Dinars(Model.Calcul.TotalCoutRevient)</td>
+                    <td></td>
+                    <td class="text-end">@Coef(Model.Calcul.Coefficient)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+<div class="grille-2 mt-3">
+    <section class="panel">
+        <div class="panel-head"><h2 class="h6 mb-0">Charges</h2></div>
+        @if (d.Charges.Count == 0)
+        {
+            <div class="panel-body text-muted">Aucune charge saisie.</div>
+        }
+        else
+        {
+            <table class="table align-middle mb-0 cartes-mobile">
+                <thead><tr><th>Charge</th><th>Calcul</th><th class="text-end">Total réparti</th></tr></thead>
+                <tbody>
+                    @foreach (var c in d.Charges)
+                    {
+                        <tr>
+                            <td>@c.Libelle @if (c.EntreValeurDouane) {<span class="statut statut-info ms-1" title="Entre dans la valeur en douane">Douane</span>}</td>
+                            <td class="small">
+                                @if (c.Nature == NatureCharge.Fixe) {<text>Fixe, @FormatMontants.Dinars(c.Montant) DT réparti selon @CoutRevientImport.NomAvecArticle(c.Cle)</text>}
+                                else {<text>Variable, @c.Montant.ToString("0.###", fr) @CoutRevientImport.UniteVariable(c.Cle)</text>}
+                            </td>
+                            <td class="text-end">@FormatMontants.Dinars(Model.Calcul.MontantParCharge.FirstOrDefault(x => x.Key.Id == c.Id).Value)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2 class="h6 mb-0">Droits et taxes par code NGP</h2></div>
+        <table class="table align-middle mb-0 cartes-mobile">
+            <thead><tr><th>Code NGP</th><th class="text-end">Valeur en douane</th><th class="text-end">Taux</th><th class="text-end">Droits et taxes</th></tr></thead>
+            <tbody>
+                @foreach (var n in Model.ParNgp)
+                {
+                    <tr><td>@n.Code</td><td class="text-end">@FormatMontants.Dinars(n.ValeurDouane)</td><td class="text-end">@n.Taux.ToString("0.###", fr) %</td><td class="text-end">@FormatMontants.Dinars(n.Droits)</td></tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<section class="panel bloc-form mt-3 no-print">
+    @if (brouillon)
+    {
+        <h2>Clôturer le dossier</h2>
+        <p class="mb-2">Quand toutes les charges sont connues, clôturez le dossier : les coûts sont figés et la réception des commandes fournisseur liées reprendra ce coût de revient (le coût moyen du stock aussi).</p>
+        <form method="post" asp-page-handler="Cloturer" asp-route-id="@d.Id" class="d-flex flex-wrap gap-3 align-items-center">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="majPrixAchat" value="true" id="majPrixAchat" checked="@Model.PrixAchatParDefaut" />
+                <label class="form-check-label" for="majPrixAchat">Mettre à jour le prix d'achat des articles avec leur coût de revient</label>
+            </div>
+            <button type="submit" class="btn btn-primary" @(Model.Calcul.Succes ? "" : "disabled")><i class="fa-solid fa-lock" aria-hidden="true"></i>Clôturer</button>
+        </form>
+        <form method="post" asp-page-handler="Supprimer" asp-route-id="@d.Id" class="mt-3" onsubmit="return confirm('Supprimer ce dossier brouillon ?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fa-solid fa-trash" aria-hidden="true"></i>Supprimer le brouillon</button>
+        </form>
+    }
+    else
+    {
+        <h2>Dossier clôturé</h2>
+        @if (Model.Receptions.Count > 0)
+        {
+            <p class="mb-0">Ce coût a déjà servi à valoriser le stock (@string.Join(", ", Model.Receptions)) : le dossier ne peut plus être rouvert.</p>
+        }
+        else
+        {
+            <p class="mb-2">Aucune réception n'a encore repris ce coût : vous pouvez rouvrir le dossier pour le corriger.</p>
+            <form method="post" asp-page-handler="Rouvrir" asp-route-id="@d.Id">
+                <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-lock-open" aria-hidden="true"></i>Rouvrir</button>
+            </form>
+        }
+    }
+</section>

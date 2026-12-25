@@ -45,6 +45,11 @@ namespace GestionCommerciale.Data
         public DbSet<TauxTva> TauxTva { get; set; }
         public DbSet<Reglement> Reglements { get; set; }
         public DbSet<FactureAchat> FacturesAchat { get; set; }               // S36
+        public DbSet<DossierImport> DossiersImport { get; set; }             // S70
+        public DbSet<LigneDossierImport> LignesDossierImport { get; set; }
+        public DbSet<ChargeDossierImport> ChargesDossierImport { get; set; }
+        public DbSet<CodeNgp> CodesNgp { get; set; }
+        public DbSet<TauxNgpProvenance> TauxNgpProvenances { get; set; }
         public DbSet<Depot> Depots { get; set; }                             // S37
         public DbSet<StockDepot> StocksDepot { get; set; }                   // S37
         public DbSet<TransfertStock> TransfertsStock { get; set; }           // S37
@@ -343,6 +348,31 @@ namespace GestionCommerciale.Data
             });
             modelBuilder.Entity<BonReception>().HasOne(b => b.FactureAchat).WithMany(f => f.BonsReception)
                 .HasForeignKey(b => b.FactureAchatId).OnDelete(DeleteBehavior.Restrict);
+
+            // ── S70 : dossiers d'importation ─────────────────
+            modelBuilder.Entity<DossierImport>(e =>
+            {
+                e.HasIndex(d => d.Numero).IsUnique();
+                e.HasIndex(d => new { d.Statut, d.Date });
+                e.HasOne(d => d.Fournisseur).WithMany().HasForeignKey(d => d.FournisseurId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(d => d.Devise).WithMany().HasForeignKey(d => d.DeviseId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<LigneDossierImport>(e =>
+            {
+                e.HasOne(l => l.DossierImport).WithMany(d => d.Lignes).HasForeignKey(l => l.DossierImportId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(l => l.Article).WithMany().HasForeignKey(l => l.ArticleId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(l => l.CommandeFournisseur).WithMany().HasForeignKey(l => l.CommandeFournisseurId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(l => new { l.CommandeFournisseurId, l.ArticleId });
+            });
+            modelBuilder.Entity<ChargeDossierImport>().HasOne(c => c.DossierImport).WithMany(d => d.Charges)
+                .HasForeignKey(c => c.DossierImportId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<CodeNgp>().HasIndex(n => n.Code).IsUnique();
+            modelBuilder.Entity<TauxNgpProvenance>(e =>
+            {
+                e.HasOne(t => t.CodeNgp).WithMany(n => n.Provenances).HasForeignKey(t => t.CodeNgpId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(t => new { t.CodeNgpId, t.Provenance }).IsUnique();
+            });
+            modelBuilder.Entity<LigneBonReception>().HasIndex(l => l.DossierImportId);
 
             // ── S35 : portefeuille des effets ────────────────
             modelBuilder.Entity<Reglement>().HasIndex(r => new { r.Etat, r.DateEcheance });

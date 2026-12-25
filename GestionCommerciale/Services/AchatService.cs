@@ -424,6 +424,13 @@ namespace GestionCommerciale.Services
             // 2. Coût de revient (S36) : prix de la ligne + part des frais d'approche au prorata du montant HT.
             if (fraisApproche != null) bon.FraisApproche = CalculTotaux.Arrondir(fraisApproche.Value);
             var couts = CoutsDeRevient(bon.Lignes.ToList(), bon.FraisApproche);
+            // S70 : un dossier d'importation clôturé pour cette commande donne le coût de revient (charges et droits compris).
+            var coutsImport = await DossierImportService.CoutsPourCommandeAsync(_context, commande.Id);
+            foreach (var ligne in bon.Lignes)
+            {
+                ligne.DossierImportId = null;
+                if (coutsImport.TryGetValue(ligne.ArticleId, out var ci)) { couts[ligne] = ci.Cout; ligne.DossierImportId = ci.DossierId; }
+            }
             var suivrePrix = await _context.ParametresSociete.Select(p => p.PrixAchatSuitDerniereReception).FirstOrDefaultAsync();
 
             // 3. Entrées en stock (coût moyen pondéré recalculé) et cumul des quantités reçues.

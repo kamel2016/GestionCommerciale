@@ -1403,3 +1403,34 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   revue visuelle des captures ; 84 pages du menu sans erreur ; suites SQLite 1266 / PostgreSQL 100 réussis.
 - **Non vérifié** : rendu sur un vrai iPhone (le zoom automatique de Safari ne se reproduit pas dans le navigateur de test).
 - **Reste** : champ « Remise » de la nouvelle commande client un peu étroit à 320 px (83 px, lisible).
+
+### S70 – Coût de revient des importations (2026-12-25, branche `s70-cout-revient-import` créée depuis `main`)
+Demande d'un utilisateur (grossiste importateur) : coefficient de coût de revient calculé à partir de charges fixes et
+variables, pour obtenir le prix d'achat importation HT. Ses réponses : répartition par valeur, poids, volume ou quantité
+selon l'opération (voitures → valeur, marbre et carrelage → poids) ; une répartition par opération d'importation (conteneur,
+palettes, cartons) ; droits et taxes par code NGP selon la nature et la provenance ; but : connaître le vrai coût. Tout est paramétrable.
+- **Dossier d'importation** (Achats → Importations) : articles (saisis ou repris d'une commande fournisseur), prix dans la
+  devise de l'achat et cours de l'opération, poids, volume, code NGP ; charges **fixes** (montant total réparti selon valeur,
+  poids, volume ou quantité) ou **variables** (% de la valeur, ou DT par kg, par m³, par unité) ; case « valeur en douane ».
+  Calcul en direct à la saisie, recalculé par le serveur ; fiche avec coût unitaire et coefficient par article, détail des
+  charges, droits par code NGP, export Excel, impression.
+- **Nomenclature NGP** : codes, taux de droits et taxes non récupérables, taux particulier par provenance. Aucun taux fourni.
+- **Fiche article** : code NGP, poids et volume unitaires (proposés dans les dossiers).
+- **Clôture** : coûts figés ; option « mettre à jour le prix d'achat des articles ». La validation d'une réception d'une
+  commande liée reprend le coût du dossier (au lieu du prix + frais d'approche du bon), donc le coût moyen du stock aussi.
+  Un dossier déjà repris par une réception ne peut plus être rouvert.
+- **Paramètre** : répartition proposée pour une nouvelle charge (Société → Achats).
+- **Migration** : 5 tables (`DossiersImport`, `LignesDossierImport`, `ChargesDossierImport`, `CodesNgp`,
+  `TauxNgpProvenances`) et 5 colonnes ajoutées (`Articles.CodeNgp`, `PoidsUnitaireKg`, `VolumeUnitaireM3`,
+  `LignesBonReception.DossierImportId`, `ParametresSociete.CleRepartitionImport`) ; rien de supprimé ni modifié ;
+  script `docs/migrations/S70-importations.sql`, appliqué au démarrage (Base__MigrationAuto).
+- **Vérifié** : calcul testé sur un exemple fait à la main (4 charges, 2 codes NGP) et répartitions justes au millime ;
+  parcours complet sur PostgreSQL local (saisie, fiche, clôture, réouverture, reprise à la réception) ; aperçu en direct
+  identique au calcul du serveur ; écrans contrôlés à 320, 390 et 1366 px ; tests SQLite 1274 / PostgreSQL 100 réussis.
+- **Supposé, à confirmer (comptable ou transitaire)** :
+  - un seul taux « droits et taxes non récupérables » par code NGP (droit de douane, droit de consommation… cumulés) ;
+    la TVA payée à l'importation, récupérable, n'entre pas dans le coût ;
+  - les droits se calculent sur la valeur en douane = valeur des marchandises + charges cochées (souvent fret et assurance) ;
+  - les montants des charges sont saisis en dinars ;
+  - coefficient = coût de revient ÷ valeur d'achat convertie en dinars ;
+  - une réception validée **avant** la clôture du dossier n'est pas revalorisée (seules les réceptions suivantes reprennent le coût).

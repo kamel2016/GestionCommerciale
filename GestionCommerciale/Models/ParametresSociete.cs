@@ -259,6 +259,10 @@ namespace GestionCommerciale.Models
         [Display(Name = "Mettre à jour le prix d'achat des articles à chaque réception")]
         public bool PrixAchatSuitDerniereReception { get; set; }
 
+        /// <summary>S70 : clé proposée pour une nouvelle charge d'un dossier d'importation (modifiable charge par charge).</summary>
+        [Display(Name = "Répartition proposée pour une nouvelle charge d'importation")]
+        public CleRepartition CleRepartitionImport { get; set; } = CleRepartition.Valeur;
+
         /// <summary>Mentions obligatoires sur une facture : raison sociale, matricule fiscal et adresse (S18c).
         /// Contrôle applicatif seulement : les colonnes restent facultatives en base (aucune migration).</summary>
         // ===== S56 : assistant de démarrage =====

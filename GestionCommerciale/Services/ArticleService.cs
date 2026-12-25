@@ -129,6 +129,9 @@ namespace GestionCommerciale.Services
                 PiecesParCarton = article.PiecesParCarton,   // S37
                 CodeBarreCarton = CodesBarres.Nettoyer(article.CodeBarreCarton),   // S44
                 Emplacement = string.IsNullOrWhiteSpace(article.Emplacement) ? null : article.Emplacement.Trim(),   // S38
+                CodeNgp = string.IsNullOrWhiteSpace(article.CodeNgp) ? null : article.CodeNgp.Trim().ToUpperInvariant(),   // S70
+                PoidsUnitaireKg = article.PoidsUnitaireKg is > 0 ? article.PoidsUnitaireKg : null,
+                VolumeUnitaireM3 = article.VolumeUnitaireM3 is > 0 ? article.VolumeUnitaireM3 : null,
                 EstActif = article.EstActif,
                 Description = article.Description,
                 Marque = article.Marque,
@@ -188,6 +191,9 @@ namespace GestionCommerciale.Services
             article.PiecesParCarton = saisie.PiecesParCarton;   // S37
             article.CodeBarreCarton = CodesBarres.Nettoyer(saisie.CodeBarreCarton);   // S44
             article.Emplacement = string.IsNullOrWhiteSpace(saisie.Emplacement) ? null : saisie.Emplacement.Trim();   // S38
+            article.CodeNgp = string.IsNullOrWhiteSpace(saisie.CodeNgp) ? null : saisie.CodeNgp.Trim().ToUpperInvariant();   // S70
+            article.PoidsUnitaireKg = saisie.PoidsUnitaireKg is > 0 ? saisie.PoidsUnitaireKg : null;
+            article.VolumeUnitaireM3 = saisie.VolumeUnitaireM3 is > 0 ? saisie.VolumeUnitaireM3 : null;
             article.EstActif = saisie.EstActif;
             article.Description = saisie.Description;
             article.Marque = saisie.Marque;

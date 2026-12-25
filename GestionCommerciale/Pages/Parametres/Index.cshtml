@@ -349,6 +349,11 @@
                 <label asp-for="Parametres.PrixAchatSuitDerniereReception" class="form-check-label"></label>
             </div>
             <div class="form-text">Le coût moyen pondéré (prix + frais d'approche) est calculé à chaque réception validée, que cette case soit cochée ou non.</div>
+            <div class="mt-3" style="max-width:26rem">
+                <label asp-for="Parametres.CleRepartitionImport" class="form-label"></label>
+                <select asp-for="Parametres.CleRepartitionImport" asp-items="Html.GetEnumSelectList<GestionCommerciale.Models.CleRepartition>()" class="form-select"></select>
+                <div class="form-text">Dossiers d'importation : chaque charge garde sa propre répartition, modifiable.</div>
+            </div>
         </div>
     </section>
 

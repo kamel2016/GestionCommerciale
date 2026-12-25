@@ -84,6 +84,21 @@ namespace GestionCommerciale.Models
         [Display(Name = "Prix d'achat dans la devise d'achat")]
         public decimal? PrixAchatDevise { get; set; }
 
+        // ===== S70 : importation (proposés dans les dossiers d'importation) =====
+        [StringLength(20)]
+        [Display(Name = "Code NGP (douane)")]
+        public string? CodeNgp { get; set; }
+
+        [Column(TypeName = "decimal(18,3)")]
+        [Range(0, double.MaxValue)]
+        [Display(Name = "Poids unitaire (kg)")]
+        public decimal? PoidsUnitaireKg { get; set; }
+
+        [Column(TypeName = "decimal(18,6)")]
+        [Range(0, double.MaxValue)]
+        [Display(Name = "Volume unitaire (m³)")]
+        public decimal? VolumeUnitaireM3 { get; set; }
+
         // ============================================
         // STOCK
         // ============================================

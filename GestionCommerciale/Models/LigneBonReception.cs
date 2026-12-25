@@ -27,5 +27,8 @@ namespace GestionCommerciale.Models
         /// <summary>S36 : coût de revient unitaire HT (prix + part des frais d'approche), calculé à la validation.</summary>
         [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,3)")]
         public decimal? CoutRevientUnitaire { get; set; }
+
+        /// <summary>S70 : dossier d'importation clôturé dont le coût de revient a été repris à la validation (null : prix + frais d'approche du bon).</summary>
+        public int? DossierImportId { get; set; }
     }
 }

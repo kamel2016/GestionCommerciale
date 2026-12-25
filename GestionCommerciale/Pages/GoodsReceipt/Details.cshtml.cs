@@ -20,6 +20,10 @@ namespace GestionCommerciale.Pages.GoodsReceipt
         }
 
         public BonReception Bon { get; set; } = default!;
+        /// <summary>S70 : numéros des dossiers d'importation (repris ou à reprendre), par identifiant.</summary>
+        public Dictionary<int, string> Dossiers { get; set; } = new();
+        /// <summary>S70 : brouillon dont la commande a un dossier d'importation clôturé (articles concernés).</summary>
+        public int ArticlesAvecDossier { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int id)
         {
@@ -30,6 +34,14 @@ namespace GestionCommerciale.Pages.GoodsReceipt
                 .FirstOrDefaultAsync(x => x.Id == id);
             if (b == null) return NotFound();
             Bon = b;
+            var ids = b.Lignes.Where(l => l.DossierImportId != null).Select(l => l.DossierImportId!.Value).ToList();
+            if (b.Statut == Enums.StatutBonReception.Brouillon)
+            {
+                var couts = await DossierImportService.CoutsPourCommandeAsync(_context, b.CommandeFournisseurId);
+                ArticlesAvecDossier = b.Lignes.Count(l => couts.ContainsKey(l.ArticleId));
+                ids.AddRange(couts.Values.Select(c => c.DossierId));
+            }
+            Dossiers = await _context.DossiersImport.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Numero);
             return Page();
         }
 

@@ -83,6 +83,7 @@ namespace GestionCommerciale.Pages.Parametres
             existant.EncoursInclutEffets = Parametres.EncoursInclutEffets;
             existant.EncoursInclutCommandes = Parametres.EncoursInclutCommandes;
             existant.PrixAchatSuitDerniereReception = Parametres.PrixAchatSuitDerniereReception;   // S36
+            if (Enum.IsDefined(Parametres.CleRepartitionImport)) existant.CleRepartitionImport = Parametres.CleRepartitionImport;   // S70
             existant.MultiDepotsActif = Parametres.MultiDepotsActif;                               // S37
             existant.VenteAuCartonActive = Parametres.VenteAuCartonActive;
             existant.TourneesActives = Parametres.TourneesActives;                                 // S38

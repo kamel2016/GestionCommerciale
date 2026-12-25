@@ -101,7 +101,19 @@
                   <li><strong>Commandes fournisseur</strong> : envoyées par e-mail ou WhatsApp ; une commande en retard remonte dans « À faire aujourd'hui ».</li>
                   <li><strong>Bons de réception</strong> : notez ce qui est réellement reçu ; le stock monte à la validation.</li>
                   <li><strong>Factures fournisseurs</strong> : à partir des bons de réception, puis leurs paiements.</li>
+                  <li><strong>Importations</strong> : coût de revient des marchandises importées (charges, droits par code NGP, coefficient) ; voir « Coût de revient des importations ».</li>
                 </ol>
+                """),
+            new("importations", "Coût de revient des importations", "fa-ship", new[] { "/achats/importations", "/achats/nomenclature" }, """
+                <p>Un <strong>dossier d'importation</strong> regroupe les articles d'une opération (conteneur, palettes, cartons) et les charges payées pour les faire arriver. Il donne le coût de revient HT de chaque article et son <strong>coefficient</strong> (coût de revient ÷ prix d'achat converti en dinars).</p>
+                <ol>
+                  <li><strong>Nomenclature NGP</strong> : saisissez une fois les codes douaniers de vos articles et leur taux de droits et taxes non récupérables, avec un taux particulier par provenance si besoin (ex. 0 % pour l'Union européenne). Le code NGP, le poids et le volume se renseignent aussi sur la fiche article.</li>
+                  <li><strong>Articles</strong> : ajoutez-les un par un ou reprenez les lignes d'une commande fournisseur ; prix dans la devise de l'achat, avec le cours retenu pour l'opération.</li>
+                  <li><strong>Charges</strong> : <em>fixes</em> (un montant pour toute l'opération : fret, transitaire, magasinage…) réparties selon la valeur, le poids, le volume ou la quantité ; <em>variables</em> (un taux par article : % de la valeur, ou montant par kg, par m³, par unité). Cochez « valeur en douane » pour les charges que la douane ajoute à la valeur des marchandises.</li>
+                  <li><strong>Droits et taxes</strong> : calculés par code NGP sur la valeur en douane, puis répartis sur les articles du code.</li>
+                  <li><strong>Clôture</strong> : les coûts sont figés. La réception des commandes fournisseur liées reprend alors ce coût de revient, et le coût moyen du stock aussi. Option : mettre à jour le prix d'achat des fiches articles.</li>
+                </ol>
+                <p>Exemple : trois voitures de modèles différents dans un conteneur → répartition par valeur ; marbre et carrelage → répartition par poids.</p>
                 """),
             new("stock", "Stock, inventaire et dépôts", "fa-warehouse", new[] { "/stock/inventaire", "/stock/depots", "/stock/dormants", "/stock" }, """
                 <ul>

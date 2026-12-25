@@ -193,6 +193,19 @@
                         <small class="form-text">Allée, rayon, case : trie le bon de préparation.</small>
                     </div>
                     <div class="champ">
+                        <label asp-for="Article.CodeNgp"></label>
+                        <input asp-for="Article.CodeNgp" maxlength="20" class="form-control" autocomplete="off" />
+                        <small class="form-text">Facultatif. Proposé dans les dossiers d'importation.</small>
+                    </div>
+                    <div class="champ">
+                        <label asp-for="Article.PoidsUnitaireKg"></label>
+                        <input asp-for="Article.PoidsUnitaireKg" class="form-control text-end" inputmode="decimal" type="text" />
+                    </div>
+                    <div class="champ">
+                        <label asp-for="Article.VolumeUnitaireM3"></label>
+                        <input asp-for="Article.VolumeUnitaireM3" class="form-control text-end" inputmode="decimal" type="text" />
+                    </div>
+                    <div class="champ">
                         <label>Stock actuel (lecture seule)</label>
                         <div class="info-value">
                             @Model.Article.Quantite <span class="unit">@Model.Article.Unite</span>
