@@ -49,7 +49,7 @@
             </a>
         </nav>
 
-        <form method="get" class="recherche" role="search">
+        <form method="get" data-vues="commande-client" class="recherche" role="search">
             @if (Model.StatutFilter.HasValue)
             {
                 <input type="hidden" name="StatutFilter" value="@Model.StatutFilter" />

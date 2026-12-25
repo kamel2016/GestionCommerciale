@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body data-aide="@lienAide" data-aide-libelle="@Lg.T("Aide")" data-raccourcis="@(interne ? "oui" : null)">
+<body data-aide="@lienAide" data-aide-libelle="@Lg.T("Aide")" data-raccourcis="@(interne ? "oui" : null)" data-utilisateur="@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : null)">
 <a class="aller-contenu" href="#contenu">@Lg.T("Aller au contenu")</a>
 @if (!connecte)
 {
@@ -303,6 +303,7 @@ else
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/scanner.js" asp-append-version="true" defer></script>
+    <script src="~/js/listes.js" asp-append-version="true" defer></script>
     @if (User.Identity?.IsAuthenticated == true && Context.RequestServices.GetService(typeof(GestionCommerciale.Services.ConditionnementService)) is GestionCommerciale.Services.ConditionnementService conditionnements
          && await conditionnements.CartonsJsonAsync() is string cartonsJson)
     {

@@ -47,7 +47,7 @@
         <li class="nav-item"><a class="nav-link @Onglet("toutes")" asp-route-vue="toutes" asp-route-fournisseurid="@Model.FournisseurId">Toutes</a></li>
         <li class="nav-item"><a class="nav-link @Onglet("annulees")" asp-route-vue="annulees" asp-route-fournisseurid="@Model.FournisseurId">Annulées</a></li>
     </ul>
-    <form method="get" class="d-flex gap-2 align-items-center">
+    <form method="get" data-vues="achats" class="d-flex gap-2 align-items-center">
         <input type="hidden" name="vue" value="@Model.Vue" />
         <label for="FournisseurId" class="visually-hidden">Fournisseur</label>
         <select asp-for="FournisseurId" asp-items="Model.Fournisseurs" class="form-select" onchange="this.form.submit()">

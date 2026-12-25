@@ -108,6 +108,7 @@ builder.Services.AddScoped<CourrielDocuments>();
 builder.Services.AddScoped<RelanceService>();   // S29 : relances des impayés
 builder.Services.AddScoped<InventaireService>();   // S30 : inventaire physique
 builder.Services.AddScoped<GestionCommerciale.Securite.ReinitialisationMotDePasse>();   // S33 : mot de passe oublié
+builder.Services.AddScoped<ActionsGroupeesService>();   // S66 : actions sur plusieurs documents cochés
 builder.Services.AjouterLimiteur(builder.Configuration);   // S65 : limite d'essais par adresse IP (Securite/ProtectionsWeb.cs)
 
 var app = builder.Build();

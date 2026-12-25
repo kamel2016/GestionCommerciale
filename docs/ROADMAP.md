@@ -1342,3 +1342,19 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   sans blocage CSP ni erreur JavaScript ; 11e essai de connexion refusé en 429 ; vente au comptoir ; SonarQube :
   vulnérabilités 10 → 0 réelles (4 fausses alertes annotées NOSONAR avec leur raison), « bugs » 120 → 77
   (le reste : alertes d'accessibilité de l'analyseur statique, 0 champ sans libellé mesuré dans le navigateur).
+
+### S66 – Actions groupées et filtres enregistrés (2026-12-25, branche `s66-actions-groupees` créée depuis `main`)
+- **Factures** : filtres statut, paiement, période (Du/Au), « Échéance dépassée » ; raccourcis Brouillons à valider,
+  Impayées, En retard de paiement, Ce mois-ci. L'export Excel reprend tous les filtres.
+- **Cases à cocher + barre d'actions** (apparaît dès qu'une case est cochée) : Valider les brouillons, PDF à imprimer
+  (un seul PDF, factures annulées écartées), Envoyer par e-mail (chaque facture validée à l'adresse de son client),
+  Excel de la sélection (`Services/ActionsGroupeesService.cs`, `wwwroot/js/listes.js`).
+- **Bons de livraison** : filtres en bandeau, raccourcis, « Facturer les bons cochés » (une facture brouillon par BL
+  validé, puis la liste des brouillons s'ouvre pour les valider ensemble).
+- **Bilan** de chaque action : nombre réussi + raison de chaque refus (déjà validée, client sans e-mail, BL non validé
+  ou déjà facturé…). Chaque document passe par la même règle qu'à l'unité (numéro définitif, sortie de stock).
+- **Mes vues** sur 13 listes : « Enregistrer ces filtres » sous un nom, retrouvés en un clic. Gardées dans le navigateur
+  de l'utilisateur (rien envoyé au serveur ; elles ne suivent pas d'un appareil à l'autre). **Aucune migration.**
+- **Supposé, à confirmer** : 100 documents au plus par action (prudence sur la génération des PDF en hébergement gratuit).
+- **Vérifié** : 5 tests (sélection, validation + stock, PDF groupé, e-mail, facturation de BL, page et filtres) ;
+  navigateur bureau et téléphone sans erreur JavaScript.
