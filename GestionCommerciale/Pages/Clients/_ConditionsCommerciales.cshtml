@@ -7,20 +7,20 @@
 
     <div class="grille">
         <div class="champ">
-            <label class="form-label" asp-for="RemiseDefaut">Remise par défaut (%)</label>
+            <label class="form-label" for="Client_RemiseDefaut">Remise par défaut (%)</label>
             <input class="form-control" asp-for="RemiseDefaut" name="Client.RemiseDefaut" id="Client_RemiseDefaut" type="number" step="0.01" min="0" max="100" />
             <div class="form-text">Proposée automatiquement sur ses devis, commandes et factures directes.</div>
             <span asp-validation-for="RemiseDefaut" data-valmsg-for="Client.RemiseDefaut" class="text-danger"></span>
         </div>
 
         <div class="champ">
-            <label class="form-label" asp-for="DelaiPaiement">Délai de paiement (jours)</label>
+            <label class="form-label" for="Client_DelaiPaiement">Délai de paiement (jours)</label>
             <input class="form-control" asp-for="DelaiPaiement" name="Client.DelaiPaiement" id="Client_DelaiPaiement" type="number" step="1" min="0" />
             <span asp-validation-for="DelaiPaiement" data-valmsg-for="Client.DelaiPaiement" class="text-danger"></span>
         </div>
 
         <div class="champ">
-            <label class="form-label" asp-for="PlafondCredit">Plafond de crédit (DT)</label>
+            <label class="form-label" for="Client_PlafondCredit">Plafond de crédit (DT)</label>
             <input class="form-control" asp-for="PlafondCredit" name="Client.PlafondCredit" id="Client_PlafondCredit" type="number" step="0.001" min="0" />
             <span asp-validation-for="PlafondCredit" data-valmsg-for="Client.PlafondCredit" class="text-danger"></span>
         </div>

@@ -1322,3 +1322,23 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : 2 tests (calcul, refus sans écriture, stock, monnaie, seuil espèces, client comptoir unique, résumé du jour,
   page, ticket, panier conservé après erreur, refus au profil stock) ; navigateur : douchette simulée, recherche par nom,
   erreur de stock, encaissement, ticket, aucun débordement sur téléphone.
+
+### S65 – Corrections de l'audit qualité et sécurité (2026-12-25, branche `s65-securite` créée depuis `main`)
+- **Passage à .NET 10 (LTS, suivi jusqu'en novembre 2028)** : .NET 8 n'a plus de correctifs de sécurité depuis le
+  10/11/2026. EF Core, Identity, DataProtection 10.0.16, Npgsql 10.0.4 ; images Docker et CI en 10.0.
+  Plus aucun paquet vulnérable (`dotnet list package --vulnerable`). **Aucune migration** (modèle identique selon EF 10).
+- **En-têtes de sécurité** sur toutes les réponses (`Securite/ProtectionsWeb.cs`) : CSP, nosniff, anti-cadre,
+  Referrer-Policy, Permissions-Policy. Les scripts écrits dans les pages restent permis ('unsafe-inline') : les retirer
+  demanderait de réécrire 26 pages ; la CSP bloque tout chargement ou envoi vers un autre site.
+- **Limite d'essais par adresse IP** (en plus du blocage du compte après 5 erreurs) : 10 envois/minute sur connexion,
+  mot de passe oublié, réinitialisation, installation ; 30 ouvertures/minute des liens de partage. Réglages
+  `Securite__EssaisParMinute`, `Securite__PartagesParMinute`. Réponse 429 en français.
+- Délai maximum sur 5 expressions régulières ; service worker : messages acceptés de l'application seulement ;
+  34 champs de saisie reliés à un libellé.
+- **Supposé, à confirmer** : les seuils de 10 et 30 par minute. Derrière Render, l'adresse lue est celle transmise par le
+  mandataire (`Hebergement__Mandataire=true`) : non vérifié en ligne (pas d'accès à Render).
+- **À vérifier sur une vraie imprimante** : le format de page « 80mm auto » du ticket, jugé invalide par SonarQube.
+- **Vérifié** : 15 tests ; suites complètes SQLite 1249 réussis / 97 ignorés, PostgreSQL 100 réussis ; 81 pages du menu
+  sans blocage CSP ni erreur JavaScript ; 11e essai de connexion refusé en 429 ; vente au comptoir ; SonarQube :
+  vulnérabilités 10 → 0 réelles (4 fausses alertes annotées NOSONAR avec leur raison), « bugs » 120 → 77
+  (le reste : alertes d'accessibilité de l'analyseur statique, 0 champ sans libellé mesuré dans le navigateur).

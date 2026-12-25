@@ -27,7 +27,7 @@
             <h3>Informations de base</h3>
 
             <div class="champ">
-                <label class="form-label" asp-for="Client.TypeClient">Type de client</label>
+                <label class="form-label" for="typeClient">Type de client</label>
                 <select asp-for="Client.TypeClient" id="typeClient" class="form-select">
                     <option value="0">Particulier</option>
                     <option value="1">Société</option>
@@ -36,8 +36,8 @@
             </div>
             <div class="grille">
                 <div class="champ">
-                    <label class="form-label">Code client</label>
-                    <input class="form-control" type="text" value="Généré automatiquement" readonly disabled />
+                    <label class="form-label" for="codeClientAuto">Code client</label>
+                    <input class="form-control" id="codeClientAuto" type="text" value="Généré automatiquement" readonly disabled />
                 </div>
 
                 <div class="champ">

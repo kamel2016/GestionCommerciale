@@ -16,6 +16,6 @@ namespace GestionCommerciale.Infrastructure
 
         /// <summary>Adresse d'écoute à imposer pour un port donné par l'hébergeur, ou null s'il n'y en a pas (ou s'il est invalide).</summary>
         public static string? AdresseDEcoute(string? port)
-            => int.TryParse(port, out var p) && p is > 0 and <= 65535 ? $"http://0.0.0.0:{p}" : null;
+            => int.TryParse(port, out var p) && p is > 0 and <= 65535 ? $"http://0.0.0.0:{p}" : null;   // NOSONAR S65 : écoute interne derrière l'hébergeur, qui fournit le HTTPS
     }
 }

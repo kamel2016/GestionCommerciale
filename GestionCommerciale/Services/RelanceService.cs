@@ -35,7 +35,7 @@ namespace GestionCommerciale.Services
     {
         public const string ActionJournal = "Relance";
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        private static readonly Regex ClientDuDetail = new(@"^client #(\d+) ", RegexOptions.Compiled);
+        private static readonly Regex ClientDuDetail = new(@"^client #(\d+) ", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
         private readonly ApplicationDbContext _db;
         private readonly EcheancierService _echeancier;

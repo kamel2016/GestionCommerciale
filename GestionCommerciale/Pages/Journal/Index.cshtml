@@ -11,9 +11,9 @@
 </header><form method="get" class="row g-2 mb-3">
     <div class="col-auto"><input type="date" name="Du" value="@Model.Du?.ToString("yyyy-MM-dd")" class="form-control" title="Du" /></div>
     <div class="col-auto"><input type="date" name="Au" value="@Model.Au?.ToString("yyyy-MM-dd")" class="form-control" title="Au" /></div>
-    <div class="col-md-3"><input name="Utilisateur" value="@Model.Utilisateur" placeholder="Utilisateur" class="form-control" /></div>
+    <div class="col-md-3"><input name="Utilisateur" value="@Model.Utilisateur" aria-label="Filtrer par utilisateur" placeholder="Utilisateur" class="form-control" /></div>
     <div class="col-md-3">
-        <select name="Action" class="form-select">
+        <select name="Action" class="form-select" aria-label="Filtrer par action">
             <option value="">Toutes les actions</option>
             @foreach (var a in Model.Actions) { <option value="@a" selected="@(a == Model.Action)">@a</option> }
         </select>

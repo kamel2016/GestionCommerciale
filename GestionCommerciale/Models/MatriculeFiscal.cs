@@ -16,7 +16,7 @@ namespace GestionCommerciale.Models
 
         private static readonly Regex Format = new(
             @"^\d{7}[/ ]?[A-Z][/ ]?[A-Z][/ ]?[A-Z][/ ]?\d{3}\z",
-            RegexOptions.CultureInvariant);
+            RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
         /// <summary>Forme enregistrée : espaces de début et de fin retirés, lettres en majuscules ; séparateurs conservés tels que saisis.</summary>
         public static string? Normaliser(string? valeur) => valeur?.Trim().ToUpperInvariant();

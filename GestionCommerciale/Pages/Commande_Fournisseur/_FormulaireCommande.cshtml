@@ -44,7 +44,7 @@
             var l = s.Lignes[i];
             <tr class="ligne">
                 <td>
-                    <select name="Saisie.Lignes[@i].ArticleId" class="form-select article">
+                    <select name="Saisie.Lignes[@i].ArticleId" class="form-select article" aria-label="Article">
                         <option value="">-- Choisir un article --</option>
                         @foreach (var a in Model.Listes.Articles)
                         {
@@ -53,8 +53,8 @@
                         }
                     </select>
                 </td>
-                <td><input type="number" name="Saisie.Lignes[@i].Quantite" value="@l.Quantite" min="1" step="1" class="form-control quantite" /></td>
-                <td><input type="number" name="Saisie.Lignes[@i].PrixUnitaireHT" value="@(l.PrixUnitaireHT?.ToString(inv))" min="0" step="0.001" class="form-control prix" /></td>
+                <td><input type="number" name="Saisie.Lignes[@i].Quantite" value="@l.Quantite" min="1" step="1" class="form-control quantite" aria-label="Quantité" /></td>
+                <td><input type="number" name="Saisie.Lignes[@i].PrixUnitaireHT" value="@(l.PrixUnitaireHT?.ToString(inv))" min="0" step="0.001" class="form-control prix" aria-label="Prix unitaire HT" /></td>
                 <td class="text-end tva"></td>
                 <td class="text-end montant"></td>
                 <td><button type="button" class="btn btn-sm btn-outline-danger retirer" title="Retirer la ligne">&times;</button></td>

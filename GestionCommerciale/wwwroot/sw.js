@@ -4,7 +4,7 @@
  * passent par le réseau comme avant. Les commandes prises sans réseau ne passent pas par ici : hors-ligne.js les garde et
  * les envoie au retour du réseau. Le cache est vidé à la déconnexion (message « vider »).
  */
-const VERSION = 'gc-terrain-v1';
+const VERSION = 'gc-terrain-v2';   // S65 : nouvelle version (vérification de l'origine des messages)
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -13,6 +13,9 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('message', e => {
+    // S65 : seul un onglet de l'application elle-même peut demander de vider le cache.
+    if (e.origin && e.origin !== self.location.origin) return;
+    if (e.source && e.source.url && new URL(e.source.url).origin !== self.location.origin) return;
     if (e.data === 'vider') e.waitUntil(caches.delete(VERSION));
 });
 
@@ -32,7 +35,7 @@ self.addEventListener('fetch', e => {
             const cache = await caches.open(VERSION);
             try {
                 const rep = await fetch(req);
-                if (rep.ok && !rep.redirected) cache.put(req, rep.clone());
+                if (rep.ok && !rep.redirected) cache.put(req, rep.clone()).catch(() => { });
                 return rep;
             } catch {
                 const garde = await cache.match(req, { ignoreSearch: false }) || await cache.match(url.pathname, { ignoreSearch: true });
@@ -49,7 +52,7 @@ self.addEventListener('fetch', e => {
         e.respondWith((async () => {
             const cache = await caches.open(VERSION);
             const garde = await cache.match(req);
-            const reseau = fetch(req).then(rep => { if (rep.ok) cache.put(req, rep.clone()); return rep; }).catch(() => null);
+            const reseau = fetch(req).then(rep => { if (rep.ok) cache.put(req, rep.clone()).catch(() => { }); return rep; }).catch(() => null);
             return garde || await reseau || Response.error();
         })());
     }

@@ -6,7 +6,7 @@ namespace GestionCommerciale.Infrastructure
 {
     /// <summary>
     /// S25 : hébergement sur Render (Blueprint render.yaml).
-    /// 1. Render fournit l'adresse de la base sous forme d'URL (postgresql://utilisateur:motdepasse@hote:port/base) ;
+    /// 1. Render fournit l'adresse de la base sous forme d'URL (postgresql://utilisateur:…@hote:port/base) ;
     ///    Npgsql attend la forme « Host=…;Database=… ». <see cref="NormaliserChaine"/> accepte les deux.
     /// 2. Une base Render neuve est vide. Si (et seulement si) Base__InitialisationAuto vaut true, l'application y applique
     ///    au démarrage les scripts SQL du dépôt déjà relus (docs/migration-postgresql-initiale.sql puis docs/migrations/*.sql,
@@ -80,7 +80,7 @@ namespace GestionCommerciale.Infrastructure
 
         /// <summary>Identifiants de migration EF cités par un script (« 20261223123904_S40TerrainPortail »).</summary>
         public static IReadOnlyList<string> Migrations(string script) =>
-            System.Text.RegularExpressions.Regex.Matches(script, @"'(\d{14}_[A-Za-z0-9_]+)'").Select(m => m.Groups[1].Value).Distinct().ToList();
+            System.Text.RegularExpressions.Regex.Matches(script, @"'(\d{14}_[A-Za-z0-9_]+)'", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5)).Select(m => m.Groups[1].Value).Distinct().ToList();
 
         /// <summary>
         /// Applique les scripts si la base n'a aucune table ; sinon, si <paramref name="miseAJour"/>, applique les scripts de
