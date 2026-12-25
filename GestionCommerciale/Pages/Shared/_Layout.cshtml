@@ -304,6 +304,7 @@ else
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/scanner.js" asp-append-version="true" defer></script>
     <script src="~/js/listes.js" asp-append-version="true" defer></script>
+    <script src="~/js/brouillon.js" asp-append-version="true" defer></script>
     @if (User.Identity?.IsAuthenticated == true && Context.RequestServices.GetService(typeof(GestionCommerciale.Services.ConditionnementService)) is GestionCommerciale.Services.ConditionnementService conditionnements
          && await conditionnements.CartonsJsonAsync() is string cartonsJson)
     {

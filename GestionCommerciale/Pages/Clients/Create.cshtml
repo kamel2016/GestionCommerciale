@@ -12,7 +12,7 @@
         </h1>
     </div>
 
-    <form method="post" class="form-etroit">
+    <form method="post" class="form-etroit" data-brouillon="client">
         <input type="hidden" asp-for="DepuisDevis" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
         @if (!string.IsNullOrEmpty(ViewData["ErrorMessage"]?.ToString()))

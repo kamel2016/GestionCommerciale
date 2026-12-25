@@ -18,7 +18,7 @@
     <div class="alert alert-danger">@Model.Erreur</div>
 }
 
-<form method="post">
+<form method="post" data-brouillon="facture-directe">
     <div class="mb-3">
         <label asp-for="ClientId" class="form-label">Client passager</label>
         <select asp-for="ClientId" asp-items="Model.Clients" class="form-select">

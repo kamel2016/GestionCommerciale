@@ -1358,3 +1358,16 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Supposé, à confirmer** : 100 documents au plus par action (prudence sur la génération des PDF en hébergement gratuit).
 - **Vérifié** : 5 tests (sélection, validation + stock, PDF groupé, e-mail, facturation de BL, page et filtres) ;
   navigateur bureau et téléphone sans erreur JavaScript.
+
+### S67 – Saisie protégée (2026-12-25, branche `s67-saisie-protegee` créée depuis `s66-actions-groupees`)
+- **Enregistrement automatique** des formulaires de création (devis, commande client, commande fournisseur, facture
+  directe, client, article, fournisseur) : la saisie est gardée dans le navigateur moins d'une seconde après chaque
+  modification, lignes ajoutées comprises (`wwwroot/js/brouillon.js`).
+- **Reprise** : si la page est rouverte (coupure, onglet fermé, téléphone éteint), un bandeau propose « Reprendre la
+  saisie » ou « Ignorer ». Les lignes sont recréées puis remplies ; la commande client recharge ses lignes elle-même.
+- **Brouillon effacé** dès que le document est enregistré (page suivante différente) ; gardé si le serveur renvoie
+  la page avec une erreur. Oublié après 7 jours. Jamais de mot de passe ni de jeton ; rien n'est envoyé au serveur.
+- **Avertissement avant de quitter** une page modifiée non enregistrée (création et modification). Les pages de
+  modification n'ont pas de reprise automatique, pour ne pas remettre d'anciennes valeurs sur un document qui a pu changer.
+- **Vérifié** : navigateur (facture directe 2 lignes, devis 2 lignes, commande client, « Ignorer », effacement après
+  création d'un client, alerte au rechargement) ; 5 tests de page ; suite SQLite 1259 réussis / 97 ignorés.

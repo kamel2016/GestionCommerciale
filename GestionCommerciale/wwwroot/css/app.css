@@ -1204,3 +1204,8 @@ a.vue-puce:hover, .vue-puce a:hover { border-color: var(--faience); color: var(-
 .filtre-case { align-self: center; margin-bottom: .45rem; }
 .texte-lignes { white-space: pre-line; }
 html[data-theme="sombre"] .vue-puce { background: transparent; }
+
+/* ---- S67 : saisie reprise ---- */
+.bandeau-brouillon { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.bandeau-brouillon > span { margin-right: auto; }
+.bandeau-brouillon i { margin-right: .25rem; }
