@@ -46,19 +46,23 @@ namespace GestionCommerciale.Pages.Commande_Client
             public string NumeroCommande { get; set; } = string.Empty;
 
             [Required(ErrorMessage = "Le client est obligatoire")]
+            [Display(Name = "Client")]
             public int? ClientId { get; set; }
 
             [Required(ErrorMessage = "La date de commande est obligatoire")]
             [DataType(DataType.Date)]
+            [Display(Name = "Date de commande")]
             public DateTime DateCommande { get; set; } = DateTime.Today;
 
             [DataType(DataType.Date)]
+            [Display(Name = "Livraison prévue")]
             public DateTime? DateLivraison { get; set; }
 
             [Required]
             public StatutCommande Statut { get; set; } = StatutCommande.EnAttente;
 
             [StringLength(1000)]
+            [Display(Name = "Commentaire")]
             public string? Commentaire { get; set; }
 
             public DateTime DateCreation { get; set; }

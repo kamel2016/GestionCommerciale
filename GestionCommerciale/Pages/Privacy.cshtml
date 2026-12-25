@@ -1,8 +1,44 @@
-﻿@page
+@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Confidentialité";
 }
-<h1>@ViewData["Title"]</h1>
+@* S69 : remplace le texte anglais du modèle de départ. Décrit ce que l'application enregistre, d'après son code. *@
+<header class="page-head">
+    <div>
+        <h1>Confidentialité</h1>
+        <p class="page-sous-titre">Quelles informations l'application enregistre, où, et pourquoi.</p>
+    </div>
+</header>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="grille-2">
+    <section class="panel bloc-form">
+        <h2>Données de gestion</h2>
+        <p class="mb-0">Les clients, fournisseurs, articles, documents (devis, commandes, bons, factures, avoirs) et règlements sont
+            enregistrés dans la base de données de votre société. Ils servent uniquement à la gestion commerciale et ne sont
+            transmis à personne d'autre, sauf quand un utilisateur envoie lui-même un document (e-mail, WhatsApp, lien de partage).</p>
+    </section>
+    <section class="panel bloc-form">
+        <h2>Journal des actions</h2>
+        <p class="mb-0">Pour la sécurité, l'application note les actions importantes (connexions, validations, envois…) avec la date,
+            le compte utilisateur et l'adresse du poste. Ce journal est consultable par l'administrateur.</p>
+    </section>
+    <section class="panel bloc-form">
+        <h2>Cookies</h2>
+        <ul class="mb-0 ps-3">
+            <li><strong>Connexion</strong> : garde la session ouverte (10 heures au plus).</li>
+            <li><strong>Langue</strong> : retient le choix français ou arabe dans les espaces traduits.</li>
+            <li><strong>Sécurité des formulaires</strong> : protège contre les envois frauduleux.</li>
+        </ul>
+        <p class="form-text mb-0">Aucun cookie publicitaire ni de mesure d'audience.</p>
+    </section>
+    <section class="panel bloc-form">
+        <h2>Sur votre appareil</h2>
+        <ul class="mb-0 ps-3">
+            <li>le thème choisi (clair, sombre, automatique) et vos vues de liste enregistrées ;</li>
+            <li>les saisies en cours non enregistrées, pour pouvoir les reprendre (effacées après 7 jours ou à l'enregistrement) ;</li>
+            <li>pour les commerciaux : les pages « Mes clients » déjà ouvertes et les commandes prises sans réseau, en attente d'envoi.</li>
+        </ul>
+        <p class="form-text mb-0">Ces informations restent sur l'appareil ; la déconnexion vide les pages gardées pour le travail sans réseau.</p>
+    </section>
+</div>

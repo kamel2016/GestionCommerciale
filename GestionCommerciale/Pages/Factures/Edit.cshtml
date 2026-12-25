@@ -29,7 +29,7 @@
             Les lignes déjà présentes gardent leur prix ; un article ajouté prend son prix de vente actuel. Le stock ne sort qu'à la validation.
         </p>
         <partial name="_SaisieRapide" view-data='new ViewDataDictionary(ViewData) { ["Table"] = "#lignes", ["Ajouter"] = "#ajouter" }' />
-        <table class="table" id="lignes">
+        <table class="table cartes-mobile saisie-cartes" id="lignes">
             <thead>
                 <tr><th>Article</th><th style="width:140px">Quantité</th><th style="width:60px"></th></tr>
             </thead>

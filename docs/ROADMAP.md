@@ -1385,3 +1385,21 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
 - **Vérifié** : Chrome ne signale aucune erreur d'installabilité ni de manifeste ; page hors ligne ; 7 tests ;
   84 pages du menu sans blocage CSP ni erreur JavaScript ; suites SQLite 1266 réussis / 97 ignorés, PostgreSQL 100.
 - **Non vérifié** : l'installation réelle sur un téléphone Android et un iPhone (à faire sur le site en ligne, en HTTPS).
+
+### S69 – Finitions des écrans, téléphone et PC (2026-12-25, branche `s69-finitions-ecrans` créée depuis `main`)
+- **Zoom de l'iPhone** : Safari agrandissait la page dès qu'on touchait un petit champ (moins de 16 px), et la page
+  restait zoomée et coupée à droite (cas signalé sur l'inventaire). Tous les champs passent à 16 px sur téléphone.
+- **Inventaire** : la case « Compté » est alignée à droite comme les autres valeurs (elle gardait la largeur de
+  colonne du PC) ; le pied (résumé, validation) ne cache plus la liste sur téléphone.
+- **Fiches sur téléphone** : la liste des factures (cases à cocher S66), les tableaux de détail (avoir, fournisseur,
+  règlements, rapprochement bancaire, utilisateurs, taux de TVA) et les tableaux de saisie de lignes (devis, commandes,
+  factures) s'affichent en fiches au lieu de déborder ; lignes de total sur une ligne ; lignes ajoutées après coup comprises.
+- **Mise en page** : boutons d'en-tête deux par ligne, filtres en grille régulière, périodes « Du … au … » alignées,
+  rangées de boutons qui passent à la ligne, champs trop étroits élargis, bloc « Mes vues » masqué quand il est vide.
+- **Cohérence** : action principale toujours en bleu (fin des boutons verts isolés), boutons des catégories remis au
+  style commun, libellés « DateCommande » / « ClientId » remplacés par des libellés français, page Confidentialité
+  rédigée en français (elle affichait le texte anglais du modèle de départ).
+- **Vérifié** : contrôle automatique de 81 pages (et fiches) à 320, 390 et 1366 px de large : 0 débordement ;
+  revue visuelle des captures ; 84 pages du menu sans erreur ; suites SQLite 1266 / PostgreSQL 100 réussis.
+- **Non vérifié** : rendu sur un vrai iPhone (le zoom automatique de Safari ne se reproduit pas dans le navigateur de test).
+- **Reste** : champ « Remise » de la nouvelle commande client un peu étroit à 320 px (83 px, lisible).
