@@ -69,7 +69,7 @@
                     <label asp-for="SupprimerLogo" class="form-check-label">Supprimer le logo actuel</label>
                 </div>
             }
-            <input type="file" asp-for="LogoFile" class="form-control" accept=".png,.jpg,.jpeg" />
+            <input type="file" asp-for="LogoFile" class="form-control" accept=".png,.jpg,.jpeg" aria-label="Nouveau logo de la société" />
             <div class="form-text">PNG ou JPG, 2 Mo maximum.</div>
             <span asp-validation-for="LogoFile" class="text-danger"></span>
         </div>

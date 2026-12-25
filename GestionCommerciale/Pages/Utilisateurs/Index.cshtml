@@ -21,10 +21,10 @@
 }
 
 <form method="post" asp-page-handler="Creer" class="row g-2 mb-4">
-    <div class="col-md-4"><input name="email" type="email" required placeholder="Adresse e-mail" class="form-control" /></div>
-    <div class="col-md-3"><input name="motDePasse" type="password" required placeholder="Mot de passe (10 car. min)" class="form-control" autocomplete="new-password" /></div>
+    <div class="col-md-4"><input name="email" type="email" required aria-label="Adresse e-mail du nouveau compte" placeholder="Adresse e-mail" class="form-control" /></div>
+    <div class="col-md-3"><input name="motDePasse" type="password" required aria-label="Mot de passe du nouveau compte" placeholder="Mot de passe (10 car. min)" class="form-control" autocomplete="new-password" /></div>
     <div class="col-md-2">
-        <select name="role" class="form-select">
+        <select name="role" class="form-select" aria-label="Rôle du nouveau compte">
             @foreach (var r in Roles.Tous) { <option value="@r">@r</option> }
         </select>
     </div>
@@ -42,7 +42,7 @@
                 <td>@u.Email</td>
                 <td>
                     <form method="post" asp-page-handler="Role" asp-route-id="@u.Id" class="d-flex gap-1">
-                        <select name="role" class="form-select form-select-sm">
+                        <select name="role" class="form-select form-select-sm" aria-label="Rôle de @u.Email">
                             @foreach (var r in Roles.Tous) { <option value="@r" selected="@(r == u.Role)">@r</option> }
                         </select>
                         <button class="btn btn-sm btn-outline-primary">Changer</button>
@@ -51,7 +51,7 @@
                 <td>@(u.Desactive ? "Désactivé" : "Actif")</td>
                 <td>
                     <form method="post" asp-page-handler="MotDePasse" asp-route-id="@u.Id" class="d-flex gap-1">
-                        <input name="motDePasse" type="password" required class="form-control form-control-sm" autocomplete="new-password" />
+                        <input name="motDePasse" type="password" required class="form-control form-control-sm" aria-label="Nouveau mot de passe de @u.Email" autocomplete="new-password" />
                         <button class="btn btn-sm btn-outline-secondary">Définir</button>
                     </form>
                 </td>

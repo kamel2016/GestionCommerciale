@@ -55,11 +55,11 @@
             {
                 <tr class="ligne">
                     <td>
-                        <select name="Lignes[@i].ArticleId" asp-items="Model.Articles" class="form-select">
+                        <select name="Lignes[@i].ArticleId" asp-items="Model.Articles" class="form-select" aria-label="Article">
                             <option value="">-- Choisir un article --</option>
                         </select>
                     </td>
-                    <td><input type="number" name="Lignes[@i].Quantite" value="@Model.Lignes[i].Quantite" min="1" step="1" class="form-control" /></td>
+                    <td><input type="number" name="Lignes[@i].Quantite" value="@Model.Lignes[i].Quantite" min="1" step="1" class="form-control" aria-label="Quantité" /></td>
                     <td><button type="button" class="btn btn-sm btn-outline-danger retirer" title="Retirer la ligne">&times;</button></td>
                 </tr>
             }

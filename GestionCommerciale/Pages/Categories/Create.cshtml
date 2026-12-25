@@ -127,7 +127,7 @@
             <div class="grille">
                 <!-- Icône -->
                 <div class="champ">
-                    <label asp-for="Category.Icon" class="form-label">
+                    <label for="iconInput" class="form-label">
                         <i class="fas fa-icons"></i>
                         Icône
                     </label>
@@ -147,14 +147,14 @@
 
                 <!-- Couleur -->
                 <div class="champ">
-                    <label asp-for="Category.Color" class="form-label">
+                    <label for="colorPicker" class="form-label">
                         <i class="fas fa-fill-drip"></i>
                         Couleur
                     </label>
                     <div class="color-picker-wrapper">
                         <input asp-for="Category.Color" type="color" class="form-control-color"
                                id="colorPicker" value="#2196F3" onchange="updateColorPreview()" />
-                        <input type="text" class="form-control color-text" id="colorText"
+                        <input type="text" class="form-control color-text" id="colorText" aria-label="Code couleur (#RRVVBB)"
                                value="#2196F3" pattern="^#[0-9A-Fa-f]{6}$"
                                onchange="updateColorFromText()" placeholder="#2196F3" />
                     </div>

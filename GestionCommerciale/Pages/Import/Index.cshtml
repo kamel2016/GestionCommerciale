@@ -30,11 +30,11 @@
 
 <form method="post" enctype="multipart/form-data" class="row g-2 mb-4">
     <div class="col-md-3">
-        <select asp-for="Type" class="form-select">
+        <select asp-for="Type" class="form-select" aria-label="Type de données à importer">
             @foreach (var t in Enum.GetValues<TypeImport>()) { <option value="@t" selected="@(t == Model.Type)">@t</option> }
         </select>
     </div>
-    <div class="col-md-5"><input type="file" name="fichier" accept=".xlsx" required class="form-control" /></div>
+    <div class="col-md-5"><input type="file" name="fichier" accept=".xlsx" required class="form-control" aria-label="Fichier Excel à importer" /></div>
     <div class="col-auto">
         <button class="btn btn-outline-primary" asp-page-handler="Simuler">Simuler</button>
         <button class="btn btn-primary" asp-page-handler="Importer" onclick="return confirm('Enregistrer réellement ces données ?');">Importer</button>
