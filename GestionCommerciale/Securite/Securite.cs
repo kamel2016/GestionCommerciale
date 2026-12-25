@@ -7,6 +7,13 @@ namespace GestionCommerciale.Securite
 {
     public static class Roles
     {
+        /// <summary>
+        /// S38 / S40 / S68 : espace d'arrivée selon le profil (après connexion et à l'ouverture de l'application installée).
+        /// Livreur → livraisons, commercial terrain → ses clients, client revendeur → portail, autres → accueil.
+        /// </summary>
+        public static string Accueil(Func<string, bool> aLeRole)
+            => aLeRole(Livreur) ? "/Chauffeur" : aLeRole(Commercial) ? "/Terrain" : aLeRole(Client) ? "/Portail" : "/";
+
         public const string Admin = "Admin";
         public const string Vente = "Vente";
         public const string Stock = "Stock";

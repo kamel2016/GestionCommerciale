@@ -1371,3 +1371,17 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   modification n'ont pas de reprise automatique, pour ne pas remettre d'anciennes valeurs sur un document qui a pu changer.
 - **Vérifié** : navigateur (facture directe 2 lignes, devis 2 lignes, commande client, « Ignorer », effacement après
   création d'un client, alerte au rechargement) ; 5 tests de page ; suite SQLite 1259 réussis / 97 ignorés.
+
+### S68 – Application installable (2026-12-25, branche `s68-application-installable` créée depuis `s67-saisie-protegee`)
+- **Manifeste** (`wwwroot/manifest.webmanifest`) et **icônes** (`wwwroot/icones/`, logo du menu) : l'application
+  s'installe sur l'écran d'accueil du téléphone, de la tablette ou de l'ordinateur et s'ouvre en plein écran.
+  Raccourcis (appui long sur l'icône) : Mes clients, Mes livraisons, Vente au comptoir, Factures.
+- **Bouton « Installer l'application »** dans le menu, visible seulement quand le navigateur le propose
+  (Chrome, Edge, Samsung Internet). Sur iPhone : Partager → « Sur l'écran d'accueil » (icône Apple fournie).
+- **Ouverture selon le profil** (`/Compte/Demarrer`) : livreur → ses livraisons, commercial → ses clients, client
+  revendeur → portail, autres → accueil ; connexion demandée si besoin. Règle commune avec la connexion (`Roles.Accueil`).
+- **Service worker sur tout le site** (version v3) : sans réseau, une page claire « Pas de réseau » au lieu de
+  l'erreur du navigateur ; les pages « Mes clients » déjà ouvertes restent disponibles (S49). Aucune donnée gardée en plus.
+- **Vérifié** : Chrome ne signale aucune erreur d'installabilité ni de manifeste ; page hors ligne ; 7 tests ;
+  84 pages du menu sans blocage CSP ni erreur JavaScript ; suites SQLite 1266 réussis / 97 ignorés, PostgreSQL 100.
+- **Non vérifié** : l'installation réelle sur un téléphone Android et un iPhone (à faire sur le site en ligne, en HTTPS).

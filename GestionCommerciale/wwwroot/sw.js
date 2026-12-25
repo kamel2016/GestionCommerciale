@@ -1,10 +1,12 @@
 ﻿/*
+ * S68 : inscrit sur tout le site (application installable). Hors des pages terrain, une page sans réseau affiche un
+ * message clair au lieu de l'erreur du navigateur ; rien d'autre n'est gardé (données toujours à jour).
  * S49 : service worker des pages du commercial (« terrain »). Il garde sur le téléphone les pages /Terrain déjà ouvertes
  * (liste des clients, fiche et catalogue) et les feuilles de style et scripts, pour les rouvrir sans réseau. Les autres pages
  * passent par le réseau comme avant. Les commandes prises sans réseau ne passent pas par ici : hors-ligne.js les garde et
  * les envoie au retour du réseau. Le cache est vidé à la déconnexion (message « vider »).
  */
-const VERSION = 'gc-terrain-v2';   // S65 : nouvelle version (vérification de l'origine des messages)
+const VERSION = 'gc-terrain-v3';   // S65 : vérification de l'origine des messages ; S68 : icônes, page sans réseau
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -19,8 +21,15 @@ self.addEventListener('message', e => {
     if (e.data === 'vider') e.waitUntil(caches.delete(VERSION));
 });
 
+function pageSansReseau(texte) {
+    return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne</title>' +
+        '<body style="font:16px system-ui;padding:2rem;color:#14213d"><p>' + texte + '<br>لا توجد شبكة.</p>' +
+        '<p><a href="" style="color:#1d4e89">Réessayer</a></p></body></html>',
+        { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
 function estStatique(url) {
-    return /^\/(css|js|lib|webfonts)\//.test(url.pathname) || url.pathname === '/favicon.ico';
+    return /^\/(css|js|lib|webfonts|icones)\//.test(url.pathname) || url.pathname === '/favicon.ico' || url.pathname === '/manifest.webmanifest';
 }
 
 self.addEventListener('fetch', e => {
@@ -39,11 +48,15 @@ self.addEventListener('fetch', e => {
                 return rep;
             } catch {
                 const garde = await cache.match(req, { ignoreSearch: false }) || await cache.match(url.pathname, { ignoreSearch: true });
-                return garde || new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne</title>' +
-                    '<p style="font:16px system-ui;padding:2rem">Pas de réseau et cette page n\'a pas encore été ouverte sur ce téléphone.<br>لا توجد شبكة.</p>',
-                    { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+                return garde || pageSansReseau('Pas de réseau et cette page n\'a pas encore été ouverte sur ce téléphone.');
             }
         })());
+        return;
+    }
+
+    if (req.mode === 'navigate') {
+        // S68 : autres pages, toujours le réseau ; sans réseau, un message clair.
+        e.respondWith(fetch(req).catch(() => pageSansReseau('Pas de réseau. Vérifiez la connexion puis réessayez. Les pages « Mes clients » déjà ouvertes restent disponibles.')));
         return;
     }
 

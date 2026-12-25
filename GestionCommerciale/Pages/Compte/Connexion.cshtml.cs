@@ -36,9 +36,7 @@ namespace GestionCommerciale.Pages.Compte
                 // S38 / S40 : livreur, commercial terrain et client arrivent directement sur leur espace.
                 var compte = await _connexion.UserManager.FindByEmailAsync(saisi);
                 var roles = compte != null ? await _connexion.UserManager.GetRolesAsync(compte) : new List<string>();
-                return LocalRedirect(roles.Contains(Securite.Roles.Livreur) ? "/Chauffeur"
-                    : roles.Contains(Securite.Roles.Commercial) ? "/Terrain"
-                    : roles.Contains(Securite.Roles.Client) ? "/Portail" : "/");
+                return LocalRedirect(Securite.Roles.Accueil(roles.Contains));
             }
             Erreur = r.IsLockedOut
                 ? "Ce compte est bloqué (trop d'essais ou compte désactivé). Réessayez dans 15 minutes ou voyez l'administrateur."
