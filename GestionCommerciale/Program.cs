@@ -167,7 +167,8 @@ app.MapGet("/logo-societe", async (ApplicationDbContext db) =>   // S40 : ouvert
 app.MapGet("/langue/{code}", (string code, string? retour, HttpContext ctx) =>
 {
     if (code is "ar" or "fr")
-        ctx.Response.Cookies.Append(LangueInterface.Cookie, code, new CookieOptions
+        // Secure dès que la connexion est en HTTPS (mandataire compris) ; cookie de langue sans donnée sensible.
+        ctx.Response.Cookies.Append(LangueInterface.Cookie, code, new CookieOptions   // NOSONAR S65
         { MaxAge = TimeSpan.FromDays(365), HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = ctx.Request.IsHttps, IsEssential = true });
     var local = !string.IsNullOrEmpty(retour) && retour[0] == '/' && (retour.Length == 1 || (retour[1] != '/' && retour[1] != '\\'));
     return Results.LocalRedirect(local ? retour! : "/");

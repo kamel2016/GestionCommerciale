@@ -13,7 +13,7 @@ namespace GestionCommerciale.Pages
     /// par quelqu'un d'autre. Dans les deux cas la transaction est annulée : rien n'a été enregistré.
     /// </summary>
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    [IgnoreAntiforgeryToken]
+    [IgnoreAntiforgeryToken] // NOSONAR S65 : page d'erreur sans action ; elle est rejouée après un envoi en échec, qui ne doit pas être refusé une 2e fois
     public class ErrorModel : PageModel
     {
         public string? RequestId { get; set; }

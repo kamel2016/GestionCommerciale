@@ -6,7 +6,7 @@ namespace GestionCommerciale.Infrastructure
 {
     /// <summary>
     /// S25 : hébergement sur Render (Blueprint render.yaml).
-    /// 1. Render fournit l'adresse de la base sous forme d'URL (postgresql://utilisateur:motdepasse@hote:port/base) ;
+    /// 1. Render fournit l'adresse de la base sous forme d'URL (postgresql://utilisateur:…@hote:port/base) ;
     ///    Npgsql attend la forme « Host=…;Database=… ». <see cref="NormaliserChaine"/> accepte les deux.
     /// 2. Une base Render neuve est vide. Si (et seulement si) Base__InitialisationAuto vaut true, l'application y applique
     ///    au démarrage les scripts SQL du dépôt déjà relus (docs/migration-postgresql-initiale.sql puis docs/migrations/*.sql,
