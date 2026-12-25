@@ -108,6 +108,7 @@ builder.Services.AddScoped<CourrielDocuments>();
 builder.Services.AddScoped<RelanceService>();   // S29 : relances des impayés
 builder.Services.AddScoped<InventaireService>();   // S30 : inventaire physique
 builder.Services.AddScoped<GestionCommerciale.Securite.ReinitialisationMotDePasse>();   // S33 : mot de passe oublié
+builder.Services.AjouterLimiteur(builder.Configuration);   // S65 : limite d'essais par adresse IP (Securite/ProtectionsWeb.cs)
 
 var app = builder.Build();
 
@@ -125,6 +126,9 @@ if (initialisationAuto || migrationAuto)
 if (derriereMandataire)
     app.UseForwardedHeaders();
 
+// S65 : en-têtes de sécurité sur toutes les réponses, pages d'erreur et fichiers statiques compris.
+app.UtiliserEnTetes();
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -140,6 +144,7 @@ app.UseStaticFiles();
 CultureFrancaise.Utiliser(app);
 
 app.UseRouting();
+app.UseRateLimiter();   // S65
 
 app.UseAuthentication();
 app.UseAuthorization();

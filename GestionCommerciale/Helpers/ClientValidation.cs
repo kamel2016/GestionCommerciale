@@ -10,7 +10,7 @@ namespace GestionCommerciale.Helpers
     public static class ClientValidation
     {
         // Code postal tunisien : 4 chiffres.
-        private static readonly Regex CodePostalRegex = new(@"^[0-9]{4}\z", RegexOptions.Compiled);
+        private static readonly Regex CodePostalRegex = new(@"^[0-9]{4}\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
         public static string? ValiderMatriculeFiscale(string? valeur)
         {

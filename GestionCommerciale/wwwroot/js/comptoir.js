@@ -32,7 +32,7 @@
         const l = panier.find(x => x.id === a.id);
         if (l) l.q += n; else panier.push({ id: a.id, q: n });
         dire(`${a.l} ajouté${n > 1 ? ` (carton de ${n})` : ''}.`);
-        fermer(); champ.value = ''; recalculer();
+        fermer(); champ.value = ''; void recalculer();
     }
 
     function fermer() { liste.hidden = true; liste.innerHTML = ''; champ.setAttribute('aria-expanded', 'false'); choix = []; actif = -1; }
@@ -68,7 +68,7 @@
         else if (e.key === 'Escape') fermer();
         else if (e.key === 'Enter' && !e.ctrlKey) {
             e.preventDefault();
-            if (actif >= 0 && choix[actif]) ajouter(choix[actif], 1); else chercher(champ.value, true);
+            if (actif >= 0 && choix[actif]) ajouter(choix[actif], 1); else void chercher(champ.value, true);
         }
     });
     liste.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); ajouter(choix[+li.dataset.i], 1); } });
@@ -119,16 +119,16 @@
         else if (e.target.closest('[data-moins]')) l.q = Math.max(1, l.q - 1);
         else if (e.target.closest('[data-retirer]')) panier = panier.filter(p => p !== l);
         else return;
-        recalculer();
+        void recalculer();
     });
     corps.addEventListener('change', e => {
         if (!e.target.matches('[data-qte]')) return;
         const l = panier.find(p => p.id === +e.target.closest('tr').dataset.id);
         const q = parseInt(e.target.value, 10);
-        if (l) { l.q = q > 0 ? q : 1; recalculer(); }
+        if (l) { l.q = q > 0 ? q : 1; void recalculer(); }
     });
     client.addEventListener('change', recalculer);
-    form.querySelector('[data-vider]').addEventListener('click', () => { panier = []; recu.value = ''; recalculer(); champ.focus(); });
+    form.querySelector('[data-vider]').addEventListener('click', () => { panier = []; recu.value = ''; void recalculer(); champ.focus(); });
 
     // Paiement : espèces (monnaie à rendre), carte, chèque (numéro).
     function mode() { return form.querySelector('input[name=Mode]:checked')?.value || 'Especes'; }
@@ -154,6 +154,6 @@
     });
 
     majMode();
-    recalculer();
+    void recalculer();
     charger();
 })();

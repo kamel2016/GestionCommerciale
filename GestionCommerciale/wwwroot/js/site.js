@@ -124,15 +124,15 @@ document.addEventListener('keydown', function (e) {
         for (const b of badges) b.hidden = true;
         precedent = 0;
         panneau.querySelector('a')?.focus();
-        charger();
+        void charger();
     });
     mobile?.addEventListener('click', marquerVu);
     document.addEventListener('click', e => { if (bloc && !bloc.contains(e.target)) fermer(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && panneau && !panneau.hidden) { e.stopPropagation(); fermer(true); } }, true);
     window.addEventListener('storage', e => { if (e.key === CLE) afficher(); });   // autre onglet
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') charger(); });
-    setInterval(() => { if (document.visibilityState === 'visible') charger(); }, 60000);
-    charger();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void charger(); });
+    setInterval(() => { if (document.visibilityState === 'visible') void charger(); }, 60000);
+    void charger();
 })();
 
 // S60 : raccourcis clavier du personnel interne (liste dans l'aide, sujet « raccourcis », et avec la touche « ? »).

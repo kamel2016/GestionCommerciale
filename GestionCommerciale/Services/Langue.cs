@@ -71,7 +71,7 @@ namespace GestionCommerciale.Services
 
         private static readonly (System.Text.RegularExpressions.Regex, string)[] Modeles =
         [
-            (new(@"^Quantité non disponible pour « (.+) » : (\d+) pièce\(s\) au plus aujourd'hui\.$"), "الكمية غير متوفرة لـ «{0}»: {1} قطعة على الأكثر اليوم."),
+            (new(@"^Quantité non disponible pour « (.+) » : (\d+) pièce\(s\) au plus aujourd'hui\.$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)), "الكمية غير متوفرة لـ «{0}»: {1} قطعة على الأكثر اليوم."),
         ];
         public static bool Existe(string fr) => Ar.ContainsKey(fr);
 
