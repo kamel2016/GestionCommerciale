@@ -16,7 +16,7 @@
     <div class="alert alert-danger">@Model.Erreur</div>
 }
 
-<form method="post">
+<form method="post" data-protege>
     <div class="mb-3" style="max-width:260px">
         <label asp-for="Echeance" class="form-label">Échéance</label>
         <input asp-for="Echeance" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />

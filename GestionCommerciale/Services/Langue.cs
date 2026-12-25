@@ -336,6 +336,7 @@ namespace GestionCommerciale.Services
             ["Aller au contenu"] = "الانتقال إلى المحتوى",
             ["Menu principal"] = "القائمة الرئيسية",
             ["Thème : automatique"] = "المظهر: تلقائي",
+            ["Installer l'application"] = "تثبيت التطبيق",
             ["Thème : clair"] = "المظهر: فاتح",
             ["Thème : sombre"] = "المظهر: داكن",
             // ----- S61 : messages d'erreur restés en français (livreur, commercial, client) -----

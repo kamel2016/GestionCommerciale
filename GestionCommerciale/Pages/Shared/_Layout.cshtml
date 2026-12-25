@@ -32,6 +32,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - GestionCommerciale</title>
+    @* S68 : application installable (téléphone, tablette, ordinateur). *@
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <meta name="theme-color" content="#14213d" />
+    <link rel="apple-touch-icon" href="~/icones/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gestion" />
     @* S61 : thème choisi (automatique, clair, sombre) appliqué avant l'affichage, sans clignotement. *@
     <script>(function () { try { var t = localStorage.getItem('gc-theme') || 'auto'; if (t === 'sombre' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'sombre'; } catch (e) { } })();</script>
     @if (Lg.Arabe)
@@ -47,7 +54,7 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body data-aide="@lienAide" data-aide-libelle="@Lg.T("Aide")" data-raccourcis="@(interne ? "oui" : null)">
+<body data-aide="@lienAide" data-aide-libelle="@Lg.T("Aide")" data-raccourcis="@(interne ? "oui" : null)" data-utilisateur="@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : null)">
 <a class="aller-contenu" href="#contenu">@Lg.T("Aller au contenu")</a>
 @if (!connecte)
 {
@@ -259,6 +266,9 @@ else
                 {
                     <a asp-page="/Compte/AlerteMatin" class="btn btn-sm mb-1"><i class="fa-solid fa-bell"></i>@Lg.T("Alerte du matin")</a>
                 }
+                <button type="button" class="btn btn-sm mb-1" data-installer hidden>
+                    <i class="fa-solid fa-download" aria-hidden="true"></i>@Lg.T("Installer l'application")
+                </button>
                 <button type="button" class="btn btn-sm mb-1" data-theme-bouton
                         data-auto="@Lg.T("Thème : automatique")" data-clair="@Lg.T("Thème : clair")" data-sombre="@Lg.T("Thème : sombre")">
                     <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span>@Lg.T("Thème : automatique")</span>
@@ -303,6 +313,9 @@ else
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/scanner.js" asp-append-version="true" defer></script>
+    <script src="~/js/listes.js" asp-append-version="true" defer></script>
+    <script src="~/js/brouillon.js" asp-append-version="true" defer></script>
+    <script src="~/js/installer.js" asp-append-version="true" defer></script>
     @if (User.Identity?.IsAuthenticated == true && Context.RequestServices.GetService(typeof(GestionCommerciale.Services.ConditionnementService)) is GestionCommerciale.Services.ConditionnementService conditionnements
          && await conditionnements.CartonsJsonAsync() is string cartonsJson)
     {

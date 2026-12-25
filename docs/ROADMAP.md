@@ -1342,3 +1342,46 @@ La migration `AjoutCodeClientEtModeFacturation` (`639c304`, commitée avant S3) 
   sans blocage CSP ni erreur JavaScript ; 11e essai de connexion refusé en 429 ; vente au comptoir ; SonarQube :
   vulnérabilités 10 → 0 réelles (4 fausses alertes annotées NOSONAR avec leur raison), « bugs » 120 → 77
   (le reste : alertes d'accessibilité de l'analyseur statique, 0 champ sans libellé mesuré dans le navigateur).
+
+### S66 – Actions groupées et filtres enregistrés (2026-12-25, branche `s66-actions-groupees` créée depuis `main`)
+- **Factures** : filtres statut, paiement, période (Du/Au), « Échéance dépassée » ; raccourcis Brouillons à valider,
+  Impayées, En retard de paiement, Ce mois-ci. L'export Excel reprend tous les filtres.
+- **Cases à cocher + barre d'actions** (apparaît dès qu'une case est cochée) : Valider les brouillons, PDF à imprimer
+  (un seul PDF, factures annulées écartées), Envoyer par e-mail (chaque facture validée à l'adresse de son client),
+  Excel de la sélection (`Services/ActionsGroupeesService.cs`, `wwwroot/js/listes.js`).
+- **Bons de livraison** : filtres en bandeau, raccourcis, « Facturer les bons cochés » (une facture brouillon par BL
+  validé, puis la liste des brouillons s'ouvre pour les valider ensemble).
+- **Bilan** de chaque action : nombre réussi + raison de chaque refus (déjà validée, client sans e-mail, BL non validé
+  ou déjà facturé…). Chaque document passe par la même règle qu'à l'unité (numéro définitif, sortie de stock).
+- **Mes vues** sur 13 listes : « Enregistrer ces filtres » sous un nom, retrouvés en un clic. Gardées dans le navigateur
+  de l'utilisateur (rien envoyé au serveur ; elles ne suivent pas d'un appareil à l'autre). **Aucune migration.**
+- **Supposé, à confirmer** : 100 documents au plus par action (prudence sur la génération des PDF en hébergement gratuit).
+- **Vérifié** : 5 tests (sélection, validation + stock, PDF groupé, e-mail, facturation de BL, page et filtres) ;
+  navigateur bureau et téléphone sans erreur JavaScript.
+
+### S67 – Saisie protégée (2026-12-25, branche `s67-saisie-protegee` créée depuis `s66-actions-groupees`)
+- **Enregistrement automatique** des formulaires de création (devis, commande client, commande fournisseur, facture
+  directe, client, article, fournisseur) : la saisie est gardée dans le navigateur moins d'une seconde après chaque
+  modification, lignes ajoutées comprises (`wwwroot/js/brouillon.js`).
+- **Reprise** : si la page est rouverte (coupure, onglet fermé, téléphone éteint), un bandeau propose « Reprendre la
+  saisie » ou « Ignorer ». Les lignes sont recréées puis remplies ; la commande client recharge ses lignes elle-même.
+- **Brouillon effacé** dès que le document est enregistré (page suivante différente) ; gardé si le serveur renvoie
+  la page avec une erreur. Oublié après 7 jours. Jamais de mot de passe ni de jeton ; rien n'est envoyé au serveur.
+- **Avertissement avant de quitter** une page modifiée non enregistrée (création et modification). Les pages de
+  modification n'ont pas de reprise automatique, pour ne pas remettre d'anciennes valeurs sur un document qui a pu changer.
+- **Vérifié** : navigateur (facture directe 2 lignes, devis 2 lignes, commande client, « Ignorer », effacement après
+  création d'un client, alerte au rechargement) ; 5 tests de page ; suite SQLite 1259 réussis / 97 ignorés.
+
+### S68 – Application installable (2026-12-25, branche `s68-application-installable` créée depuis `s67-saisie-protegee`)
+- **Manifeste** (`wwwroot/manifest.webmanifest`) et **icônes** (`wwwroot/icones/`, logo du menu) : l'application
+  s'installe sur l'écran d'accueil du téléphone, de la tablette ou de l'ordinateur et s'ouvre en plein écran.
+  Raccourcis (appui long sur l'icône) : Mes clients, Mes livraisons, Vente au comptoir, Factures.
+- **Bouton « Installer l'application »** dans le menu, visible seulement quand le navigateur le propose
+  (Chrome, Edge, Samsung Internet). Sur iPhone : Partager → « Sur l'écran d'accueil » (icône Apple fournie).
+- **Ouverture selon le profil** (`/Compte/Demarrer`) : livreur → ses livraisons, commercial → ses clients, client
+  revendeur → portail, autres → accueil ; connexion demandée si besoin. Règle commune avec la connexion (`Roles.Accueil`).
+- **Service worker sur tout le site** (version v3) : sans réseau, une page claire « Pas de réseau » au lieu de
+  l'erreur du navigateur ; les pages « Mes clients » déjà ouvertes restent disponibles (S49). Aucune donnée gardée en plus.
+- **Vérifié** : Chrome ne signale aucune erreur d'installabilité ni de manifeste ; page hors ligne ; 7 tests ;
+  84 pages du menu sans blocage CSP ni erreur JavaScript ; suites SQLite 1266 réussis / 97 ignorés, PostgreSQL 100.
+- **Non vérifié** : l'installation réelle sur un téléphone Android et un iPhone (à faire sur le site en ligne, en HTTPS).

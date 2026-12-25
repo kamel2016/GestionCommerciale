@@ -15,7 +15,7 @@
     <div class="alert alert-danger">@Model.Erreur</div>
 }
 
-<form method="post">
+<form method="post" data-brouillon="commande-fournisseur">
     <partial name="_FormulaireCommande" model="(Model.Saisie, Model.Listes)" />
     <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary">Créer la commande</button>

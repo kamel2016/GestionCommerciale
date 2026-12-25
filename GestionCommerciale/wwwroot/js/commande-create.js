@@ -224,7 +224,9 @@
         if (remiseInput.value !== '') remiseInput.dataset.manuel = '1';   // page renvoyée après une erreur : valeur saisie gardée
         remiseInput.addEventListener('input', () => { remiseInput.dataset.manuel = '1'; updateTotaux(); });
     }
-    // Page renvoyée après une erreur (remise refusée, plafond de crédit…) : on remet les lignes saisies.
+    // Page renvoyée après une erreur (remise refusée, plafond de crédit…) ou saisie reprise (S67) : on remet les lignes saisies.
+    function chargerLignes() {
+    commandeArticles = [];
     try {
         JSON.parse(lignesJsonInput.value || '[]').forEach(l => {
             const opt = select.querySelector('option[value="' + l.articleId + '"]');
@@ -237,5 +239,8 @@
         });
     } catch (e) { commandeArticles = []; }
     renderTable();
+    }
+    chargerLignes();
+    form.addEventListener('brouillon:restaure', chargerLignes);
     chargerTarif();
 })();

@@ -1,7 +1,8 @@
-// Pages/BonsLivraison/Index.cshtml.cs
+﻿// Pages/BonsLivraison/Index.cshtml.cs
 using GestionCommerciale.Data;
 using GestionCommerciale.Enums;
 using GestionCommerciale.Models;
+using GestionCommerciale.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,32 @@ namespace GestionCommerciale.Pages.BonsLivraison
     public class IndexModel : PageModel
     {
         private readonly ApplicationDbContext _context;
-
         public IndexModel(ApplicationDbContext context)
         {
             _context = context;
+        }
+
+        [TempData] public string? SuccessMessage { get; set; }
+        [TempData] public string? ErrorMessage { get; set; }
+
+        /// <summary>Filtres en cours (pagination, retour après une action groupée).</summary>
+        public Dictionary<string, string?> Filtres() => new() { ["Recherche"] = Recherche, ["Statut"] = Statut?.ToString() };
+
+        /// <summary>
+        /// S66 : une facture (brouillon) par bon de livraison validé coché, comme « Nouvelle facture » à l'unité. Les
+        /// factures créées s'ouvrent ensuite dans la liste des factures, filtrée sur les brouillons, pour être validées ensemble.
+        /// </summary>
+        public async Task<IActionResult> OnPostFacturerAsync(int[] ids, [FromServices] ActionsGroupeesService groupe)
+        {
+            var bilan = await groupe.FacturerBonsAsync(ids);
+            if (bilan.Refus.Count > 0) ErrorMessage = string.Join(" ; ", bilan.Refus);
+            if (bilan.Reussis > 0)
+            {
+                TempData["Message"] = $"{bilan.Message("facture créée", "factures créées")} Vérifiez-les puis validez-les : cochez-les et choisissez « Valider les brouillons ».";
+                if (bilan.Refus.Count > 0) TempData["Erreur"] = string.Join("\n", bilan.Refus);
+                return RedirectToPage("/Factures/Index", new { Statut = StatutFacture.Brouillon });
+            }
+            return RedirectToPage(Filtres().Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => (object?)kv.Value));
         }
 
         public List<BonLivraison> BonsLivraison { get; set; } = new();
@@ -44,8 +67,7 @@ namespace GestionCommerciale.Pages.BonsLivraison
             var page = GestionCommerciale.Helpers.PaginationVue.Borner(PageIndex, total, TaillePage);
             BonsLivraison = await query.OrderByDescending(b => b.Date).ThenByDescending(b => b.ID)
                 .Skip((page - 1) * TaillePage).Take(TaillePage).ToListAsync();
-            Pagination = new GestionCommerciale.Helpers.PaginationVue(page, Math.Max(1, (int)Math.Ceiling(total / (double)TaillePage)), total,
-                new Dictionary<string, string?> { ["Recherche"] = Recherche, ["Statut"] = Statut?.ToString() });
+            Pagination = new GestionCommerciale.Helpers.PaginationVue(page, Math.Max(1, (int)Math.Ceiling(total / (double)TaillePage)), total, Filtres());
         }
     }
 }

@@ -17,26 +17,39 @@
     </div>
 </header>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
+<div class="tableau">
+<form method="get" class="filtres" data-vues="bons-livraison">
+    <div class="filtre-recherche">
+        <label for="Recherche" class="form-label">Recherche</label>
         <input asp-for="Recherche" class="form-control" placeholder="N° BL ou client" />
     </div>
-    <div class="col-md-3">
+    <div>
+        <label for="Statut" class="form-label">Statut</label>
         <select asp-for="Statut" class="form-select"
                 asp-items="Html.GetEnumSelectList<StatutBonLivraison>()">
             <option value="">Tous les statuts</option>
         </select>
     </div>
-    <div class="col-md-2">
-        <button type="submit" class="btn btn-outline-secondary">Filtrer</button>
+    <div class="filtres-actions">
+        <button type="submit" class="btn btn-secondary">Filtrer</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Recherche) || Model.Statut.HasValue)
+        {
+            <a asp-page="Index" class="btn btn-link">Effacer</a>
+        }
     </div>
 </form>
+<nav class="vues-rapides" aria-label="Filtres rapides">
+    <span class="vues-titre">Raccourcis :</span>
+    <a asp-page="Index" asp-route-Statut="@StatutBonLivraison.Valide" class="vue-puce">Validés, à facturer</a>
+    <a asp-page="Index" asp-route-Statut="@StatutBonLivraison.Brouillon" class="vue-puce">Brouillons</a>
+</nav>
 
-<div class="tableau">
+
 <div class="table-responsive">
-<table class="table table-striped align-middle">
+<table class="table table-striped align-middle" data-selection="form-selection">
     <thead>
         <tr>
+            <th scope="col" class="col-case"><input type="checkbox" class="form-check-input" data-tout aria-label="Tout cocher sur cette page" /></th>
             <th>N°</th>
             <th>Date</th>
             <th>Client</th>
@@ -49,6 +62,7 @@
         @foreach (var bl in Model.BonsLivraison)
         {
             <tr>
+                <td class="col-case"><input type="checkbox" class="form-check-input" name="ids" value="@bl.ID" form="form-selection" aria-label="Cocher le bon de livraison @bl.Numero" /></td>
                 <td>@bl.Numero</td>
                 <td>@bl.Date.ToString("dd/MM/yyyy")</td>
                 <td>@bl.Client?.Nom</td>
@@ -73,5 +87,11 @@
     </tbody>
 </table>
 </div>
-</div>
 <partial name="_Pagination" model="Model.Pagination" />
+<form method="post" id="form-selection" class="barre-selection" hidden aria-label="Actions sur les bons de livraison cochés">
+    @foreach (var kv in Model.Filtres().Where(kv => kv.Value != null)) { <input type="hidden" name="@kv.Key" value="@kv.Value" /> }
+    <span class="barre-compte" aria-live="polite"><strong data-compte>0</strong> coché(s)</span>
+    <button type="submit" asp-page-handler="Facturer" class="btn btn-primary btn-sm" data-confirmer="Créer une facture (brouillon) pour chaque bon de livraison validé coché ?"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i>Facturer les bons cochés</button>
+    <button type="button" class="btn btn-link btn-sm" data-decocher>Tout décocher</button>
+</form>
+</div>

@@ -1166,3 +1166,46 @@ html[data-theme="sombre"] .signature-zone { background: #fff; }
 .banque-sans-piece summary { font-size: .8rem; color: var(--gris); cursor: pointer; margin-top: .25rem; }
 @media (max-width: 1199.98px) { .banque-haut { grid-template-columns: 1fr; } .banque-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 575.98px) { .banque-kpis { grid-template-columns: 1fr; } }
+
+/* ---- S66 : sélection multiple et vues des listes ---- */
+.col-case { width: 2.5rem; padding-right: 0 !important; }
+.col-case .form-check-input { margin: 0; width: 1.1rem; height: 1.1rem; cursor: pointer; }
+tr.ligne-cochee > td { background: var(--faience-pale) !important; }
+.barre-selection {
+    position: fixed; left: calc(var(--largeur-menu) + 1.5rem); right: 1.5rem; bottom: 1rem; z-index: 1030;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    padding: .65rem .9rem; background: var(--encre); color: #fff; border-radius: var(--rayon); box-shadow: var(--ombre-flottante);
+}
+.barre-selection[hidden] { display: none; }
+.barre-selection .barre-compte { margin-right: auto; font-size: .95rem; }
+.barre-selection .btn-secondary { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.25); color: #fff; }
+.barre-selection .btn-secondary:hover { background: rgba(255,255,255,.22); }
+.barre-selection .btn-link { color: #dbe4f0; }
+body.avec-barre-selection main { padding-bottom: 5rem; }
+@media (max-width: 991.98px) { .barre-selection { left: .75rem; right: .75rem; bottom: .75rem; } }
+
+.vues-rapides, .vues-enregistrees { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: 0 1.1rem .7rem; }
+.vues-enregistrees { padding-top: 0; }
+.vues-titre { font-size: .85rem; color: var(--gris); margin-right: .15rem; }
+.vues-aide { font-size: .85rem; color: var(--gris-clair); }
+.vue-puce {
+    display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .7rem; font-size: .85rem;
+    border: 1px solid var(--trait); border-radius: 999px; background: var(--papier); color: var(--encre-2); text-decoration: none;
+}
+a.vue-puce:hover, .vue-puce a:hover { border-color: var(--faience); color: var(--faience); }
+.vue-puce a { color: inherit; text-decoration: none; }
+.vue-puce.active { background: var(--faience-pale); border-color: var(--faience); color: var(--faience-fonce); font-weight: 600; }
+.vue-perso { padding-right: .3rem; }
+.vue-suppr { border: 0; background: none; color: var(--gris); line-height: 1; padding: 0 .25rem; font-size: 1rem; border-radius: 50%; }
+.vue-suppr:hover { color: var(--grenade); }
+.vue-nom { width: 12rem; }
+.vue-ajouter { padding: .1rem .3rem; }
+.vue-ajouter i { margin-right: .3rem; }
+.filtre-case { align-self: center; margin-bottom: .45rem; }
+.texte-lignes { white-space: pre-line; }
+html[data-theme="sombre"] .vue-puce { background: transparent; }
+
+/* ---- S67 : saisie reprise ---- */
+.bandeau-brouillon { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.bandeau-brouillon > span { margin-right: auto; }
+.bandeau-brouillon i { margin-right: .25rem; }
