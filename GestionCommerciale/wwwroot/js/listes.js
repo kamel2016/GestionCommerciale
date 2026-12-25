@@ -109,12 +109,9 @@
                 ajouter.innerHTML = '<i class="fa-solid fa-bookmark" aria-hidden="true"></i>Enregistrer ces filtres';
                 ajouter.addEventListener('click', () => afficher(true));
                 bloc.append(ajouter);
-            } else if (!vues.length) {
-                const aide = document.createElement('span');
-                aide.className = 'vues-aide';
-                aide.textContent = 'Filtrez la liste, puis enregistrez les filtres pour les retrouver en un clic.';
-                bloc.append(aide);
             }
+            // S69 : rien à montrer (aucune vue, aucun filtre en cours) → le bloc disparaît au lieu d'un texte d'aide sur chaque liste.
+            bloc.hidden = !saisie && !vues.length && !bloc.querySelector('.vue-ajouter');
         }
         afficher();
     });

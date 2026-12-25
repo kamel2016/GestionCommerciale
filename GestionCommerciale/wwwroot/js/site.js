@@ -15,21 +15,31 @@
 // (data-label) ; le CSS fait le reste sous 768 px. Les tableaux de saisie (champs dans les lignes) restent des tableaux,
 // sauf s'ils portent déjà la classe cartes-mobile.
 (function () {
-    document.querySelectorAll('.tableau table.table').forEach(function (table) {
-        if (table.classList.contains('sans-cartes')) return;
-        if (!table.classList.contains('cartes-mobile') && table.querySelector('tbody input:not([type=hidden]), tbody select, tbody textarea')) return;
+    // S69 : aussi les tableaux de détail hors bandeau .tableau (lignes d'un avoir, factures d'un fournisseur…) ;
+    // les cases à cocher de sélection (S66) ne font pas d'un tableau de liste un tableau de saisie.
+    document.querySelectorAll('.tableau table.table, main table.table:not(.sans-cartes)').forEach(function (table) {
+        if (table.classList.contains('sans-cartes') || table.dataset.cartes === 'fait') return;
+        table.dataset.cartes = 'fait';
+        if (!table.classList.contains('cartes-mobile') && table.querySelector('tbody input:not([type=hidden]):not(.col-case input), tbody select, tbody textarea')) return;
         var titres = Array.from(table.querySelectorAll('thead th')).map(function (th) { return th.textContent.trim(); });
         if (!titres.length) return;
         table.classList.add('cartes-mobile');
-        table.querySelectorAll('tbody tr, tfoot tr').forEach(function (tr) {
-            var col = 0;
-            Array.from(tr.children).forEach(function (td) {
-                var portee = td.colSpan || 1;
-                if (portee === 1 && titres[col] && !td.hasAttribute('data-label')) td.setAttribute('data-label', titres[col]);
-                if (portee > 1) td.classList.add('cellule-large');
-                col += portee;
+        // Lignes de total (tfoot) : pas de titre de colonne, le libellé de la ligne suffit (« Total HT … 600,000 »).
+        table.querySelectorAll('tfoot tr').forEach(function (tr) { tr.classList.add('ligne-total'); });
+        function etiqueter() {
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                var col = 0;
+                Array.from(tr.children).forEach(function (td) {
+                    var portee = td.colSpan || 1;
+                    if (portee === 1 && titres[col] && !td.hasAttribute('data-label')) td.setAttribute('data-label', titres[col]);
+                    if (portee > 1) td.classList.add('cellule-large');
+                    col += portee;
+                });
             });
-        });
+        }
+        etiqueter();
+        // S69 : lignes ajoutées après coup par la page (articles d'une commande, ligne de saisie) : titres posés aussi.
+        table.querySelectorAll('tbody').forEach(function (corps) { new MutationObserver(etiqueter).observe(corps, { childList: true }); });
     });
 })();
 

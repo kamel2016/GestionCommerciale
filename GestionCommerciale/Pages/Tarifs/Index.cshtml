@@ -164,7 +164,7 @@
         }
         <p class="form-text mt-0">À partir de la quantité indiquée, le prix HT de l'article baisse pour tous les clients (s'il est plus bas que leur prix de grille).</p>
         <form method="post" asp-page-handler="Palier" class="d-flex flex-wrap gap-2 align-items-end">
-            <div class="champ" style="min-width:18rem">
+            <div class="champ champ-article">
                 <label for="ArticleId" class="form-label">Article</label>
                 <select asp-for="ArticleId" asp-items="Model.Articles" class="form-select"><option value="0">Choisir un article</option></select>
                 <span asp-validation-for="ArticleId" class="text-danger"></span>

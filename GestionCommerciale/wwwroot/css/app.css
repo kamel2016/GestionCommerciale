@@ -1209,3 +1209,85 @@ html[data-theme="sombre"] .vue-puce { background: transparent; }
 .bandeau-brouillon { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .bandeau-brouillon > span { margin-right: auto; }
 .bandeau-brouillon i { margin-right: .25rem; }
+
+/* ---- S69 : finitions des écrans (téléphone et PC) ---- */
+@media (max-width: 767.98px) {
+    /* Safari (iPhone) agrandit la page dès qu'on touche un champ écrit en moins de 16 px, et la page reste zoomée et coupée.
+       Tous les champs passent à 16 px sur téléphone. */
+    .form-control, .form-select, .form-control-sm, .form-select-sm, input, select, textarea { font-size: 16px !important; }
+    /* Fiches : chaque cellule prend toute la largeur (les largeurs de colonne du PC ne s'appliquent plus). */
+    table.cartes-mobile td, table.cartes-mobile th { width: auto !important; min-width: 0; max-width: none; }
+    table.cartes-mobile td { overflow-wrap: anywhere; }
+    table.cartes-mobile td > .form-control, table.cartes-mobile td > .form-select, table.cartes-mobile td > .input-group { flex: 0 1 11rem; min-width: 0; }
+    table.cartes-mobile .col-compte input { flex: 0 0 8rem; max-width: 8rem; }
+    /* Case à cocher de sélection : en haut à gauche de la fiche. */
+    table.cartes-mobile td.col-case { justify-content: flex-start; float: left; margin-right: .6rem; padding-top: .15rem !important; }
+    table.cartes-mobile tr.ligne-cochee { background: var(--faience-pale); }
+    /* Boutons d'en-tête : passent à la ligne au lieu de sortir de l'écran. */
+    .page-head, .page-head > div, .page-actions { flex-wrap: wrap; min-width: 0; }
+    .page-head .btn { white-space: normal; }
+    main { overflow-wrap: break-word; }
+}
+@media (max-width: 767.98px) {
+    /* Tableaux de saisie de lignes en fiches : l'article sur toute la largeur, puis quantité, prix… alignés à droite. */
+    table.saisie-cartes tbody tr { border: 1px solid var(--trait); border-radius: var(--rayon); margin-bottom: .6rem; background: var(--papier); }
+    table.saisie-cartes td:first-child { display: block; font-weight: 400; }
+    table.saisie-cartes td:first-child::before { display: block; margin-bottom: .25rem; }
+    table.saisie-cartes td:first-child > .form-select, table.saisie-cartes td:first-child > .form-control { width: 100%; max-width: none; }
+    table.saisie-cartes td:last-child:not([data-label]) { justify-content: flex-end; }
+    table.saisie-cartes tfoot tr { border: 0; }
+    /* Rangées de boutons : passent à la ligne au lieu de sortir de l'écran. */
+    main .d-flex.gap-2, main .d-flex.gap-3 { flex-wrap: wrap; }
+}
+@media (max-width: 767.98px) {
+    /* Filtres : grille régulière à 2 colonnes, recherche, cases et boutons sur toute la largeur. */
+    .filtres { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem .75rem; align-items: end; }
+    .filtres > * { min-width: 0; }
+    .filtres .filtre-recherche, .filtres .filtres-actions, .filtres .filtre-case, .filtres > .form-check { grid-column: 1 / -1; }
+    .filtres .form-select, .filtres .form-control, .filtres .champ-recherche { width: 100%; min-width: 0; max-width: none; }
+    .filtres-actions { flex-wrap: wrap; align-items: center; }
+    /* Boutons d'en-tête de page : même largeur, deux par ligne, l'action principale en dernier sur toute la largeur. */
+    .page-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .page-actions > .btn, .page-actions > .btn-group, .page-actions > a, .page-actions > form { width: 100%; min-width: 0; }
+    .page-actions > .btn, .page-actions > a.btn { justify-content: center; white-space: normal; line-height: 1.25; }
+    .page-actions > .btn-primary:last-child, .page-actions > :only-child { grid-column: 1 / -1; }
+    .page-actions > .btn-link { grid-column: 1 / -1; justify-self: start; width: auto; }
+    /* Inventaire : le pied (résumé + validation) n'est plus collé en bas de l'écran, il ne cache plus la liste. */
+    .inventaire-pied { position: static; box-shadow: none; }
+}
+/* Listes de choix « à la largeur du contenu » : jamais plus étroites qu'un choix lisible. */
+.form-select.w-auto { min-width: 9rem; }
+.champ-article { flex: 1 1 18rem; min-width: 0; }
+@media (max-width: 767.98px) {
+    .bloc-titre { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+    .champ-article { flex-basis: 100%; }
+}
+@media (max-width: 767.98px) {
+    /* Boutons d'en-tête : deux par ligne, un bouton seul (ou le dernier d'un nombre impair) sur toute la largeur. */
+    .page-actions { display: flex; flex-wrap: wrap; }
+    .page-actions > * { flex: 1 1 calc(50% - .5rem); }
+    .page-actions > .btn-link { flex: 0 0 auto; }
+    /* Fiches : une valeur faite de plusieurs morceaux (numéro + badge, nom + matricule) passe à la ligne proprement. */
+    table.cartes-mobile td, table.cartes-mobile th { flex-wrap: wrap; row-gap: .15rem; }
+    table.cartes-mobile td[data-label]::before { max-width: 45%; }
+}
+@media (max-width: 767.98px) {
+    /* Période « Du … au … Afficher » : libellé et date alignés, deux lignes, bouton dessous. */
+    .barre-periode { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .5rem .75rem; }
+    .barre-periode > .form-control { width: 100% !important; }
+    .barre-periode > .btn { grid-column: 1 / -1; justify-self: start; }
+    /* Petits formulaires dans une fiche (rôle, mot de passe) : le champ s'étire, le bouton reste à côté. */
+    table.cartes-mobile td > form.d-flex { flex: 1 1 14rem; max-width: 100%; justify-content: flex-end; flex-wrap: nowrap; }
+    table.cartes-mobile td > form.d-flex > .form-control, table.cartes-mobile td > form.d-flex > .form-select { flex: 1 1 auto; min-width: 0; }
+    .table-utilisateurs tbody tr { border: 1px solid var(--trait); border-radius: var(--rayon); margin-bottom: .6rem; }
+    .banque-table td:last-child { display: block; text-align: left !important; }
+    .banque-table td:last-child::before { display: block; margin-bottom: .25rem; }
+}
+@media (max-width: 767.98px) {
+    /* Lignes de total des fiches : libellé à gauche, montant à droite, sur une ligne. */
+    table.cartes-mobile tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+    table.cartes-mobile tfoot td, table.cartes-mobile tfoot th { display: block; padding: .15rem 0 !important; }
+    table.cartes-mobile tfoot td:empty, table.cartes-mobile tfoot th:empty { display: none; }
+    table.cartes-mobile tfoot :is(td, th):first-child { text-align: left !important; font-weight: 600; }
+}
+@media (max-width: 767.98px) { table.cartes-mobile tfoot :is(td, th) { background: transparent !important; box-shadow: none !important; } }

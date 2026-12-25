@@ -54,8 +54,8 @@
             <div class="panel-head"><h2 id="titre-depot">Nouveau dépôt</h2></div>
             <form method="post" asp-page-handler="Depot" class="panel-body row g-2" id="form-depot">
                 <input type="hidden" name="DepotId" id="DepotId" />
-                <div class="col-4"><label for="Code" class="form-label">Code</label><input name="Code" id="Code" class="form-control" maxlength="10" required /></div>
-                <div class="col-8"><label for="Nom" class="form-label">Nom</label><input name="Nom" id="Nom" class="form-control" maxlength="60" required placeholder="Ex. : Entrepôt Sfax" /></div>
+                <div class="col-12 col-sm-4"><label for="Code" class="form-label">Code</label><input name="Code" id="Code" class="form-control" maxlength="10" required /></div>
+                <div class="col-12 col-sm-8"><label for="Nom" class="form-label">Nom</label><input name="Nom" id="Nom" class="form-control" maxlength="60" required placeholder="Ex. : Entrepôt Sfax" /></div>
                 <div class="col-12"><label for="Adresse" class="form-label">Adresse</label><input name="Adresse" id="Adresse" class="form-control" maxlength="200" /></div>
                 <div class="col-12 form-check ms-2"><input type="checkbox" name="Actif" id="Actif" value="true" class="form-check-input" checked /><label for="Actif" class="form-check-label">Actif</label></div>
                 <div class="col-12"><button class="btn btn-primary">Enregistrer</button> <button type="reset" class="btn btn-secondary" id="nouveau-depot">Nouveau</button></div>
