@@ -1,0 +1,90 @@
+@page
+@model GestionCommerciale.Pages.Achats.NomenclatureModel
+@{
+    ViewData["Title"] = "Nomenclature NGP";
+    var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    string T(decimal v) => v.ToString("0.###", fr);
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="Importations/Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Dossiers d'importation</a>
+        <h1>Nomenclature NGP</h1>
+        <p class="page-sous-titre">Codes douaniers de vos articles et taux de droits et taxes non récupérables (la TVA payée à l'importation, récupérable, n'en fait pas partie). Un taux particulier peut être saisi par provenance.</p>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+@if (TempData["Erreur"] is string erreurTemp) { <div class="alert alert-danger" role="alert">@erreurTemp</div> }
+@if (Model.Erreur != null) { <div class="alert alert-danger" role="alert">@Model.Erreur</div> }
+
+<section class="panel bloc-form">
+    <h2>Ajouter un code</h2>
+    <form method="post" asp-page-handler="Ajouter" class="row g-2 align-items-end">
+        <div class="col-6 col-md-3"><label class="form-label" for="code">Code NGP</label><input id="code" name="code" class="form-control" maxlength="20" required placeholder="Ex. : 8703231910" /></div>
+        <div class="col-6 col-md-2"><label class="form-label" for="tauxDroits">Droits et taxes (%)</label><input id="tauxDroits" name="tauxDroits" class="form-control text-end" inputmode="decimal" value="0" required /></div>
+        <div class="col-12 col-md-5"><label class="form-label" for="libelle">Désignation (facultatif)</label><input id="libelle" name="libelle" class="form-control" maxlength="200" /></div>
+        <div class="col-12 col-md-2"><button type="submit" class="btn btn-primary w-100">Ajouter</button></div>
+    </form>
+</section>
+
+<form method="get" class="filtres">
+    <div class="filtre-recherche">
+        <label for="Recherche" class="form-label">Recherche</label>
+        <div class="champ-recherche mw-100">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="Recherche" name="Recherche" value="@Model.Recherche" class="form-control" placeholder="Code ou désignation" />
+        </div>
+    </div>
+    <div class="filtres-actions"><button type="submit" class="btn btn-secondary">Filtrer</button></div>
+</form>
+
+@if (Model.Codes.Count == 0)
+{
+    <div class="vide"><i class="fa-solid fa-book" aria-hidden="true"></i><p class="vide-titre">Aucun code NGP</p><p>Ajoutez les codes douaniers de vos articles et leur taux : ils seront proposés dans les dossiers d'importation.</p></div>
+}
+else
+{
+    <div class="liste-ngp">
+        @foreach (var n in Model.Codes)
+        {
+            <details class="panel ngp @(n.Actif ? "" : "text-muted")">
+                <summary>
+                    <span class="ngp-code">@n.Code</span>
+                    <span class="ngp-libelle">@(n.Libelle ?? "")</span>
+                    <span class="ngp-taux">@T(n.TauxDroits) %@if (n.Provenances.Count > 0) {<span class="small text-muted"> · @n.Provenances.Count provenance(s)</span>}</span>
+                    @if (!n.Actif) {<span class="statut statut-neutre">Désactivé</span>}
+                </summary>
+                <div class="panel-body">
+                    <form method="post" asp-page-handler="Modifier" asp-route-id="@n.Id" class="row g-2 align-items-end">
+                        <div class="col-12 col-md-6"><label class="form-label" for="lib-@n.Id">Désignation</label><input id="lib-@n.Id" name="libelle" class="form-control" maxlength="200" value="@n.Libelle" /></div>
+                        <div class="col-6 col-md-2"><label class="form-label" for="taux-@n.Id">Taux général (%)</label><input id="taux-@n.Id" name="tauxDroits" class="form-control text-end" inputmode="decimal" value="@T(n.TauxDroits)" required /></div>
+                        <div class="col-6 col-md-2"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="actif" value="true" id="actif-@n.Id" checked="@n.Actif" /><label class="form-check-label" for="actif-@n.Id">Actif</label></div></div>
+                        <div class="col-12 col-md-2"><button type="submit" class="btn btn-primary w-100">Enregistrer</button></div>
+                    </form>
+
+                    <h3 class="h6 mt-3">Taux par provenance</h3>
+                    @if (n.Provenances.Count > 0)
+                    {
+                        <ul class="list-unstyled mb-2">
+                            @foreach (var p in n.Provenances.OrderBy(x => x.Provenance))
+                            {
+                                <li class="d-flex align-items-center gap-2 py-1">
+                                    <span class="flex-grow-1">@p.Provenance : <strong>@T(p.TauxDroits) %</strong></span>
+                                    <form method="post" asp-page-handler="RetirerProvenance" asp-route-id="@p.Id">
+                                        <button type="submit" class="btn btn-secondary btn-sm btn-icone" title="Retirer" aria-label="Retirer le taux @p.Provenance"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <form method="post" asp-page-handler="Provenance" asp-route-id="@n.Id" class="row g-2 align-items-end">
+                        <div class="col-6 col-md-5"><label class="form-label" for="prov-@n.Id">Provenance</label><input id="prov-@n.Id" name="provenance" class="form-control" maxlength="100" placeholder="Ex. : Union européenne" required /></div>
+                        <div class="col-6 col-md-3"><label class="form-label" for="ptaux-@n.Id">Taux (%)</label><input id="ptaux-@n.Id" name="tauxDroits" class="form-control text-end" inputmode="decimal" value="0" required /></div>
+                        <div class="col-12 col-md-4"><button type="submit" class="btn btn-secondary w-100">Ajouter ce taux</button></div>
+                    </form>
+                </div>
+            </details>
+        }
+    </div>
+}

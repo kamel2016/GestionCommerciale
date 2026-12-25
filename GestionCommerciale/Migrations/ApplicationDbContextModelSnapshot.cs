@@ -18,7 +18,7 @@ namespace GestionCommerciale.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Npgsql:CollationDefinition:francais", "fr-TN,fr-TN,icu,True")
-                .HasAnnotation("ProductVersion", "9.0.7")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
@@ -61,6 +61,11 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<string>("CodeBarreCarton")
                         .HasMaxLength(50)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("CodeNgp")
+                        .HasMaxLength(20)
                         .HasColumnType("citext")
                         .UseCollation("francais");
 
@@ -124,6 +129,9 @@ namespace GestionCommerciale.Migrations
                         .HasPrecision(10, 3)
                         .HasColumnType("numeric(10,3)");
 
+                    b.Property<decimal?>("PoidsUnitaireKg")
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal?>("PrixAchatDevise")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -175,6 +183,9 @@ namespace GestionCommerciale.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("citext")
                         .UseCollation("francais");
+
+                    b.Property<decimal?>("VolumeUnitaireM3")
+                        .HasColumnType("decimal(18,6)");
 
                     b.HasKey("ID");
 
@@ -547,6 +558,45 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.ChargeDossierImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cle")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DossierImportId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EntreValeurDouane")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("Montant")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("Nature")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Ordre")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DossierImportId");
+
+                    b.ToTable("ChargesDossierImport");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -676,6 +726,39 @@ namespace GestionCommerciale.Migrations
                         .IsUnique();
 
                     b.ToTable("Clients");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.CodeNgp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Libelle")
+                        .HasMaxLength(200)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("TauxDroits")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("CodesNgp");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.CommandeClient", b =>
@@ -1100,6 +1183,83 @@ namespace GestionCommerciale.Migrations
                             Libelle = "Dollar américain",
                             Symbole = "$"
                         });
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.DossierImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CloturePar")
+                        .HasMaxLength(256)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Commentaire")
+                        .HasMaxLength(1000)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateCloture")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("DateCreation")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("DateModification")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int?>("DeviseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FournisseurId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ModeChargement")
+                        .HasMaxLength(50)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("Provenance")
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<string>("ReferenceDouane")
+                        .HasMaxLength(50)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TauxChange")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviseId");
+
+                    b.HasIndex("FournisseurId");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("Statut", "Date");
+
+                    b.ToTable("DossiersImport");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.Facture", b =>
@@ -1696,6 +1856,9 @@ namespace GestionCommerciale.Migrations
                     b.Property<decimal?>("CoutRevientUnitaire")
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<int?>("DossierImportId")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("LigneCommandeFournisseurId")
                         .HasColumnType("integer");
 
@@ -1713,6 +1876,8 @@ namespace GestionCommerciale.Migrations
                     b.HasIndex("ArticleId");
 
                     b.HasIndex("BonReceptionId");
+
+                    b.HasIndex("DossierImportId");
 
                     b.HasIndex("LigneCommandeFournisseurId");
 
@@ -1855,6 +2020,75 @@ namespace GestionCommerciale.Migrations
                     b.HasIndex("DevisId");
 
                     b.ToTable("LigneDevis");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.LigneDossierImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CodeNgp")
+                        .HasMaxLength(20)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("Coefficient")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("CommandeFournisseurId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("CoutRevientTotal")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("CoutRevientUnitaire")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("DossierImportId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Droits")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("PartCharges")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("PoidsKg")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("PrixUnitaireDevise")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("Quantite")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TauxDroits")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ValeurDouane")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ValeurTnd")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("VolumeM3")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.HasIndex("DossierImportId");
+
+                    b.HasIndex("CommandeFournisseurId", "ArticleId");
+
+                    b.ToTable("LignesDossierImport");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.LigneFacture", b =>
@@ -2221,6 +2455,9 @@ namespace GestionCommerciale.Migrations
 
                     b.Property<bool>("BaseTvaInclutFodec")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("CleRepartitionImport")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("ClientComptoirId")
                         .HasColumnType("integer");
@@ -2877,6 +3114,34 @@ namespace GestionCommerciale.Migrations
                     b.ToTable("TauxChanges");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.TauxNgpProvenance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CodeNgpId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .UseCollation("francais");
+
+                    b.Property<decimal>("TauxDroits")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeNgpId", "Provenance")
+                        .IsUnique();
+
+                    b.ToTable("TauxNgpProvenances");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.TauxTva", b =>
                 {
                     b.Property<int>("ID")
@@ -3446,6 +3711,17 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.ChargeDossierImport", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.DossierImport", "DossierImport")
+                        .WithMany("Charges")
+                        .HasForeignKey("DossierImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DossierImport");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.Client", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Commercial", "Commercial")
@@ -3507,6 +3783,23 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("CommandeClient");
 
                     b.Navigation("DevisParent");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.DossierImport", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Devise", "Devise")
+                        .WithMany()
+                        .HasForeignKey("DeviseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GestionCommerciale.Models.Fournisseur", "Fournisseur")
+                        .WithMany()
+                        .HasForeignKey("FournisseurId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Devise");
+
+                    b.Navigation("Fournisseur");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.Facture", b =>
@@ -3706,6 +3999,32 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Article");
 
                     b.Navigation("Devis");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.LigneDossierImport", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GestionCommerciale.Models.CommandeFournisseur", "CommandeFournisseur")
+                        .WithMany()
+                        .HasForeignKey("CommandeFournisseurId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GestionCommerciale.Models.DossierImport", "DossierImport")
+                        .WithMany("Lignes")
+                        .HasForeignKey("DossierImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("CommandeFournisseur");
+
+                    b.Navigation("DossierImport");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.LigneFacture", b =>
@@ -3954,6 +4273,17 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("Devise");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.TauxNgpProvenance", b =>
+                {
+                    b.HasOne("GestionCommerciale.Models.CodeNgp", "CodeNgp")
+                        .WithMany("Provenances")
+                        .HasForeignKey("CodeNgpId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CodeNgp");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.Tournee", b =>
                 {
                     b.HasOne("GestionCommerciale.Models.Livreur", "Livreur")
@@ -4088,6 +4418,11 @@ namespace GestionCommerciale.Migrations
                     b.Navigation("CommandesClient");
                 });
 
+            modelBuilder.Entity("GestionCommerciale.Models.CodeNgp", b =>
+                {
+                    b.Navigation("Provenances");
+                });
+
             modelBuilder.Entity("GestionCommerciale.Models.CommandeClient", b =>
                 {
                     b.Navigation("LignesCommande");
@@ -4108,6 +4443,13 @@ namespace GestionCommerciale.Migrations
             modelBuilder.Entity("GestionCommerciale.Models.Devise", b =>
                 {
                     b.Navigation("TauxChanges");
+                });
+
+            modelBuilder.Entity("GestionCommerciale.Models.DossierImport", b =>
+                {
+                    b.Navigation("Charges");
+
+                    b.Navigation("Lignes");
                 });
 
             modelBuilder.Entity("GestionCommerciale.Models.Facture", b =>

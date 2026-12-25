@@ -1,0 +1,222 @@
+﻿@page "{id:int?}"
+@model GestionCommerciale.Pages.Achats.Importations.EditModel
+@using GestionCommerciale.Models
+@using GestionCommerciale.Services
+@{
+    ViewData["Title"] = Model.Numero == null ? "Nouveau dossier d'importation" : "Modifier le dossier " + Model.Numero;
+    var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    string N(decimal v, string format = "0.###") => v.ToString(format, fr);
+    var lignes = Model.Saisie.Lignes.Count > 0 ? Model.Saisie.Lignes.ToList() : new List<LigneDossierImport> { new() { Quantite = 1 } };
+    var charges = Model.Saisie.Charges.Count > 0 ? Model.Saisie.Charges.ToList()
+        : new List<ChargeDossierImport> { new() { Nature = NatureCharge.Fixe, Cle = Model.CleDefaut } };
+    var cles = Enum.GetValues<CleRepartition>();
+}
+
+<header class="page-head">
+    <div>
+        <a asp-page="Index" class="lien-retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Dossiers d'importation</a>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-sous-titre">Saisissez les articles de l'opération et les charges payées pour les faire arriver : le coût de revient de chaque article se calcule en direct.</p>
+    </div>
+</header>
+
+@if (Model.Erreur != null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Erreur</div>
+}
+
+<form method="post" data-import-form data-protege data-cle-defaut="@((int)Model.CleDefaut)">
+    <script type="application/json" id="donnees-import">@Html.Raw(Model.DonneesJson)</script>
+
+    <section class="panel bloc-form">
+        <h2>Opération</h2>
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="Saisie_Date">Date</label>
+                <input asp-for="Saisie.Date" type="date" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="Saisie_FournisseurId">Fournisseur</label>
+                <select asp-for="Saisie.FournisseurId" asp-items="Model.Fournisseurs" class="form-select">
+                    <option value="">— Facultatif —</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="Saisie_Provenance">Provenance</label>
+                <input asp-for="Saisie.Provenance" class="form-control" list="liste-provenances" placeholder="Ex. : Italie, Union européenne" data-provenance />
+                <datalist id="liste-provenances">@foreach (var p in Model.Provenances) {<option value="@p"></option>}</datalist>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="Saisie_ModeChargement">Mode de chargement</label>
+                <input asp-for="Saisie.ModeChargement" class="form-control" list="liste-chargements" placeholder="Conteneur, palettes…" />
+                <datalist id="liste-chargements">
+                    <option value="Conteneur 20 pieds"></option><option value="Conteneur 40 pieds"></option><option value="Conteneur 45 pieds"></option>
+                    <option value="Palettes"></option><option value="Cartons"></option><option value="Groupage"></option>
+                </datalist>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="Saisie_ReferenceDouane">N° de déclaration en douane</label>
+                <input asp-for="Saisie.ReferenceDouane" class="form-control" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="Saisie_DeviseId">Devise des prix</label>
+                <select asp-for="Saisie.DeviseId" asp-items="Model.Devises" class="form-select" data-devise>
+                    <option value="">Dinar (TND)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3" data-bloc-cours>
+                <label class="form-label" for="Saisie_TauxChange">Cours (1 unité = … DT)</label>
+                <input asp-for="Saisie.TauxChange" class="form-control text-end" inputmode="decimal" value="@N(Model.Saisie.TauxChange, "0.######")" data-cours />
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="Saisie_Commentaire">Commentaire</label>
+                <textarea asp-for="Saisie.Commentaire" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel bloc-form">
+        <h2>Articles</h2>
+        <div class="reprise-commande">
+                <div class="champ-reprise">
+                    <label class="form-label small mb-1" for="commande-a-reprendre">Reprendre une commande fournisseur</label>
+                    <select id="commande-a-reprendre" class="form-select" data-commande>
+                        <option value="">— Choisir —</option>
+                        @foreach (var c in Model.Commandes) {<option value="@c.Value">@c.Text</option>}
+                    </select>
+                </div>
+                <button type="button" class="btn btn-secondary" data-reprendre-commande><i class="fa-solid fa-file-import" aria-hidden="true"></i>Ajouter ses lignes</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-2 lignes-saisie cartes-mobile saisie-cartes table-import" data-lignes>
+                <thead>
+                    <tr>
+                        <th class="col-article">Article</th>
+                        <th class="text-end">Quantité</th>
+                        <th class="text-end">Prix unitaire <span data-libelle-devise>(DT)</span></th>
+                        <th class="text-end">Poids total (kg)</th>
+                        <th class="text-end">Volume (m³)</th>
+                        <th>Code NGP</th>
+                        <th class="text-end">Droits (%)</th>
+                        <th class="text-end">Coût unitaire <span class="fw-normal">/ coef.</span></th>
+                        <th><span class="visually-hidden">Retirer</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in lignes)
+                    {
+                        <tr data-ligne>
+                            <td>
+                                <input type="hidden" data-champ="CommandeFournisseurId" value="@l.CommandeFournisseurId" />
+                                <select class="form-select" data-champ="ArticleId" aria-label="Article">
+                                    <option value="">— Choisir un article —</option>
+                                    @foreach (var a in Model.Articles)
+                                    {
+                                        <option value="@a.Id" selected="@(a.Id == l.ArticleId)" data-ngp="@a.CodeNgp" data-poids="@a.PoidsUnitaire.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-volume="@a.VolumeUnitaire.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-devise="@a.DeviseId"
+                                                data-prix-devise="@a.PrixDevise?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-prix="@a.PrixAchatHT.ToString(System.Globalization.CultureInfo.InvariantCulture)">@a.Libelle</option>
+                                    }
+                                </select>
+                                <div class="form-text" data-origine>@(l.CommandeFournisseurId != null ? "Ligne reprise d'une commande fournisseur" : "")</div>
+                            </td>
+                            <td><input class="form-control text-end" data-champ="Quantite" type="number" min="1" step="1" value="@l.Quantite" aria-label="Quantité" /></td>
+                            <td><input class="form-control text-end" data-champ="PrixUnitaireDevise" inputmode="decimal" value="@(l.ArticleId > 0 ? N(l.PrixUnitaireDevise) : "")" aria-label="Prix unitaire" /></td>
+                            <td><input class="form-control text-end" data-champ="PoidsKg" inputmode="decimal" value="@N(l.PoidsKg)" aria-label="Poids total en kg" /></td>
+                            <td><input class="form-control text-end" data-champ="VolumeM3" inputmode="decimal" value="@N(l.VolumeM3)" aria-label="Volume en mètres cubes" /></td>
+                            <td><input class="form-control" data-champ="CodeNgp" value="@l.CodeNgp" list="liste-ngp" maxlength="20" aria-label="Code NGP" /></td>
+                            <td><input class="form-control text-end" data-champ="TauxDroits" inputmode="decimal" value="@N(l.TauxDroits)" aria-label="Droits et taxes en %" /></td>
+                            <td class="text-end resultat-ligne"><span class="fw-semibold" data-cout-unitaire>–</span><span class="d-block small text-muted" data-coef>–</span></td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-secondary btn-icone" data-ligne-retirer title="Retirer la ligne" aria-label="Retirer la ligne"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <datalist id="liste-ngp"></datalist>
+        <button type="button" class="btn btn-secondary btn-sm" data-ligne-ajouter><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter un article</button>
+        <p class="form-text mb-0 mt-2">Le taux de droits est proposé d'après le code NGP et la provenance (<a asp-page="../Nomenclature" target="_blank">nomenclature NGP</a>) ; vous pouvez le corriger. Le poids et le volume sont proposés d'après la fiche article.</p>
+    </section>
+
+    <section class="panel bloc-form">
+        <h2>Charges de l'opération</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-2 cartes-mobile saisie-cartes table-import" data-charges>
+                <thead>
+                    <tr>
+                        <th class="col-charge">Charge</th>
+                        <th>Type</th>
+                        <th>Répartition</th>
+                        <th class="text-end">Montant</th>
+                        <th class="text-center">Valeur en douane</th>
+                        <th class="text-end">Total réparti</th>
+                        <th><span class="visually-hidden">Retirer</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in charges)
+                    {
+                        <tr data-charge>
+                            <td><input class="form-control" data-champ="Libelle" value="@c.Libelle" list="liste-charges" maxlength="100" aria-label="Libellé de la charge" placeholder="Ex. : fret maritime" /></td>
+                            <td>
+                                <select class="form-select" data-champ="Nature" aria-label="Type de charge">
+                                    <option value="0" selected="@(c.Nature == NatureCharge.Fixe)">Fixe</option>
+                                    <option value="1" selected="@(c.Nature == NatureCharge.Variable)">Variable</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select" data-champ="Cle" aria-label="Répartition">
+                                    @foreach (var k in cles) {<option value="@((int)k)" selected="@(c.Cle == k)">@CoutRevientImport.Nom(k).Substring(0, 1).ToUpper()@CoutRevientImport.Nom(k).Substring(1)</option>}
+                                </select>
+                            </td>
+                            <td>
+                                <div class="input-group">
+                                    <input class="form-control text-end" data-champ="Montant" inputmode="decimal" value="@(c.Montant != 0 ? N(c.Montant) : "")" aria-label="Montant ou taux" />
+                                    <span class="input-group-text" data-unite>DT</span>
+                                </div>
+                            </td>
+                            <td class="text-center"><input class="form-check-input" type="checkbox" data-champ="EntreValeurDouane" value="true" checked="@c.EntreValeurDouane" aria-label="Entre dans la valeur en douane" /></td>
+                            <td class="text-end" data-reparti>–</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-secondary btn-icone" data-charge-retirer title="Retirer la charge" aria-label="Retirer la charge"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <datalist id="liste-charges">
+            <option value="Fret"></option><option value="Assurance"></option><option value="Transitaire"></option>
+            <option value="Frais de port et manutention"></option><option value="Magasinage"></option><option value="Transport jusqu'au dépôt"></option>
+            <option value="Frais bancaires"></option><option value="Frais de dossier"></option>
+        </datalist>
+        <button type="button" class="btn btn-secondary btn-sm" data-charge-ajouter><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter une charge</button>
+        <ul class="form-text mb-0 mt-2 ps-3">
+            <li><strong>Fixe</strong> : un montant pour toute l'opération (ex. le fret du conteneur), réparti entre les articles selon la valeur, le poids, le volume ou la quantité.</li>
+            <li><strong>Variable</strong> : un taux appliqué à chaque article : % de sa valeur, ou montant par kg, par m³ ou par unité.</li>
+            <li><strong>Valeur en douane</strong> : cochez les charges que la douane ajoute à la valeur des marchandises pour calculer les droits (souvent le fret et l'assurance).</li>
+        </ul>
+    </section>
+
+    <section class="panel bloc-form resultat-import" aria-live="polite">
+        <h2>Résultat (estimation, recalculé à l'enregistrement)</h2>
+        <dl class="resume-import">
+            <div><dt>Valeur des marchandises</dt><dd data-total="valeur">–</dd></div>
+            <div><dt>Charges</dt><dd data-total="charges">–</dd></div>
+            <div><dt>Droits et taxes</dt><dd data-total="droits">–</dd></div>
+            <div><dt>Coût de revient HT</dt><dd data-total="cout" class="fw-bold">–</dd></div>
+            <div><dt>Coefficient</dt><dd data-total="coef" class="fw-bold">–</dd></div>
+        </dl>
+        <p class="text-danger small mb-0" data-erreur-calcul hidden></p>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-calculator" aria-hidden="true"></i>Enregistrer et calculer</button>
+        <a asp-page="@(Model.Saisie.Id > 0 ? "Details" : "Index")" asp-route-id="@(Model.Saisie.Id > 0 ? Model.Saisie.Id : null)" class="btn btn-secondary">Annuler</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/importation.js" asp-append-version="true"></script>
+}

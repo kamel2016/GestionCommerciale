@@ -38,6 +38,14 @@
         }
     </div>
 </header>
+@if (Model.ArticlesAvecDossier > 0)
+{
+    <div class="alert alert-info" role="status">
+        <i class="fa-solid fa-ship" aria-hidden="true"></i>
+        Dossier d'importation clôturé pour cette commande (@string.Join(", ", Model.Dossiers.Values)) : à la validation, le coût de revient
+        de @Model.ArticlesAvecDossier article(s) sera repris du dossier (charges et droits compris), au lieu du prix et des frais d'approche saisis ici.
+    </div>
+}
 
 @if (TempData["Succes"] is string succes)
 {
@@ -90,7 +98,7 @@
                     <td class="text-end">@FormatMontants.Dinars(l.PrixUnitaireHT)</td>
                     <td class="text-end">@l.TauxTVA.ToString("0.##", FormatMontants.CultureFrancaise) %</td>
                     <td class="text-end">@FormatMontants.Dinars(CalculTotaux.Arrondir(l.Quantite * l.PrixUnitaireHT))</td>
-                    @if (avecCout) {<td class="text-end">@(l.CoutRevientUnitaire is { } c ? FormatMontants.Dinars(c) : "–")</td>}
+                    @if (avecCout) {<td class="text-end">@(l.CoutRevientUnitaire is { } c ? FormatMontants.Dinars(c) : "–")@if (l.DossierImportId is { } di && Model.Dossiers.TryGetValue(di, out var numDossier)) {<div class="small"><a asp-page="/Achats/Importations/Details" asp-route-id="@di">@numDossier</a></div>}</td>}
                 </tr>
             }
         </tbody>

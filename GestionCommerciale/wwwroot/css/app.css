@@ -1291,3 +1291,48 @@ html[data-theme="sombre"] .vue-puce { background: transparent; }
     table.cartes-mobile tfoot :is(td, th):first-child { text-align: left !important; font-weight: 600; }
 }
 @media (max-width: 767.98px) { table.cartes-mobile tfoot :is(td, th) { background: transparent !important; box-shadow: none !important; } }
+
+/* ---- S70 : dossiers d'importation ---- */
+.resume-import { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem 1.25rem; margin: 0; }
+.resume-import > div { border-left: 3px solid var(--faience-pale); padding-left: .75rem; }
+.resume-import > div:nth-last-child(-n+2) { border-left-color: var(--faience); }
+.resume-import dt { font-weight: 400; color: var(--gris); font-size: .875rem; }
+.resume-import dd { margin: 0; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.liste-ngp { display: grid; gap: .5rem; }
+.liste-ngp details.ngp { margin: 0; }
+.liste-ngp summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .25rem 1rem; padding: .75rem 1rem; cursor: pointer; }
+.liste-ngp summary::-webkit-details-marker { display: none; }
+.ngp-code { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 8rem; }
+.ngp-libelle { flex: 1 1 12rem; color: var(--encre-2); }
+.ngp-taux { font-variant-numeric: tabular-nums; }
+@media (max-width: 767.98px) {
+
+    table[data-lignes].saisie-cartes td[data-cout-unitaire], table[data-lignes].saisie-cartes td[data-coef] { font-weight: 600; }
+}
+
+.reprise-commande { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; margin: .75rem 0; }
+.reprise-commande .champ-reprise { flex: 0 1 22rem; min-width: 0; }
+.table-import > :not(caption) > * > * { padding-left: .35rem; padding-right: .35rem; }
+.table-import .col-article { min-width: 13rem; }
+.table-import .col-charge { min-width: 11rem; }
+.table-import [data-champ="Quantite"] { min-width: 4.75rem; }
+.table-import [data-champ="PrixUnitaireDevise"], .table-import [data-champ="PoidsKg"] { min-width: 6rem; }
+.table-import [data-champ="VolumeM3"], .table-import [data-champ="TauxDroits"] { min-width: 4.75rem; }
+.table-import [data-champ="CodeNgp"] { min-width: 7rem; }
+.table-import [data-champ="Nature"] { min-width: 7.5rem; }
+.table-import [data-champ="Cle"] { min-width: 7.5rem; }
+.table-import .input-group { min-width: 9rem; flex-wrap: nowrap; }
+.table-import .resultat-ligne { min-width: 6.5rem; white-space: nowrap; }
+@media (max-width: 767.98px) {
+    .table-import > :not(caption) > * > * { padding-left: 0; padding-right: 0; }
+    .table-import [data-champ], .table-import .input-group { min-width: 0; }
+    .reprise-commande .champ-reprise { flex-basis: 100%; }
+    .reprise-commande .btn { width: 100%; }
+    table.table-import td.resultat-ligne { white-space: normal; }
+}
+@media (max-width: 767.98px) {
+    .liste-ngp .ngp-code { min-width: 0; }
+    .liste-ngp .ngp-libelle { order: 3; flex-basis: 100%; }
+    table.cartes-mobile tfoot.pied-import { display: none; }
+}
+.liste-ngp details.panel > summary::after { margin-left: auto; }

@@ -1,0 +1,77 @@
+@page
+@model GestionCommerciale.Pages.Achats.Importations.IndexModel
+@using GestionCommerciale.Helpers
+@using GestionCommerciale.Models
+@{
+    ViewData["Title"] = "Dossiers d'importation";
+    var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+}
+
+<header class="page-head">
+    <div>
+        <h1>Dossiers d'importation</h1>
+        <p class="page-sous-titre">Coût de revient des marchandises importées : prix d'achat, charges fixes et variables, droits et taxes par code NGP.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="../Nomenclature" class="btn btn-secondary"><i class="fa-solid fa-book" aria-hidden="true"></i>Nomenclature NGP</a>
+        <a asp-page="Edit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau dossier</a>
+    </div>
+</header>
+
+@if (TempData["Succes"] is string succes) { <div class="alert alert-success" role="status">@succes</div> }
+
+<form method="get" class="filtres" data-vues="importations">
+    <div class="filtre-recherche">
+        <label for="Recherche" class="form-label">Recherche</label>
+        <div class="champ-recherche mw-100">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="Recherche" name="Recherche" value="@Model.Recherche" class="form-control" placeholder="N° de dossier, déclaration, fournisseur, provenance" />
+        </div>
+    </div>
+    <div>
+        <label for="Statut" class="form-label">Statut</label>
+        <select id="Statut" name="Statut" class="form-select" onchange="this.form.submit()">
+            <option value="">Tous</option>
+            <option value="Brouillon" selected="@(Model.Statut == StatutDossierImport.Brouillon)">Brouillon</option>
+            <option value="Cloture" selected="@(Model.Statut == StatutDossierImport.Cloture)">Clôturé</option>
+        </select>
+    </div>
+    <div class="filtres-actions"><button type="submit" class="btn btn-secondary">Filtrer</button></div>
+</form>
+
+@if (Model.Dossiers.Count == 0)
+{
+    <div class="vide">
+        <i class="fa-solid fa-ship" aria-hidden="true"></i>
+        <p class="vide-titre">Aucun dossier d'importation</p>
+        <p>Un dossier regroupe les articles d'une opération (conteneur, palettes, cartons) et les charges payées pour les faire arriver.</p>
+        <a asp-page="Edit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouveau dossier</a>
+    </div>
+}
+else
+{
+    <div class="tableau"><div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Dossier</th><th>Date</th><th>Fournisseur</th><th>Chargement</th><th class="text-end">Articles</th>
+                    <th class="text-end">Valeur (DT)</th><th class="text-end">Coût de revient (DT)</th><th class="text-end">Coef.</th><th>Statut</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.Dossiers)
+                {
+                    <tr>
+                        <td><a asp-page="Details" asp-route-id="@d.Id" class="numero-doc">@d.Numero</a>@if (d.Provenance != null) {<div class="small text-muted">@d.Provenance</div>}</td>
+                        <td>@d.Date.ToString("dd/MM/yyyy")</td>
+                        <td>@(d.Fournisseur ?? "–")</td>
+                        <td>@(d.ModeChargement ?? "–")</td>
+                        <td class="text-end">@d.Articles</td>
+                        <td class="text-end">@FormatMontants.Dinars(d.Valeur)</td>
+                        <td class="text-end">@FormatMontants.Dinars(d.Cout)</td>
+                        <td class="text-end fw-semibold">@d.Coefficient.ToString("0.0000", fr)</td>
+                        <td><span class="statut @(d.Statut == StatutDossierImport.Brouillon ? "statut-attente" : "statut-ok")">@(d.Statut == StatutDossierImport.Brouillon ? "Brouillon" : "Clôturé")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div></div>
+}
